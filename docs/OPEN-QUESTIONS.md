@@ -275,3 +275,7 @@ Plan and bug log: [DEMO-SCRIPT.md](DEMO-SCRIPT.md). Decisions: DECISIONS.md 21 N
 | 22 | Windows long paths (`LongPathsEnabled`) would let the worker app build locally; today we use EAS cloud builds | Owner, optional |
 | 23 | DEV test data: cancel DW-2787 and DW-2788, close DW-2063 | Owner (ask first) |
 | 24 | Standalone portal docs commit c5ce71f is unpushed (a push deploys on Vercel) | Owner, explicit go |
+| 25 | Customer Settings (28 Nov): Terms and Privacy Policy rows say "Coming soon" because no pages exist. Who writes them (legal review) and where are they hosted? | Owner, Shariq |
+| 26 | Customer Settings: account deletion is an email request to DHA support today. Decide the retention rules so a real deletion (what is erased, what is kept) can be built | Owner, Shariq |
+| 27 | The customer app always shows the helpline 1092 and ignores the portal switch for the Customer app (migration 0082). Make the app read `helpline_enabled` (and the number), or remove the customer switch from the portal | Owner, then Shariq (customer repository) |
+| 28 | Customer Settings has no "worker arrival" or "promotional" switch because the system sends no such notices. Add them when travelling/arrived statuses (Shariq) or promotions exist | Owner, Shariq |
