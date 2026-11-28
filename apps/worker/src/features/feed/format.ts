@@ -42,15 +42,15 @@ function parseTime(value: string | null | undefined): { h: number; m: number } |
   return { h: Number(match[1]), m: Number(match[2]) };
 }
 
-/** Postgres time columns ("16:00:00", "18:00:00") -> "4 to 6 PM"; "11 AM to 1 PM" when the periods differ. */
-export function timeRange(from: string | null | undefined, to: string | null | undefined): string {
+/**
+ * A Postgres time column ("16:00:00") as the visiting time: "4 PM". Only the START is shown: nobody decides an end time (the stored end
+ * is a placeholder, start + 1 hour, migration 0059), so an end is never printed.
+ */
+export function startTime(from: string | null | undefined): string {
   const a = parseTime(from);
   if (!a) return '';
   const start = clock(a.h, a.m);
-  const b = parseTime(to);
-  if (!b) return `${start.text} ${start.period}`;
-  const end = clock(b.h, b.m);
-  return start.period === end.period ? `${start.text} to ${end.text} ${end.period}` : `${start.text} ${start.period} to ${end.text} ${end.period}`;
+  return `${start.text} ${start.period}`;
 }
 
 /** "2026-10-24" -> "Sat 24 Oct". */
@@ -65,7 +65,7 @@ export type WhenPill = { urgent: boolean; text: string };
 
 /**
  * The time pill on a card. ASAP jobs read "As soon as possible" plus "today" when they were posted today;
- * scheduled jobs read "Sat 24 Oct · 4 to 6 PM" from the date and time window the resident chose.
+ * scheduled jobs read "Sat 24 Oct · 4 PM": the date and the time the resident chose to be visited.
  */
 export function whenPill(
   job: { urgency: string; preferredDate: string | null; windowFrom: string | null; windowTo: string | null; postedAt: string | null },
@@ -80,7 +80,7 @@ export function whenPill(
       posted.getDate() === now.getDate();
     return { urgent: true, text: today ? t('feed.asapToday') : t('feed.asap') };
   }
-  const parts = [shortDate(job.preferredDate), timeRange(job.windowFrom, job.windowTo)].filter(Boolean);
+  const parts = [shortDate(job.preferredDate), startTime(job.windowFrom)].filter(Boolean);
   return { urgent: false, text: parts.join(' · ') };
 }
 

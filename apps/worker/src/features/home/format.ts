@@ -24,14 +24,15 @@ function clock(date: Date): string {
   return `${hour12}${minutes === 0 ? '' : ':' + String(minutes).padStart(2, '0')} ${hours < 12 ? 'AM' : 'PM'}`;
 }
 
-/** "11 AM to 1 PM", "4 PM" when there is no end, "" when there is no start. */
-export function timeWindow(start: string | null | undefined, end: string | null | undefined): string {
+/**
+ * The visiting time: "11 AM", "" when there is no start. Only the START is shown: nobody decides an end time (the stored end is a
+ * placeholder, start + 1 hour, migration 0059). The second argument is kept only so existing callers need no change.
+ */
+export function timeWindow(start: string | null | undefined, _end?: string | null): string {
   if (!start) return '';
   const from = new Date(start);
   if (Number.isNaN(from.getTime())) return '';
-  const to = end ? new Date(end) : null;
-  if (!to || Number.isNaN(to.getTime())) return clock(from);
-  return `${clock(from)} to ${clock(to)}`;
+  return clock(from);
 }
 
 export function isSameDay(iso: string | null | undefined, now: Date): boolean {

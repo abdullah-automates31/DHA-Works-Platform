@@ -243,28 +243,27 @@ export function dayWord(iso: string | null | undefined, now: Date = new Date()):
   return `${WEEKDAYS[t.getDay()]} ${t.getDate()} ${MONTHS[t.getMonth()]}`;
 }
 
-function hourRange(a: Date, b: Date | null): string {
-  const hour = (d: Date) => ({ n: d.getHours() % 12 === 0 ? 12 : d.getHours() % 12, p: d.getHours() < 12 ? 'AM' : 'PM', m: d.getMinutes() });
-  const text = (d: Date) => {
-    const h = hour(d);
-    return h.m === 0 ? `${h.n}` : `${h.n}:${String(h.m).padStart(2, '0')}`;
-  };
-  if (!b) return `${text(a)} ${hour(a).p}`;
-  return hour(a).p === hour(b).p ? `${text(a)} to ${text(b)} ${hour(b).p}` : `${text(a)} ${hour(a).p} to ${text(b)} ${hour(b).p}`;
+function startHour(a: Date): string {
+  const hour12 = a.getHours() % 12 === 0 ? 12 : a.getHours() % 12;
+  const minutes = a.getMinutes();
+  return `${minutes === 0 ? hour12 : `${hour12}:${String(minutes).padStart(2, '0')}`} ${a.getHours() < 12 ? 'AM' : 'PM'}`;
 }
 
-/** "11 AM to 1 PM". */
-export function windowText(start: string | null | undefined, end: string | null | undefined): string {
+/**
+ * The visiting time: "11 AM" or "2:30 PM". Only the START is shown. Nobody decides how long a job takes (the resident picks the time
+ * to visit and the worker's work decides the rest), and the end stored with a visit is a placeholder (start + 1 hour, migration 0059),
+ * so it is never shown; the second argument is kept only so existing callers need no change.
+ */
+export function windowText(start: string | null | undefined, _end?: string | null): string {
   const a = start ? new Date(start) : null;
   if (!a || Number.isNaN(a.getTime())) return '';
-  const b = end ? new Date(end) : null;
-  return hourRange(a, b && !Number.isNaN(b.getTime()) ? b : null);
+  return startHour(a);
 }
 
-/** "Today, 11 AM to 1 PM" / "Tomorrow, ..." / "Sat 24 Oct, ..." for a card. */
-export function visitLine(start: string | null | undefined, end: string | null | undefined, now: Date = new Date()): string {
+/** "Today, 11 AM" / "Tomorrow, ..." / "Sat 24 Oct, ..." for a card. */
+export function visitLine(start: string | null | undefined, _end?: string | null, now: Date = new Date()): string {
   const day = dayWord(start, now);
-  const win = windowText(start, end);
+  const win = windowText(start);
   if (!day || !win) return '';
   const label = day === 'today' || day === 'tomorrow' || day === 'yesterday' ? day.charAt(0).toUpperCase() + day.slice(1) : day;
   return `${label}, ${win}`;

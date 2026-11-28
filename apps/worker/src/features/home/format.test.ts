@@ -30,11 +30,11 @@ test('dates read like the design', () => {
 
 test('time windows', () => {
   const at = (h: number, m = 0) => new Date(2026, 9, 24, h, m).toISOString();
-  assert.equal(timeWindow(at(11), at(13)), '11 AM to 1 PM');
+  assert.equal(timeWindow(at(11), at(13)), '11 AM');
   assert.equal(timeWindow(at(16), null), '4 PM');
-  assert.equal(timeWindow(at(9, 30), at(11, 30)), '9:30 AM to 11:30 AM');
-  assert.equal(timeWindow(at(0), at(2)), '12 AM to 2 AM');
-  assert.equal(timeWindow(at(12), at(14)), '12 PM to 2 PM');
+  assert.equal(timeWindow(at(9, 30), at(11, 30)), '9:30 AM');
+  assert.equal(timeWindow(at(0), at(2)), '12 AM');
+  assert.equal(timeWindow(at(12), at(14)), '12 PM');
   assert.equal(timeWindow(null, null), '');
   assert.equal(timeWindow('nope', null), '');
 });

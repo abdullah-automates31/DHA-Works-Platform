@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { categoryIconKey, feedSubtitle, joinList, shortDate, timeAgo, timeRange, whenPill } from './format.ts';
+import { categoryIconKey, feedSubtitle, joinList, shortDate, startTime, timeAgo, whenPill } from './format.ts';
 
 const now = new Date(2026, 9, 24, 15, 0); // Sat 24 Oct 2026, 3 PM
 
@@ -31,13 +31,14 @@ test('the subtitle is built from the worker trades and phases', () => {
   assert.equal(feedSubtitle([], []), 'Jobs');
 });
 
-test('time ranges from postgres time values', () => {
-  assert.equal(timeRange('16:00:00', '18:00:00'), '4 to 6 PM');
-  assert.equal(timeRange('11:00:00', '13:00:00'), '11 AM to 1 PM');
-  assert.equal(timeRange('09:30:00', '11:30:00'), '9:30 to 11:30 AM');
-  assert.equal(timeRange('16:00:00', null), '4 PM');
-  assert.equal(timeRange(null, null), '');
-  assert.equal(timeRange('00:00:00', '02:00:00'), '12 to 2 AM');
+test('the visiting time is the start only (nobody decides an end time)', () => {
+  assert.equal(startTime('16:00:00'), '4 PM');
+  assert.equal(startTime('11:00:00'), '11 AM');
+  assert.equal(startTime('09:30:00'), '9:30 AM');
+  assert.equal(startTime('12:00:00'), '12 PM');
+  assert.equal(startTime('00:00:00'), '12 AM');
+  assert.equal(startTime(null), '');
+  assert.equal(startTime('not a time'), '');
 });
 
 test('short dates', () => {
@@ -58,7 +59,7 @@ test('the time pill for ASAP and scheduled jobs', () => {
   });
   assert.deepEqual(
     whenPill({ urgency: 'scheduled', preferredDate: '2026-10-24', windowFrom: '16:00:00', windowTo: '18:00:00', postedAt: null }, now),
-    { urgent: false, text: 'Sat 24 Oct · 4 to 6 PM' },
+    { urgent: false, text: 'Sat 24 Oct · 4 PM' },
   );
   assert.deepEqual(whenPill({ urgency: 'scheduled', preferredDate: '2026-10-25', windowFrom: null, windowTo: null, postedAt: null }, now), {
     urgent: false,

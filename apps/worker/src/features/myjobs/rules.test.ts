@@ -136,11 +136,15 @@ test('dates and windows', () => {
   assert.equal(dayWord(at(24, 11), now), 'today');
   assert.equal(dayWord(at(25, 11), now), 'tomorrow');
   assert.equal(dayWord(at(27, 11), now), 'Tue 27 Oct');
-  assert.equal(windowText(at(24, 11), at(24, 13)), '11 AM to 1 PM');
-  assert.equal(windowText(at(24, 14), at(24, 16)), '2 to 4 PM');
-  assert.equal(visitLine(at(24, 11), at(24, 13), now), 'Today, 11 AM to 1 PM');
-  assert.equal(visitLine(at(25, 14), at(25, 16), now), 'Tomorrow, 2 to 4 PM');
-  assert.equal(visitLine(at(28, 14), at(28, 16), now), 'Wed 28 Oct, 2 to 4 PM');
+  // only the START of a visit is shown: the stored end (start + 1 hour) is a placeholder, nobody decides an end time
+  assert.equal(windowText(at(24, 11), at(24, 13)), '11 AM');
+  assert.equal(windowText(at(24, 14), at(24, 16)), '2 PM');
+  assert.equal(windowText(at(24, 14, 30)), '2:30 PM');
+  assert.equal(windowText(at(24, 11), null), '11 AM');
+  assert.ok(!windowText(at(24, 11), at(24, 13)).includes(' to '), 'no "to" in a visit time');
+  assert.equal(visitLine(at(24, 11), at(24, 13), now), 'Today, 11 AM');
+  assert.equal(visitLine(at(25, 14), at(25, 16), now), 'Tomorrow, 2 PM');
+  assert.equal(visitLine(at(28, 14), at(28, 16), now), 'Wed 28 Oct, 2 PM');
   assert.equal(visitLine(null, null, now), '');
   assert.equal(stamp(at(24, 9, 40)), 'Sat 24 Oct, 9:40 AM');
 });
@@ -150,7 +154,7 @@ test('the timeline marks done, current and todo steps like the design', () => {
   assert.deepEqual(steps.map((s) => s.state), ['done', 'done', 'current', 'todo', 'todo', 'todo', 'todo']);
   assert.equal(steps[0]?.sub, 'Sat 24 Oct, 9:40 AM');
   assert.equal(steps[1]?.sub, 'Rs 3,200 sent at 10:30 AM');
-  assert.equal(steps[2]?.sub, 'Sat 24 Oct, 11 AM to 1 PM');
+  assert.equal(steps[2]?.sub, 'Sat 24 Oct, 11 AM');
   assert.equal(steps[3]?.sub, '');
 });
 
@@ -195,7 +199,7 @@ test('stopped jobs end with a stop step after the stages they reached', () => {
 
 test('the note card uses the corrected wording and reveals the address only after acceptance', () => {
   const sched = noteFor(base, 'scheduled', now);
-  assert.equal(sched.headline, 'Visit today, 11 AM to 1 PM');
+  assert.equal(sched.headline, 'Visit today, 11 AM');
   assert.equal(sched.body, 'Phase 6, Lane 7, House 118-C. The customer chose this time. Running late? Call the customer and tell them when you will arrive. Tap Start job when you arrive.');
   // A job with no fixed time (ASAP) tells the worker to agree one by phone; the app offers no way to set it.
   const noTime = noteFor(j({ ...base, scheduledStart: null, scheduledEnd: null }), 'scheduled', now);
