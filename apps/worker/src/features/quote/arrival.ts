@@ -1,0 +1,68 @@
+// The arrival time a worker proposes on the customer's day (owner flow 29 Nov, migration 0085). Pure helpers, unit tested.
+// The customer chooses only the DAY; the worker picks a time on that day, the customer may ask for another time, and the
+// worker answers. There is no end time: nobody decides how long a job takes. Times are Karachi time (Pakistan has no
+// daylight saving), so the ISO string carries +05:00 and does not depend on the phone's own time zone.
+import { clockLabel } from './visit.ts';
+
+export const FIRST_HOUR = 8; // mirrors app_settings visit_first_hour; the database refuses anything outside it
+export const LAST_HOUR = 21; // mirrors visit_last_hour
+export const STEP_MINUTES = 30;
+export const LEAD_MINUTES = 35; // the database needs at least 30 minutes from now; a little spare so the tap does not race it
+
+export type ArrivalSlot = { time: string; label: string; iso: string };
+
+const two = (n: number) => String(n).padStart(2, '0');
+
+/** "2026-11-30" + "15:30" -> "2026-11-30T15:30:00+05:00". Null when the day is not a plain date. */
+export function slotIso(date: string, time: string): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) return null;
+  return `${date}T${time}:00+05:00`;
+}
+
+export type SlotRange = { from?: string | null; to?: string | null }; // a customer's window: only times inside it (inclusive)
+
+/** Half-hour arrival times on `date`, from 8:00 to 21:00, minus any that are too soon or outside a window. */
+export function arrivalSlots(date: string | null, now: Date, range: SlotRange = {}): ArrivalSlot[] {
+  if (!date) return [];
+  const earliest = now.getTime() + LEAD_MINUTES * 60_000;
+  const from = range.from ? new Date(range.from).getTime() : null;
+  const to = range.to ? new Date(range.to).getTime() : null;
+  const slots: ArrivalSlot[] = [];
+  for (let minutes = FIRST_HOUR * 60; minutes <= LAST_HOUR * 60; minutes += STEP_MINUTES) {
+    const time = `${two(Math.floor(minutes / 60))}:${two(minutes % 60)}`;
+    const iso = slotIso(date, time);
+    if (!iso) return [];
+    const at = new Date(iso).getTime();
+    if (at < earliest) continue;
+    if (from !== null && at < from) continue;
+    if (to !== null && at > to) continue;
+    slots.push({ time, label: clockLabel(time), iso });
+  }
+  return slots;
+}
+
+/** "3 PM", read in Karachi time whatever the phone's zone is. */
+export function karachiClock(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) return '';
+  const local = new Date(at.getTime() + 5 * 3_600_000); // shift so the UTC getters read Karachi wall time
+  return clockLabel(`${two(local.getUTCHours())}:${two(local.getUTCMinutes())}`);
+}
+
+/** "15:30" in Karachi time, for the busy-estimate maths that takes a date and a start time. */
+export function karachiHm(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) return null;
+  const local = new Date(at.getTime() + 5 * 3_600_000);
+  return `${two(local.getUTCHours())}:${two(local.getUTCMinutes())}`;
+}
+
+/** "2026-11-30": the Karachi calendar day of a moment. */
+export function karachiDate(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) return null;
+  return new Date(at.getTime() + 5 * 3_600_000).toISOString().slice(0, 10);
+}

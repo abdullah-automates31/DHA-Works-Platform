@@ -27,6 +27,9 @@ import {
 } from '@/features/quote/rules';
 import { useJobInProgress } from '@/features/feed/useJobInProgress';
 import { minutesUntilVisit, needsBusyEstimate } from '@/features/quote/busy';
+import { arrivalSlots, karachiClock, karachiHm } from '@/features/quote/arrival';
+import { ArrivalPicker } from '@/components/ArrivalPicker';
+import { shortDate } from '@/features/feed/format';
 import { claimJob, reviseQuote } from '@/features/quote/submit';
 import { CurrentJobTimeScreen } from '@/components/CurrentJobTimeScreen';
 import { t, type TranslationKey } from '@/i18n';
@@ -112,7 +115,7 @@ function ChangeQuote({ jobId, when, onDone }: { jobId: string; when: string; onD
     void (async () => {
       const { data, error } = await supabase
         .from('quotes')
-        .select('id, status, labour, materials, materials_note, revision')
+        .select('id, status, labour, materials, materials_note, price_revisions')
         .eq('job_id', jobId)
         .order('created_at', { ascending: false })
         .limit(1)
@@ -120,7 +123,7 @@ function ChangeQuote({ jobId, when, onDone }: { jobId: string; when: string; onD
       if (!live) return;
       if (error || !data) return setState({ status: 'blocked', key: 'quote.errors.generic' });
       if (data.status !== 'sent') return setState({ status: 'blocked', key: 'quote.errors.decided' });
-      if ((data.revision ?? 0) >= 1) return setState({ status: 'blocked', key: 'quote.errors.alreadyChanged' });
+      if ((data.price_revisions ?? 0) >= 1) return setState({ status: 'blocked', key: 'quote.errors.alreadyChanged' });
       setState({
         status: 'ready',
         revise: {
@@ -162,7 +165,14 @@ function QuoteForm({ jobId, when, preferred, next, onAccepted, revise }: { jobId
   const [forced, setForced] = useState(false);
   // A worker in the middle of another job is asked about the current job (design W12d, its own screen after the price) only when
   // the customer's visit is soon (migration 0070). A visit tomorrow needs no question. Changing a sent quote never asks again.
-  const soon = Boolean(preferred) && needsBusyEstimate(preferred as Preferred, new Date());
+  // A job with only a DAY (0085): the worker proposes the arrival time. An older job that already has a customer-chosen time
+  // keeps it (no time is sent).
+  const needsArrival = !revise && Boolean(preferred?.date) && !preferred?.from;
+  const [arrival, setArrival] = useState<string | null>(null);
+  const slots = needsArrival ? arrivalSlots(preferred?.date ?? null, new Date()) : [];
+  // the busy-worker question depends on the time the worker will actually arrive
+  const effective: Preferred | undefined = preferred && needsArrival ? { date: preferred.date, from: karachiHm(arrival) } : preferred;
+  const soon = Boolean(effective) && Boolean(effective?.from) && needsBusyEstimate(effective as Preferred, new Date());
   const needsBusyTime = busy && !revise && (soon || forced);
   const [step, setStep] = useState<'price' | 'time'>('price');
   const [touched, setTouched] = useState(false);
@@ -175,7 +185,7 @@ function QuoteForm({ jobId, when, preferred, next, onAccepted, revise }: { jobId
   };
 
   const errors = validateQuote(input);
-  const valid = isQuoteValid(input);
+  const valid = isQuoteValid(input) && (!needsArrival || arrival !== null);
   const labour = parseAmount(input.labour);
   const materials = materialsTotal(input);
   const total = computeTotal(input);
@@ -195,7 +205,7 @@ function QuoteForm({ jobId, when, preferred, next, onAccepted, revise }: { jobId
     setSending(true);
     const result = revise
       ? await reviseQuote({ reviseQuote: (args) => supabase.rpc('revise_quote', args) }, buildReviseArgs(revise.quoteId, input))
-      : await claimJob({ acceptJob: (args) => supabase.rpc('accept_job', args) }, buildSubmitArgs(jobId, input, needsBusyTime ? busyMinutes : null));
+      : await claimJob({ acceptJob: (args) => supabase.rpc('accept_job', args) }, buildSubmitArgs(jobId, input, needsBusyTime ? busyMinutes : null, needsArrival ? arrival : null));
     setSending(false);
     if (result.ok) {
       onAccepted(); // claimed: locked to this worker until the customer decides (0043); changed: the customer is told (0044)
@@ -304,11 +314,21 @@ function QuoteForm({ jobId, when, preferred, next, onAccepted, revise }: { jobId
           {/* The booked-time note is true only for a job with a real date; an old as-soon-as-possible job says so instead. */}
           {busy && preferred?.date ? <Text style={styles.warning}>{t('quote.busyVisitNote')}</Text> : null}
           {busy && preferred && !preferred.date ? <Text style={styles.warning}>{t('quote.busyAsapNote')}</Text> : null}
-          <View style={styles.visitBox} accessibilityLabel={t('quote.visitTitle')}>
-            <Text style={styles.visitBoxTitle}>{t('quote.visitTitle')}</Text>
-            <Text style={styles.visitBoxTime}>{when || t('quote.visitNone')}</Text>
-            <Text style={styles.billHint}>{t('quote.visitHint')}</Text>
-          </View>
+          {needsArrival ? (
+            <View style={styles.visitBox} accessibilityLabel={t('quote.arrivalTitle')}>
+              <Text style={styles.visitBoxTitle}>{t('quote.arrivalTitle')}</Text>
+              <Text style={styles.billHint}>{t('quote.arrivalDay', { day: preferred?.date ? shortDate(preferred.date) : '' })}</Text>
+              <ArrivalPicker slots={slots} value={arrival} onChange={(iso) => { setArrival(iso); if (error) setError(null); }} emptyText={t('quote.arrivalNoSlots')} />
+              {touched && !arrival && slots.length > 0 ? <FieldError>{t('quote.arrivalNone')}</FieldError> : null}
+              <Text style={styles.billHint}>{t('quote.arrivalHint')}</Text>
+            </View>
+          ) : (
+            <View style={styles.visitBox} accessibilityLabel={t('quote.visitTitle')}>
+              <Text style={styles.visitBoxTitle}>{t('quote.visitTitle')}</Text>
+              <Text style={styles.visitBoxTime}>{when || t('quote.visitNone')}</Text>
+              <Text style={styles.billHint}>{t('quote.visitHint')}</Text>
+            </View>
+          )}
 
           <View style={styles.preview} accessibilityLabel={t('quote.preview')}>
             <Text style={styles.previewTitle}>{t('quote.preview')}</Text>
@@ -319,7 +339,7 @@ function QuoteForm({ jobId, when, preferred, next, onAccepted, revise }: { jobId
               <Text style={styles.totalLabel}>{t('quote.total')}</Text>
               <Text style={styles.totalValue}>{formatRupees(total)}</Text>
             </View>
-            {when ? <Text style={styles.visit}>{t('quote.visitFixed', { when })}</Text> : null}
+            {needsArrival ? (arrival ? <Text style={styles.visit}>{t('quote.visitFixed', { when: `${preferred?.date ? shortDate(preferred.date) : ''}, ${karachiClock(arrival)}` })}</Text> : null) : when ? <Text style={styles.visit}>{t('quote.visitFixed', { when })}</Text> : null}
           </View>
 
           {pay.fee > 0 ? (
@@ -347,8 +367,8 @@ function QuoteForm({ jobId, when, preferred, next, onAccepted, revise }: { jobId
         <CurrentJobTimeScreen
           current={inProgress}
           next={{ ...next, when }}
-          visitWhen={when}
-          freeByMinutes={minutesUntilVisit(preferred ?? { date: null, from: null }, new Date())}
+          visitWhen={needsArrival && arrival ? `${preferred?.date ? shortDate(preferred.date) : ''}, ${karachiClock(arrival)}` : when}
+          freeByMinutes={minutesUntilVisit(effective ?? { date: null, from: null }, new Date())}
           sending={sending}
           error={error}
           onBack={() => {

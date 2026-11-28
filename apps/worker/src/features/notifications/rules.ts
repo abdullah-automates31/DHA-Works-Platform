@@ -55,6 +55,9 @@ export function describe(n: Notice, now: Date = new Date()): NoticeView {
     case 'busy_eta_needed':
       // The worker took a job while another is in progress and now says how long that one will take (0057): opens the job, where the popup is.
       return { title: t('notices.busyEtaNeededTitle'), body: t('notices.busyEtaNeededBody', { job }), icon: 'alert', opensJob: true };
+    case 'time_change_requested':
+      // The customer asked for another arrival time (0085): the job screen has the card where the worker answers.
+      return { title: t('notices.timeChangeRequestedTitle'), body: t('notices.timeChangeRequestedBody', { job }), icon: 'alert', opensJob: true };
     case 'busy_eta_expired':
       return { title: t('notices.busyEtaExpiredTitle'), body: t('notices.busyEtaExpiredBody', { job: capitalize(job) }), icon: 'info', opensJob: false };
     case 'quote_not_selected':

@@ -1312,6 +1312,64 @@ export type Database = {
         }
         Relationships: []
       }
+      quote_time_requests: {
+        Row: {
+          created_at: string
+          id: string
+          quote_id: string
+          responded_at: string | null
+          response_time: string | null
+          round: number
+          status: string
+          window_from: string
+          window_to: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          quote_id: string
+          responded_at?: string | null
+          response_time?: string | null
+          round: number
+          status?: string
+          window_from: string
+          window_to?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          quote_id?: string
+          responded_at?: string | null
+          response_time?: string | null
+          round?: number
+          status?: string
+          window_from?: string
+          window_to?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quote_time_requests_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "quotes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quote_time_requests_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "resident_quotes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quote_time_requests_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "worker_jobs"
+            referencedColumns: ["my_quote_id"]
+          },
+        ]
+      }
       quotes: {
         Row: {
           busy_eta_minutes: number | null
@@ -1328,6 +1386,7 @@ export type Database = {
           note: string | null
           other_amount: number
           other_note: string | null
+          price_revisions: number
           reject_reason: string | null
           revised_at: string | null
           revision: number
@@ -1352,6 +1411,7 @@ export type Database = {
           note?: string | null
           other_amount?: number
           other_note?: string | null
+          price_revisions?: number
           reject_reason?: string | null
           revised_at?: string | null
           revision?: number
@@ -1376,6 +1436,7 @@ export type Database = {
           note?: string | null
           other_amount?: number
           other_note?: string | null
+          price_revisions?: number
           reject_reason?: string | null
           revised_at?: string | null
           revision?: number
@@ -1639,6 +1700,44 @@ export type Database = {
             foreignKeyName: "reports_reporter_id_fkey"
             columns: ["reporter_id"]
             isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      resident_preferences: {
+        Row: {
+          notify_announcements: boolean
+          notify_job_completed: boolean
+          notify_job_updates: boolean
+          notify_quotes: boolean
+          notify_review_reminders: boolean
+          profile_id: string
+          updated_at: string
+        }
+        Insert: {
+          notify_announcements?: boolean
+          notify_job_completed?: boolean
+          notify_job_updates?: boolean
+          notify_quotes?: boolean
+          notify_review_reminders?: boolean
+          profile_id: string
+          updated_at?: string
+        }
+        Update: {
+          notify_announcements?: boolean
+          notify_job_completed?: boolean
+          notify_job_updates?: boolean
+          notify_quotes?: boolean
+          notify_review_reminders?: boolean
+          profile_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "resident_preferences_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -2381,6 +2480,11 @@ export type Database = {
           rating_count: number | null
           revision: number | null
           status: Database["public"]["Enums"]["quote_status"] | null
+          time_request_from: string | null
+          time_request_response: string | null
+          time_request_status: string | null
+          time_request_to: string | null
+          time_requests_left: number | null
           total: number | null
           visit_end: string | null
           visit_fee: number | null
@@ -2879,6 +2983,7 @@ export type Database = {
       }
       can_upload_dues_proof: { Args: never; Returns: boolean }
       can_upload_media: { Args: { p_bucket: string }; Returns: boolean }
+      can_upload_resident_avatar: { Args: { p_name: string }; Returns: boolean }
       can_view_job: { Args: { p_job: string }; Returns: boolean }
       cancel_job: {
         Args: { p_job_id: string; p_reason?: string }
@@ -2952,6 +3057,7 @@ export type Database = {
       my_due_detail: { Args: { p_due: string }; Returns: Json }
       my_dues: { Args: { p_limit?: number }; Returns: Json }
       my_job_fee: { Args: { p_job_id: string }; Returns: number }
+      my_notification_preferences: { Args: never; Returns: Json }
       my_payment_detail: { Args: { p_payment: string }; Returns: Json }
       my_reports: {
         Args: { p_limit?: number; p_offset?: number }
@@ -2979,6 +3085,21 @@ export type Database = {
           is_current: boolean
           last_active: string
           user_agent: string
+        }[]
+      }
+      my_time_requests: {
+        Args: never
+        Returns: {
+          created_at: string
+          current_start: string
+          job_code: string
+          job_id: string
+          job_title: string
+          quote_id: string
+          request_id: string
+          round: number
+          window_from: string
+          window_to: string
         }[]
       }
       post_job: { Args: { p_job_id: string }; Returns: undefined }
@@ -3014,6 +3135,10 @@ export type Database = {
         Args: { p_job_id: string; p_reason?: string }
         Returns: undefined
       }
+      request_another_time: {
+        Args: { p_from: string; p_quote_id: string; p_to?: string }
+        Returns: string
+      }
       request_cancellation: {
         Args: {
           p_details?: string
@@ -3025,6 +3150,10 @@ export type Database = {
       resident_may_see_worker_media: {
         Args: { p_folder: string }
         Returns: boolean
+      }
+      respond_time_request: {
+        Args: { p_action: string; p_request_id: string; p_time?: string }
+        Returns: undefined
       }
       revise_quote: {
         Args: {

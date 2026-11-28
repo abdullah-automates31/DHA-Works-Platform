@@ -1,4 +1,4 @@
--- Migrations 0044 and 0059: the visit time is the one the CUSTOMER chose (a worker cannot pick or change it). The worker may
+-- Migrations 0044, 0059 and 0085: for a job posted WITH a customer-chosen time, a quote without a time carries that time (0085 jobs with only a day: see quote_time_flow.test.sql). The worker may
 -- change the quote (price) once before the customer accepts, and accepting books the customer's time. A stale accept is refused.
 begin;
 select no_plan();
@@ -61,8 +61,10 @@ grant select on w, t to authenticated;
 
 -- ---------------------------------------------------------------- the visit is the customer's time
 select tests.act('00000000-0000-0000-0000-0000000000b1');
-select lives_ok($$ select public.accept_job((select a from t), 3000, 0, null, null, (select other_start from w), (select other_start from w) + interval '2 hours') $$,
-  'a worker who sends his own time still quotes');
+select throws_ok($$ select public.accept_job((select a from t), 3000, 0, null, null, (select other_start from w), (select other_start from w) + interval '2 hours') $$, null,
+  'a time on another day is refused (0085)');
+select lives_ok($$ select public.accept_job((select a from t), 3000) $$,
+  'a worker who sends no time quotes an old job and it carries the time the customer chose (0059 jobs)');
 select is((select my_quote_revision from public.worker_jobs where id = (select a from t)), 0::smallint, 'worker_jobs: the quote can still be changed once');
 select tests.back();
 select is((select visit_start from public.quotes where job_id = (select a from t)), (select s1 from w), 'the quote carries the CUSTOMER time, not the worker one');

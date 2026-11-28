@@ -73,17 +73,20 @@ export type AcceptJobArgs = {
   p_note: undefined;
   /** Only for a worker who is in the middle of another job: how many minutes the current job will still take (5 to 4320). */
   p_busy_eta_minutes?: number;
+  /** The arrival time the worker proposes on the customer's day (0085), an ISO string in Karachi time. */
+  p_visit_start?: string;
 };
 
-/** revise_quote (0044): the same amounts, for the worker's one change before the customer accepts. The visit time is the customer's, never sent (0059). */
-export type ReviseQuoteArgs = Omit<AcceptJobArgs, 'p_job_id'> & { p_quote_id: string };
+/** revise_quote (0044): the same amounts, for the worker's one price change before the customer accepts. The time never changes here (0085: it changes only through the customer's request for another time). */
+export type ReviseQuoteArgs = Omit<AcceptJobArgs, 'p_job_id' | 'p_visit_start'> & { p_quote_id: string };
 
 /**
  * accept_job (claim-and-lock): the worker states a price and the job is theirs. The materials amount is the sum of the item prices and the list goes in the note ("Pipe Rs 500; Tape Rs 50").
  * There is no "Other" charge. No total is ever sent (the database computes it), and no bill: the actual bill is
- * uploaded when the job is completed. The visit time is the one the customer chose (0059), so no time is sent.
+ * uploaded when the job is completed. The arrival time is the worker's proposal on the customer's day (0085); an old job
+ * that already has a customer-chosen time is sent without one and books that time.
  */
-export function buildSubmitArgs(jobId: string, input: QuoteInput, busyMinutes?: number | null): AcceptJobArgs {
+export function buildSubmitArgs(jobId: string, input: QuoteInput, busyMinutes?: number | null, visitStart?: string | null): AcceptJobArgs {
   const materials = materialsTotal(input);
   const collapse = (text: string) => text.replace(/\s+/g, ' ').trim();
   const list = usedItems(input)
@@ -96,11 +99,12 @@ export function buildSubmitArgs(jobId: string, input: QuoteInput, busyMinutes?: 
     p_materials_note: materials > 0 && list !== '' ? list : undefined,
     p_note: undefined,
     ...(busyMinutes ? { p_busy_eta_minutes: busyMinutes } : {}),
+    ...(visitStart ? { p_visit_start: visitStart } : {}),
   };
 }
 
 export function buildReviseArgs(quoteId: string, input: QuoteInput): ReviseQuoteArgs {
-  const { p_job_id: _unused, ...rest } = buildSubmitArgs('', input);
+  const { p_job_id: _unused, p_visit_start: _time, ...rest } = buildSubmitArgs('', input);
   return { p_quote_id: quoteId, ...rest };
 }
 

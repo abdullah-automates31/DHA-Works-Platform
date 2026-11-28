@@ -56,6 +56,18 @@ const resident: Record<string, Template> = {
       }. Check the price and visit time for ${c.job}.`
       : `Check the new price and visit time for ${c.job}.`,
   }),
+  time_change_accepted: (c) => ({
+    title: `${c.worker} accepted your time`,
+    body: `The new arrival time for ${c.job} is on the quote. Open it to accept the quote.`,
+  }),
+  time_change_countered: (c) => ({
+    title: `${c.worker} suggested another time`,
+    body: `Check the arrival time for ${c.job}, then accept the quote or ask again.`,
+  }),
+  time_change_declined: (c) => ({
+    title: `${c.worker} cannot come at that time`,
+    body: `Their quote for ${c.job} was withdrawn. The job is open for other workers.`,
+  }),
   new_interest: (c) => ({ title: "A worker is interested", body: c.job }),
   job_started: (c) => ({
     title: `Work started by ${c.worker}`,
@@ -116,6 +128,10 @@ const worker: Record<string, Template> = {
   job_reminder: (c) => ({
     title: "Visit in one hour",
     body: `${c.job} is booked in about an hour. Get ready to leave.`,
+  }),
+  time_change_requested: (c) => ({
+    title: "The customer asked for another time",
+    body: `Open ${c.job} to accept, suggest another time or decline.`,
   }),
   busy_eta_needed: (c) => ({
     title: "Tell the customer how long you need",

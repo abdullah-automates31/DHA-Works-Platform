@@ -293,3 +293,12 @@ Deno.test("dues notices: reminder, payment decision and warning go to the worker
     );
   }
 });
+
+Deno.test("the customer and the worker are told about a request for another arrival time", () => {
+  assertEquals(render("time_change_requested", "worker", ctx)?.title, "The customer asked for another time");
+  assertEquals(render("time_change_requested", "resident", ctx), null);
+  assertEquals(render("time_change_accepted", "resident", ctx)?.title.endsWith("accepted your time"), true);
+  assertEquals(render("time_change_countered", "resident", ctx)?.title.endsWith("suggested another time"), true);
+  assertEquals(render("time_change_declined", "resident", ctx)?.title.endsWith("cannot come at that time"), true);
+  assertEquals(render("time_change_declined", "worker", ctx), null);
+});

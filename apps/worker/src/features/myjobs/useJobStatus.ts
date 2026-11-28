@@ -4,6 +4,8 @@ import { useCallback, useState } from 'react';
 import { useLiveRefresh } from '@/features/live/useLiveRefresh';
 import { supabase } from '@/lib/supabase';
 
+import { requestForJob, type TimeRequest } from '@/features/quote/timeRequest';
+
 import { MY_JOB_COLUMNS, toMyJob } from './useMyJobs';
 import { jobKind, type MyJob } from './rules';
 
@@ -17,7 +19,8 @@ export type StatusExtras = {
   cashDue: number | null; // the agreed amount from the accepted quote
   dhaFee: number; // DHA's share of that cash (migration 0071); 0 while the fee is off
   cancelRequestId: string | null; // this worker's pending cancellation request, if any (to withdraw it)
-  quoteRevision: number; // 0 = the sent quote can still be changed once (0044)
+  quoteRevision: number; // price changes made so far: 0 = the sent quote can still be changed once (0044; 0085 counts time changes separately)
+  timeRequest: TimeRequest | null; // the customer asked for another arrival time and waits for this worker (0085)
   quoteStatus: string | null;
   quoteId: string | null;
   busyEtaPending: boolean; // the worker still owes the customer how long the current job will take (0057)
@@ -39,13 +42,15 @@ async function fetchStatus(id: string): Promise<JobStatusState> {
   if (jobKind(job) === 'not_chosen') return { status: 'unavailable' }; // a rejected job cannot be opened
 
   // The worker's own interest, quote and cash row (row-level security lets them read only their own).
-  const [interest, quote, cash, cancel, fee] = await Promise.all([
+  const [interest, quote, cash, cancel, fee, requests] = await Promise.all([
     supabase.from('job_interests').select('created_at').eq('job_id', id).maybeSingle(),
-    supabase.from('quotes').select('id, created_at, total, materials, status, revision, visit_start, visit_end, material_bill_path, busy_eta_pending').eq('job_id', id).order('created_at', { ascending: false }).limit(1).maybeSingle(),
+    supabase.from('quotes').select('id, created_at, total, materials, status, price_revisions, visit_start, visit_end, material_bill_path, busy_eta_pending').eq('job_id', id).order('created_at', { ascending: false }).limit(1).maybeSingle(),
     supabase.from('cash_records').select('worker_amount, agreed_amount').eq('job_id', id).maybeSingle(),
     supabase.from('cancellation_requests').select('id, requester_role').eq('job_id', id).eq('status', 'pending').maybeSingle(),
     // DHA's share of this job (the worker's own; the fee is hidden from customers, so it is not a column anyone else can read)
     supabase.rpc('my_job_fee', { p_job_id: id }),
+    // a waiting request for another arrival time (0085); a failed read only hides the card, it never blocks the screen
+    supabase.rpc('my_time_requests'),
   ]);
   // Do not guess when an extra read failed: without the quote the screen would skip the bill prompt, and without
   // the cash row it would offer the write-once form again. A reload that fails keeps the screen already shown.
@@ -66,7 +71,8 @@ async function fetchStatus(id: string): Promise<JobStatusState> {
       cashDue: cash.data?.agreed_amount ?? job.myQuoteTotal,
       dhaFee,
       cancelRequestId: cancel.data?.requester_role === 'worker' ? cancel.data.id : null,
-      quoteRevision: quote.data?.revision ?? 0,
+      quoteRevision: quote.data?.price_revisions ?? 0,
+      timeRequest: quote.data?.status === 'sent' && !requests.error ? requestForJob(requests.data as never, id) : null,
       quoteStatus: quote.data?.status ?? null,
       quoteId: quote.data?.id ?? null,
       busyEtaPending: quote.data?.status === 'sent' && quote.data?.busy_eta_pending === true,

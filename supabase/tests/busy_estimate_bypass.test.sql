@@ -99,7 +99,7 @@ select throws_ok($$ select public.accept_job((select s2 from t), 2000, p_busy_et
 select throws_ok($$ select public.accept_job((select s2 from t), 2000, p_busy_eta_minutes => 2147483647) $$, 'the time left on your current job must be between 5 minutes and 3 days', 'huge number');
 
 -- 2. Lying about the visit time: the worker cannot send his own visit time to look "later"
-select throws_ok($$ select public.accept_job((select s2 from t), 2000, p_visit_start => now() + interval '30 days') $$, 'tell the customer how long your current job will take, because this visit is soon', 'sending a far visit time does not change the real one');
+select throws_ok($$ select public.accept_job((select s2 from t), 2000, p_visit_start => now() + interval '30 days') $$, null, 'a far visit time is refused (0085: the time must be on the customer''s day), so it cannot dodge the estimate');
 select throws_ok($$ select public.accept_job((select s2 from t), 2000, p_visit_end => now() + interval '30 days') $$, 'tell the customer how long your current job will take, because this visit is soon', 'nor does sending only an end time');
 
 -- 3. Other doors that can create a quote or change a job

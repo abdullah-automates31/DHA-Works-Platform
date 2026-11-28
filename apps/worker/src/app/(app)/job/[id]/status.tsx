@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PrimaryButton } from '@/components/AuthForm';
 import { BusyEtaDialog } from '@/components/BusyEtaDialog';
+import { TimeRequestCard } from '@/components/TimeRequestCard';
 import { DetailSkeleton, SkeletonGroup } from '@/components/Skeleton';
 import { Avatar, StatusChip, TimelineCard, whoLine } from '@/components/MyJobParts';
 import { ChevronLeftIcon, ChevronRightIcon, PhoneIcon, UserIcon } from '@/components/icons';
@@ -132,7 +133,7 @@ export default function JobStatusScreen() {
   }
   const job = ready?.job ?? null;
   const kind: JobKind | null = job ? jobKind(job) : null;
-  const canChangeQuote = kind === 'quoted' && ready?.extras.quoteStatus === 'sent' && ready.extras.quoteRevision === 0;
+  const canChangeQuote = kind === 'quoted' && ready?.extras.quoteStatus === 'sent' && ready.extras.quoteRevision === 0 && !ready.extras.timeRequest;
   const action = kind && job ? primaryAction(kind, job.cashRecorded === true, canChangeQuote) : null;
   const now = new Date();
   const visitLine = ready && (kind === 'quoted' || kind === 'scheduled') ? visitText(ready.extras.visitStart, ready.extras.visitEnd, now) : '';
@@ -232,6 +233,7 @@ export default function JobStatusScreen() {
         <>
           <BusyEtaDialog visible={etaOwed && !etaLater} currentJobTitle={inProgress?.title ?? ''} sending={etaSending} error={etaError} onSend={(m) => void sendEta(m)} onLater={() => setEtaLater(true)} />
           <ScrollView contentContainerStyle={styles.content}>
+            {ready.extras.timeRequest ? <TimeRequestCard request={ready.extras.timeRequest} onAnswered={() => void reload()} /> : null}
             {etaOwed ? (
               <Pressable accessibilityRole="button" onPress={() => setEtaLater(false)} style={styles.etaBanner}>
                 <Text style={styles.etaBannerText}>{t('quote.busyBanner')}</Text>

@@ -13,6 +13,8 @@ export type ClaimErrorKey =
   | 'quote.errors.visit'
   | 'quote.errors.visitPassed'
   | 'quote.errors.visitNone'
+  | 'quote.errors.arrivalNeeded'
+  | 'quote.errors.arrivalInvalid'
   | 'quote.errors.busy'
   | 'quote.errors.busyEta'
   | 'quote.errors.busyEtaFirst'
@@ -29,6 +31,9 @@ export function claimErrorKey(error: Err): ClaimErrorKey {
   if (text.includes('already changed this quote')) return 'quote.errors.alreadyChanged';
   if (text.includes('already decided on your quote')) return 'quote.errors.decided';
   if (text.includes('already passed')) return 'quote.errors.visitPassed'; // the customer's time is over (0059)
+  if (text.includes('choose the time you will arrive')) return 'quote.errors.arrivalNeeded'; // a job with a day needs the worker's time (0085)
+  if (text.includes('you declined this job')) return 'quote.errors.notAvailable'; // declined after the customer asked for another time (0085)
+  if (text.includes('the time must be on the day') || text.includes('choose a time between') || text.includes('at least 30 minutes')) return 'quote.errors.arrivalInvalid'; // 0085
   if (text.includes('has no visiting time')) return 'quote.errors.visitNone'; // a busy worker and an old job with no time (0059)
   if (text.includes('the visit') || text.includes('when you will come') || text.includes('day and time you will visit')) return 'quote.errors.visit';
   if (text.includes('has expired')) return 'quote.errors.expired';

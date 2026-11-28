@@ -200,7 +200,7 @@ test('stopped jobs end with a stop step after the stages they reached', () => {
 test('the note card uses the corrected wording and reveals the address only after acceptance', () => {
   const sched = noteFor(base, 'scheduled', now);
   assert.equal(sched.headline, 'Visit today, 11 AM');
-  assert.equal(sched.body, 'Phase 6, Lane 7, House 118-C. The customer chose this time. Running late? Call the customer and tell them when you will arrive. Tap Start job when you arrive.');
+  assert.equal(sched.body, 'Phase 6, Lane 7, House 118-C. This time is agreed with the customer. Running late? Call the customer and tell them when you will arrive. Tap Start job when you arrive.');
   // A job with no fixed time (ASAP) tells the worker to agree one by phone; the app offers no way to set it.
   const noTime = noteFor(j({ ...base, scheduledStart: null, scheduledEnd: null }), 'scheduled', now);
   assert.equal(noTime.headline, 'Visit time to be confirmed');
