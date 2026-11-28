@@ -3,7 +3,8 @@ import { mergeById, splitPage } from '@/lib/paging';
 import { supabase } from '@/lib/supabase';
 import { usePaged, type Paged } from '@/lib/usePaged';
 
-import { sortJobs, type MyJob } from './rules';
+import { firstActivePage, nextActivePage } from './activePaging';
+import { sortJobs, type MyJob, type MyJobsTab } from './rules';
 
 export const MY_JOB_COLUMNS =
   'id, code, status, title, phase, lane, scheduled_start, scheduled_end, started_at, completed_at, is_mine, my_quote_status, my_quote_total, resident_name, resident_phone, plot_no, floor, cancellation_pending, cash_recorded';
@@ -54,7 +55,10 @@ export function toMyJob(r: Row): MyJob {
   };
 }
 
+/** The Report screen's list (everything, 30 at a time). */
 export const PAGE = 30;
+/** My jobs shows ten cards, then "Show more" (owner, 28 Nov). */
+export const TAB_PAGE = 10;
 
 // The worker's own jobs that are still moving. They are always loaded in full, however old, so a job scheduled for
 // next month never falls off the list. This set is small by nature (a worker has only a few at a time).
@@ -84,27 +88,97 @@ async function fetchInFlight(): Promise<MyJob[] | null> {
   return (data ?? []).map((r) => toMyJob(r as Row));
 }
 
-type MyJobsState = { jobs: MyJob[]; hasMore: boolean; consumed: number };
+/** `rest` is only used by the Active tab: the cards loaded but not shown yet. */
+type MyJobsState = { jobs: MyJob[]; hasMore: boolean; consumed: number; rest?: MyJob[] };
 export type MyJobsData = Paged<MyJobsState>;
+
+/** Which list: one of the three tabs of My jobs, or `everything` (the Report screen, which needs every job it could report). */
+export type MyJobsView = MyJobsTab | 'everything';
 
 // worker_jobs only returns jobs this worker engaged with (interest, quote or won); the resident's name, phone and
 // plot come back only for jobs this worker won. Whether the worker already entered their cash (`cash_recorded`)
 // comes in the same row, so there is no second query.
-async function fetchFirst(count: number): Promise<MyJobsState | null> {
+async function fetchEverythingFirst(count: number): Promise<MyJobsState | null> {
   const [recent, inFlight] = await Promise.all([fetchRecent(0, count), fetchInFlight()]);
   if (!recent || !inFlight) return null;
   return { jobs: sortJobs(mergeById(inFlight, recent.jobs)), hasMore: recent.hasMore, consumed: recent.consumed };
 }
 
-async function fetchMore(current: MyJobsState): Promise<MyJobsState | null> {
+async function fetchEverythingMore(current: MyJobsState): Promise<MyJobsState | null> {
   const page = await fetchRecent(current.consumed, PAGE);
   if (!page) return null;
   return { jobs: sortJobs(mergeById(current.jobs, page.jobs)), hasMore: page.hasMore, consumed: current.consumed + page.consumed };
 }
 
-/** Loads when the tab opens and each time it is shown again; keeps the list on screen if a reload fails. */
-export function useMyJobs() {
-  const paged = usePaged<MyJobsState>({ pageSize: PAGE, first: fetchFirst, more: fetchMore });
+// Active tab: open, interested and quoted jobs of this worker that were not turned down (they expire within a day).
+async function fetchEngaged(): Promise<MyJob[] | null> {
+  const { data, error } = await supabase
+    .from('worker_jobs')
+    .select(MY_JOB_COLUMNS)
+    .in('status', ['open', 'interested', 'quoted'])
+    .or('my_quote_status.is.null,my_quote_status.neq.rejected')
+    .limit(100);
+  if (error) return null;
+  return (data ?? []).map((r) => toMyJob(r as Row));
+}
+
+async function fetchActiveFirst(count: number): Promise<MyJobsState | null> {
+  const [inFlight, engaged] = await Promise.all([fetchInFlight(), fetchEngaged()]);
+  if (!inFlight || !engaged) return null;
+  return firstActivePage(sortJobs(mergeById(inFlight, engaged)), count);
+}
+
+// Completed tab: jobs whose cash is recorded or that were reviewed, newest first, a page at a time.
+async function fetchCompletedPage(from: number, count: number): Promise<Page | null> {
+  const { data, error } = await supabase
+    .from('worker_jobs')
+    .select(MY_JOB_COLUMNS)
+    .eq('is_mine', true)
+    .in('status', ['cash_collected', 'reviewed'])
+    .order('completed_at', { ascending: false, nullsFirst: false })
+    .order('id', { ascending: true })
+    .range(from, from + count);
+  if (error) return null;
+  const { rows, hasMore } = splitPage(data ?? [], count);
+  return { jobs: rows.map((r) => toMyJob(r as Row)), hasMore, consumed: rows.length };
+}
+
+// Completed and All keep the server's order (newest first) across pages; sorting a page by urgency would shuffle rows between pages.
+async function fetchPagedFirst(view: 'completed' | 'all', count: number): Promise<MyJobsState | null> {
+  return view === 'completed' ? fetchCompletedPage(0, count) : fetchRecent(0, count);
+}
+
+async function fetchPagedMore(view: 'completed' | 'all', current: MyJobsState): Promise<MyJobsState | null> {
+  const page = view === 'completed' ? await fetchCompletedPage(current.consumed, TAB_PAGE) : await fetchRecent(current.consumed, TAB_PAGE);
+  if (!page) return null;
+  return { jobs: mergeById(current.jobs, page.jobs), hasMore: page.hasMore, consumed: current.consumed + page.consumed };
+}
+
+function fetchFirst(view: MyJobsView, count: number): Promise<MyJobsState | null> {
+  if (view === 'everything') return fetchEverythingFirst(count);
+  if (view === 'active') return fetchActiveFirst(count);
+  return fetchPagedFirst(view, count);
+}
+
+async function fetchMore(view: MyJobsView, current: MyJobsState): Promise<MyJobsState | null> {
+  if (view === 'everything') return fetchEverythingMore(current);
+  if (view === 'active') return nextActivePage({ jobs: current.jobs, rest: current.rest ?? [] }, TAB_PAGE);
+  return fetchPagedMore(view, current);
+}
+
+/**
+ * Loads when the screen opens and each time it is shown again; keeps the list on screen if a reload fails. Each tab pages its OWN
+ * list, ten cards at a time, so "Show more" appears only when that tab really has more (the Active tab used to show it because
+ * the unfiltered list had more rows). Changing the tab loads that tab from the start.
+ */
+export function useMyJobs(view: MyJobsView = 'everything') {
+  const paged = usePaged<MyJobsState>({
+    pageSize: view === 'everything' ? PAGE : TAB_PAGE,
+    key: view,
+    resetOnKey: true,
+    first: (count) => fetchFirst(view, count),
+    more: (current) => fetchMore(view, current),
+  });
   // A notification (quote accepted, job cancelled, cash confirmed ...) means a job changed: reload quietly.
   useLiveRefresh(() => void paged.reload());
   return paged;

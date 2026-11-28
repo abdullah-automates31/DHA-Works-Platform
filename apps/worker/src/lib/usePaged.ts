@@ -20,8 +20,13 @@ export function usePaged<R extends PagedBase>(options: {
   more: (current: R) => Promise<R | null>;
   /** Changing this re-runs the load (for example the worker's chosen areas). */
   key?: string;
+  /**
+   * When `key` changes, drop what is on screen and show the loading state again (a different list, such as another tab),
+   * instead of keeping the old rows while the new ones load (the same list, such as the same feed in new areas).
+   */
+  resetOnKey?: boolean;
 }) {
-  const { pageSize, first, more, key } = options;
+  const { pageSize, first, more, key, resetOnKey } = options;
   const [data, setData] = useState<Paged<R>>({ status: 'loading' });
   const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -61,9 +66,17 @@ export function usePaged<R extends PagedBase>(options: {
     apply(await firstRef.current(Math.max(pageSize, shown)), shown);
   }, [pageSize, apply]);
 
+  const keyShown = useRef(key);
+
   useFocusEffect(
     useCallback(() => {
       let active = true;
+      // A different list (another tab): drop the old rows first, so the load below counts from zero instead of from how far the
+      // OTHER list had been scrolled, and the old rows never show under the new tab.
+      if (keyShown.current !== key) {
+        keyShown.current = key;
+        if (resetOnKey) set({ status: 'loading' });
+      }
       const shown = latest.current.status === 'ready' ? latest.current.consumed : 0;
       void firstRef.current(Math.max(pageSize, shown)).then((next) => {
         if (active) apply(next, shown);
@@ -71,9 +84,7 @@ export function usePaged<R extends PagedBase>(options: {
       return () => {
         active = false;
       };
-      // `key` is not read inside: it only makes the screen reload when it changes
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [key, pageSize, apply]),
+    }, [key, resetOnKey, pageSize, apply, set]),
   );
 
   const refresh = useCallback(async () => {
