@@ -11,7 +11,6 @@ import { statusHref } from '@/features/job/routes';
 import { inTab, jobKind, type MyJobsTab } from '@/features/myjobs/rules';
 import { useMyJobs } from '@/features/myjobs/useMyJobs';
 import { t } from '@/i18n';
-import { nearEnd } from '@/lib/paging';
 import { colors, fontFamily } from '@/theme';
 
 const TABS: { key: MyJobsTab; label: 'myjobs.tabActive' | 'myjobs.tabCompleted' | 'myjobs.tabAll' }[] = [
@@ -42,12 +41,9 @@ export default function MyJobsScreen() {
         <Text style={styles.title}>{t('myjobs.title')}</Text>
       </View>
 
+      {/* No automatic loading near the end: ten cards, then the worker taps "Show more" (owner, 28 Nov). */}
       <ScrollView
         contentContainerStyle={styles.content}
-        scrollEventThrottle={200}
-        onScroll={(event) => {
-          if (nearEnd(event.nativeEvent)) void loadMore();
-        }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={colors.green} />}
       >
         <View style={styles.seg} accessibilityRole="tablist">
