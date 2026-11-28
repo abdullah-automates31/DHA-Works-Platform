@@ -41,7 +41,7 @@ export async function UserView({ id, params }: { id: string; params: { tab?: str
   const stats = isWorker
     ? [
         { label: 'Jobs done', value: String(d.worker?.jobsDone ?? 0) },
-        { label: 'Rating (staff only)', value: d.worker && d.worker.ratingCount > 0 && d.worker.ratingAvg !== null ? d.worker.ratingAvg.toFixed(1) : '-' },
+        { label: 'Rating', value: d.worker && d.worker.ratingCount > 0 && d.worker.ratingAvg !== null ? d.worker.ratingAvg.toFixed(1) : '-' },
         { label: 'Open reports', value: String(d.openReports) },
         { label: 'Past suspensions', value: String(d.pastSuspensions) },
       ]

@@ -2608,6 +2608,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      admin_delete_category: { Args: { p_id: number }; Returns: undefined }
       admin_dues_counts: { Args: never; Returns: Json }
       admin_dues_list: {
         Args: {
@@ -2782,15 +2783,26 @@ export type Database = {
         Args: { p_group: string; p_values: Json }
         Returns: Json
       }
-      admin_save_settings: {
-        Args: {
-          p_helpline_enabled: boolean
-          p_helpline_number: string
-          p_report_window_days: number
-          p_review_window_days: number
-        }
-        Returns: undefined
-      }
+      admin_save_settings:
+        | {
+            Args: {
+              p_helpline_customer_enabled: boolean
+              p_helpline_number: string
+              p_helpline_worker_enabled: boolean
+              p_report_window_days: number
+              p_review_window_days: number
+            }
+            Returns: undefined
+          }
+        | {
+            Args: {
+              p_helpline_enabled: boolean
+              p_helpline_number: string
+              p_report_window_days: number
+              p_review_window_days: number
+            }
+            Returns: undefined
+          }
       admin_send_message: {
         Args: { p_profile: string; p_text: string }
         Returns: undefined

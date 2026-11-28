@@ -12,7 +12,7 @@ import { colors, fontFamily } from '@/theme';
 
 // Help and support: the ONE place for everything about getting help (Shariq, 26 Nov: Profile and Settings repeated it, and this screen
 // still had the old look). It uses the same building blocks as the Settings screens. The helpline row and the common questions show only
-// when DHA has approved them (app_settings.helpline_enabled); messaging DHA, e-mailing DHA and reports always show.
+// when DHA has approved them (app_settings.helpline_worker_enabled); messaging DHA, e-mailing DHA and reports always show.
 export default function HelpScreen() {
   const router = useRouter();
   const helpline = useHelpline();

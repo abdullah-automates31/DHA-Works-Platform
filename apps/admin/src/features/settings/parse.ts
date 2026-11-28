@@ -1,11 +1,17 @@
 // Settings and staff accounts (migration 0042).
 import { arr, bool, int, isUuid, num, obj, str } from '../../lib/json.ts';
 
-export type Category = { id: number; name: string; subtitle: string | null; active: boolean; workers: number };
+export type Category = { id: number; name: string; subtitle: string | null; active: boolean; workers: number; jobs: number };
+/** helplineEnabled is the CUSTOMER app's switch (the key the customer app already reads); helplineWorkerEnabled is the worker app's (migration 0082). */
 export type Settings = {
   categories: Category[]; phases: { phase: number; active: boolean }[];
-  helplineNumber: string; helplineEnabled: boolean; reportWindowDays: number; reviewWindowDays: number;
+  helplineNumber: string; helplineEnabled: boolean; helplineWorkerEnabled: boolean; reportWindowDays: number; reviewWindowDays: number;
 };
+
+/** A category can be deleted only when no job and no worker uses it; otherwise it can only be hidden. */
+export function canDeleteCategory(c: Pick<Category, 'workers' | 'jobs'>): boolean {
+  return c.workers === 0 && c.jobs === 0;
+}
 
 export function parseSettings(json: unknown): Settings | null {
   const o = obj(json);
@@ -13,7 +19,7 @@ export function parseSettings(json: unknown): Settings | null {
   return {
     categories: arr(o.categories).flatMap((raw) => {
       const c = obj(raw);
-      return c && typeof c.id === 'number' && str(c.name) ? [{ id: c.id, name: c.name as string, subtitle: str(c.subtitle), active: bool(c.active), workers: int(c.workers) }] : [];
+      return c && typeof c.id === 'number' && str(c.name) ? [{ id: c.id, name: c.name as string, subtitle: str(c.subtitle), active: bool(c.active), workers: int(c.workers), jobs: int(c.jobs) }] : [];
     }),
     phases: arr(o.phases).flatMap((raw) => {
       const p = obj(raw);
@@ -21,6 +27,7 @@ export function parseSettings(json: unknown): Settings | null {
     }),
     helplineNumber: str(o.helpline_number) ?? '',
     helplineEnabled: bool(o.helpline_enabled),
+    helplineWorkerEnabled: bool(o.helpline_worker_enabled),
     reportWindowDays: int(o.report_window_days) || 7,
     reviewWindowDays: int(o.review_window_days) || 7,
   };

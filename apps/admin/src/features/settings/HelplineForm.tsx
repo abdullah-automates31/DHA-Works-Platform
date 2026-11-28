@@ -6,8 +6,8 @@ import { saveSettingsAction } from './actions';
 
 const initial: ActionState = {};
 
-/** Helpline number and show/hide, plus the report and review windows. Saved together with one button. */
-export function HelplineForm({ number, enabled, reportDays, reviewDays }: { number: string; enabled: boolean; reportDays: number; reviewDays: number }) {
+/** Helpline number and show/hide for each app, plus the report and review windows. Saved together with one button. */
+export function HelplineForm({ number, customerEnabled, workerEnabled, reportDays, reviewDays }: { number: string; customerEnabled: boolean; workerEnabled: boolean; reportDays: number; reviewDays: number }) {
   const [state, run, pending] = useActionState(saveSettingsAction, initial);
   return (
     <form action={run} className="col" style={{ gap: 20 }}>
@@ -20,10 +20,17 @@ export function HelplineForm({ number, enabled, reportDays, reviewDays }: { numb
           <input className="inp" name="helplineNumber" defaultValue={number} placeholder="1092" maxLength={20} inputMode="tel" />
         </label>
         <label className="row g8" style={{ alignItems: 'flex-start', padding: '12px 14px', border: '1.5px solid #C9D6CE', borderRadius: 12, cursor: 'pointer' }}>
-          <input type="checkbox" name="helplineEnabled" defaultChecked={enabled} style={{ width: 18, height: 18, marginTop: 2, flex: 'none' }} />
+          <input type="checkbox" name="helplineCustomerEnabled" defaultChecked={customerEnabled} style={{ width: 18, height: 18, marginTop: 2, flex: 'none' }} />
           <span className="col" style={{ gap: 2 }}>
-            <span className="xb" style={{ fontSize: 14 }}>Show the helpline number in both apps</span>
-            <span className="mut" style={{ fontSize: 12.5, fontWeight: 500 }}>Keep this off until DHA has confirmed the number. People see it only while this is on.</span>
+            <span className="xb" style={{ fontSize: 14 }}>Show the helpline number in the Customer app</span>
+            <span className="mut" style={{ fontSize: 12.5, fontWeight: 500 }}>Keep this off until DHA has confirmed the number. Residents see it only while this is on.</span>
+          </span>
+        </label>
+        <label className="row g8" style={{ alignItems: 'flex-start', padding: '12px 14px', border: '1.5px solid #C9D6CE', borderRadius: 12, cursor: 'pointer' }}>
+          <input type="checkbox" name="helplineWorkerEnabled" defaultChecked={workerEnabled} style={{ width: 18, height: 18, marginTop: 2, flex: 'none' }} />
+          <span className="col" style={{ gap: 2 }}>
+            <span className="xb" style={{ fontSize: 14 }}>Show the helpline number in the Worker app</span>
+            <span className="mut" style={{ fontSize: 12.5, fontWeight: 500 }}>Each app has its own switch, so the number can be shown in one app and kept hidden in the other.</span>
           </span>
         </label>
       </section>

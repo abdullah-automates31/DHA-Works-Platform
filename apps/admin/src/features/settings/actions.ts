@@ -17,13 +17,17 @@ export async function saveSettingsAction(_prev: ActionState, formData: FormData)
   const { supabase } = await requireAdmin();
   const v = {
     number: field(formData, 'helplineNumber', 20),
-    enabled: formData.get('helplineEnabled') === 'on',
+    customerEnabled: formData.get('helplineCustomerEnabled') === 'on',
+    workerEnabled: formData.get('helplineWorkerEnabled') === 'on',
     reportDays: Number(field(formData, 'reportDays', 3)),
     reviewDays: Number(field(formData, 'reviewDays', 3)),
   };
   const ok = checkSettings(v);
   if (!ok.ok) return { error: ok.hint };
-  const { error } = await supabase.rpc('admin_save_settings', { p_helpline_number: v.number, p_helpline_enabled: v.enabled, p_report_window_days: v.reportDays, p_review_window_days: v.reviewDays });
+  const { error } = await supabase.rpc('admin_save_settings', {
+    p_helpline_number: v.number, p_helpline_customer_enabled: v.customerEnabled, p_helpline_worker_enabled: v.workerEnabled,
+    p_report_window_days: v.reportDays, p_review_window_days: v.reviewDays,
+  });
   if (error) return (await refusal(error))!;
   refresh();
   return { ok: 'Settings saved.' };
@@ -40,6 +44,18 @@ export async function setCategoryAction(_prev: ActionState, formData: FormData):
   if (error) return (await refusal(error))!;
   refresh();
   return { ok: 'Saved.' };
+}
+
+/** Delete a category nothing uses (migration 0082). The database refuses one with jobs or workers, and the last one that is on. */
+export async function deleteCategoryAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { supabase } = await requireAdmin();
+  const id = Number(field(formData, 'categoryId', 6));
+  const name = field(formData, 'name', 40);
+  if (!Number.isInteger(id) || id < 1) return BAD_REQUEST;
+  const { error } = await supabase.rpc('admin_delete_category', { p_id: id });
+  if (error) return (await refusal(error))!;
+  refresh();
+  return { ok: `${name || 'The category'} is deleted.` };
 }
 
 export async function addCategoryAction(_prev: ActionState, formData: FormData): Promise<ActionState> {

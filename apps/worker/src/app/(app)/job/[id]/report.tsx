@@ -30,7 +30,7 @@ import { colors, fontFamily } from '@/theme';
 
 // W14 Report a problem (worker/screens/w-report.dc.html), including "I felt unsafe" (the red button on W12 opens it
 // with that reason chosen). DHA staff read the report; the worker can add photos. The helpline strip shows only
-// when DHA has approved the number (app_settings.helpline_enabled).
+// when DHA has approved the number (app_settings.helpline_worker_enabled).
 export default function ReportProblemScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();

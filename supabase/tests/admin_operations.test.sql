@@ -130,13 +130,15 @@ insert into calls values
   ('select public.admin_set_review_hidden(gen_random_uuid(), true, ''reason'')'),
   ('select public.admin_settings_get()'),
   ('select public.admin_save_settings(''1092'', true, 7, 7)'),
+  ('select public.admin_save_settings(''1092'', true, false, 7, 7)'),
+  ('select public.admin_delete_category(1::smallint)'),
   ('select public.admin_add_category(''Gardening'', null)'),
   ('select public.admin_update_category(1::smallint, ''Plumbing'', null, true)'),
   ('select public.admin_set_phase_active(1::smallint, true)'),
   ('select public.admin_staff_list()'),
   ('select public.admin_remove_staff(gen_random_uuid(), ''reason'')');
 grant select on calls to authenticated;
-select is((select count(*) from calls), 32::bigint, 'the list covers all 32 new admin functions');
+select is((select count(*) from calls), 34::bigint, 'the list covers all 34 new admin function calls');
 select is((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
             where n.nspname = 'public' and p.proname ~ '^admin_' and p.proname in (
               'admin_reports_counts', 'admin_reports_list', 'admin_report_detail', 'admin_report_decide', 'admin_report_add_note',
@@ -144,7 +146,7 @@ select is((select count(*) from pg_proc p join pg_namespace n on n.oid = p.prona
               'admin_cancellations_list', 'admin_decide_cancellation', 'admin_job_resume', 'admin_job_replace_worker', 'admin_log_call',
               'admin_helpline_summary', 'admin_helpline_list', 'admin_helpline_callback_done', 'admin_users_counts', 'admin_users_list',
               'admin_user_detail', 'admin_add_staff_note', 'admin_send_message', 'admin_reviews_list', 'admin_set_review_hidden',
-              'admin_settings_get', 'admin_save_settings', 'admin_add_category', 'admin_update_category', 'admin_set_phase_active',
+              'admin_settings_get', 'admin_save_settings', 'admin_add_category', 'admin_update_category', 'admin_delete_category', 'admin_set_phase_active',
               'admin_staff_list', 'admin_remove_staff')
               and has_function_privilege('anon', p.oid, 'execute')), 0::bigint, 'anon can run none of them');
 
@@ -439,11 +441,35 @@ select is((public.admin_settings_get() ->> 'review_window_days'), '14', 'the rev
 select is((select value from public.app_settings where key = 'helpline_number'), '"1092"'::jsonb, 'stored as text in the setting');
 select is((select count(*) from public.audit_log where action = 'settings_saved'), 1::bigint, 'saving is audited');
 
+-- Migration 0082: the helpline can be shown in one app only
+select is((public.admin_settings_get() ->> 'helpline_worker_enabled'), 'true', 'the old 4-argument save sets the worker switch too');
+select public.admin_save_settings('1092', true, false, 10, 14);
+select is((public.admin_settings_get() ->> 'helpline_enabled'), 'true', 'customer switch on');
+select is((public.admin_settings_get() ->> 'helpline_worker_enabled'), 'false', 'worker switch off: one app only');
+select is((select value from public.app_settings where key = 'helpline_worker_enabled'), 'false'::jsonb, 'stored under its own key');
+select public.admin_save_settings('1092', false, true, 10, 14);
+select is((public.admin_settings_get() ->> 'helpline_enabled'), 'false', 'customer switch off');
+select is((public.admin_settings_get() ->> 'helpline_worker_enabled'), 'true', 'worker switch on');
+select throws_ok($$select public.admin_save_settings('', false, true, 7, 7)$$, 'P0001', 'enter the helpline number before showing it in the apps', 'the worker switch needs a number too');
+select lives_ok($$select public.admin_save_settings('', false, false, 7, 7)$$, 'both off needs no number');
+select throws_ok($$select public.admin_save_settings('1092', null, true, 7, 7)$$, 'P0001', 'choose whether to show the helpline', 'a missing switch is refused');
+select is((select count(*) from public.audit_log where action = 'settings_saved' and new_data ? 'helpline_worker_enabled'), 4::bigint, 'each save records both switches');
+select public.admin_save_settings('1092', true, true, 10, 14);
+
 select throws_ok($$select public.admin_add_category('Plumbing', null)$$, 'P0001', 'a category with that name already exists', 'duplicate category names are refused');
 select throws_ok($$select public.admin_add_category('!', null)$$, 'P0001', 'the category name must be 2 to 40 characters', 'a short name is refused');
 select ok((select public.admin_add_category('Garden care', 'Lawns and trees') is not null), 'a category is added');
 select is((select slug from public.categories where name = 'Garden care'), 'garden-care', 'with a slug');
 select is((select sort from public.categories where name = 'Garden care'), 9::smallint, 'at the end of the list');
+-- Migration 0082: delete a category that nothing uses
+select is((select jobs from jsonb_to_recordset(public.admin_settings_get() -> 'categories') as x(id int, jobs int) where id = 1), 9, 'the settings read counts the jobs of each category');
+select throws_ok($$select public.admin_delete_category(1::smallint)$$, 'P0001', 'jobs use this category, so it cannot be deleted; hide it instead', 'a category with jobs cannot be deleted');
+select throws_ok($$select public.admin_delete_category(2::smallint)$$, 'P0001', 'workers use this category, so it cannot be deleted; hide it instead', 'a category with workers cannot be deleted');
+select throws_ok($$select public.admin_delete_category(999::smallint)$$, 'P0001', 'no such category', 'an unknown category is refused');
+select ok((select public.admin_add_category('Temp trade', null) is not null), 'a spare category is added');
+select lives_ok($$select public.admin_delete_category((select id from public.categories where name = 'Temp trade'))$$, 'an unused category is deleted');
+select is((select count(*) from public.categories where name = 'Temp trade'), 0::bigint, 'and it is gone');
+select is((select count(*) from public.audit_log where action = 'category_deleted' and old_data ->> 'name' = 'Temp trade'), 1::bigint, 'the delete is audited with the name');
 select public.admin_update_category((select id from public.categories where name = 'Garden care'), 'Gardening', 'Lawns, trees and plants', false);
 select is((select active from public.categories where name = 'Gardening'), false, 'a category can be switched off and renamed');
 -- switch everything off except one: the last one refuses

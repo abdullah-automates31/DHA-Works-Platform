@@ -1,6 +1,6 @@
 // W17 Help and support content. The design's four questions, reworded where the product changed (there is no
 // claiming; a worker cannot call the customer before the quote is accepted). The wording is not approved yet:
-// the FAQ and the helpline are shown only once DHA enables them (app_settings.helpline_enabled).
+// the FAQ and the helpline are shown only once DHA enables them (app_settings.helpline_worker_enabled).
 
 export type Faq = { question: string; answer: string };
 

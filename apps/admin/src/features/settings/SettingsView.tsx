@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ActionForm, ButtonForm, PillToggleForm, SwitchForm } from '@/components/FormKit';
 import { LoadError } from '@/components/ListBits';
@@ -8,10 +9,10 @@ import { ago, dateOnly, dateTime } from '@/lib/format';
 import { initials } from '../verification/rules';
 import { addPayAccountAction, removePayAccountAction, savePayToAction } from '../dues/actions';
 import { MAX_PAY_ACCOUNTS, PAY_METHODS, parsePayAccounts, payMethodLabel } from '../dues/parse';
-import { addCategoryAction, inviteStaffAction, removeStaffAction, revokeInviteAction, setCategoryAction, setPhaseAction, signOutOthersAction } from './actions';
+import { addCategoryAction, deleteCategoryAction, inviteStaffAction, removeStaffAction, revokeInviteAction, setCategoryAction, setPhaseAction, signOutOthersAction } from './actions';
 import { AuditView, type AuditParams } from './AuditView';
 import { HelplineForm } from './HelplineForm';
-import { parseRules, parseSettings, parseStaff, parseStaffActivity } from './parse';
+import { canDeleteCategory, parseRules, parseSettings, parseStaff, parseStaffActivity } from './parse';
 import { RulesForm } from './RulesForm';
 import { DANGER_ITEM, PASSWORD_MIN, parseSection, SECTION_GROUPS, SIGN_OUT_WORDS, type SectionKey } from './rules';
 import { SettingsNav, type NavItem } from './SettingsNav';
@@ -45,13 +46,13 @@ const categoryIcon = (name: string) => CATEGORY_ICONS.find((c) => c.test.test(na
 
 const HEAD: Record<SectionKey, { title: string; sub: string }> = {
   helpline: { title: 'Helpline and windows', sub: 'The number people can call, and how long after a job they can report a problem or leave a review.' },
-  categories: { title: 'Service categories', sub: 'What residents can request. Turn a category off to hide it from new jobs.' },
+  categories: { title: 'Service categories', sub: 'What residents can request. Turn a category off to hide it, edit its name, or delete one that nothing uses.' },
   areas: { title: 'Areas', sub: 'The DHA phases the platform serves.' },
   jobs: { title: 'Jobs and booking', sub: 'How long jobs stay open and when staff are alerted. The fixed rules are listed below.' },
   workers: { title: 'Workers', sub: 'When a worker counts as Top rated, and how workers are verified.' },
   dues: { title: 'DHA fee and dues', sub: 'DHA’s share of each job, how long workers have to pay it, and where they pay.' },
   admins: { title: 'Admin accounts', sub: 'Who can use this portal, when they last signed in and where they are signed in now.' },
-  security: { title: 'Security', sub: 'How sign-in is protected today.' },
+  security: { title: 'Security', sub: 'How sign-in is protected today, and changing your own password.' },
   audit: { title: 'Audit log', sub: 'Every change and sensitive action: who did it and when.' },
   system: { title: 'System status', sub: 'Live checks of the services the platform depends on.' },
   danger: { title: 'Danger zone', sub: 'Actions that affect other people. Each one asks for confirmation and is written to the audit log.' },
@@ -133,13 +134,40 @@ export async function SettingsView({ tab, params = {} }: { tab?: string; params?
               <div className="ctab">
                 <div className="crow h"><span>Category</span><span>Description</span><span className="wkh">Workers</span><span className="st">Status</span></div>
                 {settings.categories.map((c) => (
-                  <div key={c.id} className={`crow${c.active ? '' : ' off'}`}>
-                    <div className="nm"><span className="cic"><Icon>{categoryIcon(c.name)}</Icon></span><span>{c.name}</span></div>
-                    <div className="ds">{c.subtitle ?? 'No description'}</div>
-                    <span className="wk" aria-label={`${c.workers} workers`}>{c.workers}</span>
-                    <div className="st">
-                      <SwitchForm action={setCategoryAction} on={c.active} label={`${c.name} is ${c.active ? 'on' : 'off'}`} hidden={{ categoryId: String(c.id), name: c.name, subtitle: c.subtitle ?? '', active: c.active ? '0' : '1' }} />
+                  <div key={c.id}>
+                    <div className={`crow${c.active ? '' : ' off'}`}>
+                      <div className="nm"><span className="cic"><Icon>{categoryIcon(c.name)}</Icon></span><span>{c.name}</span></div>
+                      <div className="ds">{c.subtitle ?? 'No description'}</div>
+                      <span className="wk" aria-label={`${c.workers} workers`}>{c.workers}</span>
+                      <div className="st">
+                        <SwitchForm action={setCategoryAction} on={c.active} label={`${c.name} is ${c.active ? 'on' : 'off'}`} hidden={{ categoryId: String(c.id), name: c.name, subtitle: c.subtitle ?? '', active: c.active ? '0' : '1' }} />
+                      </div>
                     </div>
+                    <details style={{ padding: '0 16px 12px' }}>
+                      <summary className="btn out sm" style={{ cursor: 'pointer', display: 'inline-flex' }}>Edit or delete</summary>
+                      <div className="col" style={{ gap: 14, marginTop: 12, maxWidth: 520 }}>
+                        <ActionForm
+                          action={setCategoryAction}
+                          submit="Save changes"
+                          resetOnOk={false}
+                          hidden={{ categoryId: String(c.id), active: c.active ? '1' : '0' }}
+                          fields={[
+                            { name: 'name', label: 'Name', kind: 'text', defaultValue: c.name, maxLength: 40, required: true },
+                            { name: 'subtitle', label: 'Short description (optional)', kind: 'text', defaultValue: c.subtitle ?? '', maxLength: 80 },
+                          ]}
+                        />
+                        {canDeleteCategory(c) ? (
+                          <div className="col" style={{ gap: 8 }}>
+                            <div className="mut" style={{ fontSize: 13 }}>Nothing uses this category, so it can be deleted. This cannot be undone.</div>
+                            <div><ButtonForm action={deleteCategoryAction} hidden={{ categoryId: String(c.id), name: c.name }} label={`Delete ${c.name}`} tone="red" /></div>
+                          </div>
+                        ) : (
+                          <div className="mut" style={{ fontSize: 13 }}>
+                            It cannot be deleted because {[c.jobs > 0 ? `${c.jobs} ${c.jobs === 1 ? 'job uses' : 'jobs use'} it` : '', c.workers > 0 ? `${c.workers} ${c.workers === 1 ? 'worker has' : 'workers have'} it` : ''].filter(Boolean).join(' and ')}. Turn it off instead to hide it from new jobs.
+                          </div>
+                        )}
+                      </div>
+                    </details>
                   </div>
                 ))}
               </div>
@@ -174,7 +202,7 @@ export async function SettingsView({ tab, params = {} }: { tab?: string; params?
 
           {active === 'helpline' && settings ? (
             <div style={{ maxWidth: 820 }}>
-              <HelplineForm number={settings.helplineNumber} enabled={settings.helplineEnabled} reportDays={settings.reportWindowDays} reviewDays={settings.reviewWindowDays} />
+              <HelplineForm number={settings.helplineNumber} customerEnabled={settings.helplineEnabled} workerEnabled={settings.helplineWorkerEnabled} reportDays={settings.reportWindowDays} reviewDays={settings.reviewWindowDays} />
             </div>
           ) : null}
 
@@ -337,6 +365,15 @@ export async function SettingsView({ tab, params = {} }: { tab?: string; params?
                   { label: 'Everything is recorded', text: 'Changes and sensitive actions are written to the audit log, which nobody can edit or delete.' },
                 ]}
               />
+              <div className="card col" style={{ gap: 12 }}>
+                <div>
+                  <h2 className="h2">Change your password</h2>
+                  <div className="mut" style={{ fontSize: 13.5, marginTop: 4, lineHeight: 1.6 }}>
+                    We email a six-digit code to your admin address. You type it together with the new password ({PASSWORD_MIN} characters or more). Every session of your account, this one included, is then signed out and you sign in again with the new password. Another admin’s password cannot be changed from here: they use the same page themselves.
+                  </div>
+                </div>
+                <div><Link href="/signin/forgot" className="btn">Change my password</Link></div>
+              </div>
               <div className="card col" style={{ gap: 6 }}>
                 <h2 className="h2">Set outside this portal</h2>
                 <div className="mut" style={{ fontSize: 13.5, lineHeight: 1.6 }}>Limits on password attempts and the rest of the password policy are part of the Supabase Auth settings, and the Turnstile keys are in the hosting settings. They are not editable here so a mistake on this page cannot lock everyone out.</div>

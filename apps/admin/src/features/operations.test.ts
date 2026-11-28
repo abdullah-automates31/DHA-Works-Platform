@@ -7,7 +7,7 @@ import { parseReportCounts, parseReportDetail, parseReports } from './reports/pa
 import { activityOf, canDecide, choicesFor, isChoice, reporterNotice, reportTrail, unsafeBanner } from './reports/rules.ts';
 import { parseReviews, starsOf } from './reviews/parse.ts';
 import { checkInviteEmail, checkNewPassword, checkSettings, inviteLink, tokenFromHash } from './settings/rules.ts';
-import { parseSettings, parseStaff } from './settings/parse.ts';
+import { canDeleteCategory, parseSettings, parseStaff } from './settings/parse.ts';
 import { parseUserDetail, parseUsers } from './users/parse.ts';
 
 const ID = '00000000-0000-4000-8000-0000000000b1';
@@ -153,9 +153,16 @@ test('reviews: stars are the rounded average', () => {
 });
 
 test('settings and staff', () => {
-  const s = parseSettings({ categories: [{ id: 1, name: 'Plumbing', subtitle: null, active: true, workers: 4 }, { id: 'x' }], phases: [{ phase: 5, active: true }], helpline_number: '1092', helpline_enabled: true, report_window_days: 10, review_window_days: 14 })!;
-  assert.equal(s.categories.length, 1);
+  const s = parseSettings({ categories: [{ id: 1, name: 'Plumbing', subtitle: null, active: true, workers: 4, jobs: 2 }, { id: 2, name: 'Spare', subtitle: null, active: false, workers: 0, jobs: 0 }, { id: 'x' }], phases: [{ phase: 5, active: true }], helpline_number: '1092', helpline_enabled: true, helpline_worker_enabled: false, report_window_days: 10, review_window_days: 14 })!;
+  assert.equal(s.categories.length, 2);
   assert.equal(s.reportWindowDays, 10);
+  assert.equal(s.helplineEnabled, true, 'customer switch');
+  assert.equal(s.helplineWorkerEnabled, false, 'worker switch is separate');
+  assert.equal(canDeleteCategory(s.categories[0]!), false, 'jobs and workers use Plumbing');
+  assert.equal(canDeleteCategory(s.categories[1]!), true, 'an unused category can go');
+  assert.equal(canDeleteCategory({ workers: 0, jobs: 1 }), false, 'a job alone blocks it');
+  assert.equal(canDeleteCategory({ workers: 1, jobs: 0 }), false, 'a worker alone blocks it');
+  assert.equal(parseSettings({ categories: [], phases: [] })!.helplineWorkerEnabled, false, 'missing worker switch reads as off');
   assert.equal(parseSettings(null), null);
   const st = parseStaff({ admins: [{ id: ID, name: 'A', email: 'a@x.io', created_at: T, account_status: 'active', is_me: true }], invites: [{ id: ID2, email: 'n@x.io', expired: true }, { id: 'bad' }] });
   assert.equal(st.admins[0]!.isMe, true);
@@ -164,11 +171,15 @@ test('settings and staff', () => {
 });
 
 test('settings form rules', () => {
-  const ok = { number: '1092', enabled: true, reportDays: 7, reviewDays: 7 };
+  const ok = { number: '1092', customerEnabled: true, workerEnabled: true, reportDays: 7, reviewDays: 7 };
   assert.deepEqual(checkSettings(ok), { ok: true });
   assert.equal(checkSettings({ ...ok, number: 'abc' }).ok, false);
   assert.equal(checkSettings({ ...ok, number: '' }).ok, false, 'cannot show an empty number');
-  assert.deepEqual(checkSettings({ ...ok, number: '', enabled: false }), { ok: true });
+  assert.equal(checkSettings({ ...ok, number: '', customerEnabled: false }).ok, false, 'the worker app alone still needs a number');
+  assert.equal(checkSettings({ ...ok, number: '', workerEnabled: false }).ok, false, 'the customer app alone still needs a number');
+  assert.deepEqual(checkSettings({ ...ok, customerEnabled: true, workerEnabled: false }), { ok: true }, 'one app only is allowed');
+  assert.deepEqual(checkSettings({ ...ok, customerEnabled: false, workerEnabled: true }), { ok: true }, 'the other app only is allowed');
+  assert.deepEqual(checkSettings({ ...ok, number: '', customerEnabled: false, workerEnabled: false }), { ok: true });
   assert.equal(checkSettings({ ...ok, reportDays: 0 }).ok, false);
   assert.equal(checkSettings({ ...ok, reportDays: 31 }).ok, false);
   assert.equal(checkSettings({ ...ok, reviewDays: 1.5 }).ok, false);
