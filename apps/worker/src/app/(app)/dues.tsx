@@ -98,6 +98,7 @@ function Body({ dues, onSent }: { dues: MyDues; onSent: () => Promise<void> }) {
           <Card>
             <View style={styles.cardBody}>
               <Text style={styles.cardTitle}>{t('dues.payTitle')}</Text>
+              <Text style={styles.cardSteps}>{t('dues.paySteps')}</Text>
               <DuesPayTo dues={dues} />
             </View>
           </Card>
@@ -251,7 +252,8 @@ const styles = StyleSheet.create({
   rejectedReason: { fontFamily: fontFamily.bold, fontSize: 14.5, lineHeight: 21, color: colors.ink },
   rejectedLine: { fontFamily: fontFamily.semibold, fontSize: 13, lineHeight: 19, color: colors.ink },
   cardBody: { paddingVertical: 14, gap: 10 },
-  cardTitle: { fontFamily: fontFamily.extrabold, fontSize: 16, color: colors.ink },
+  cardTitle: { fontFamily: fontFamily.extrabold, fontSize: 19, color: colors.greenDark },
+  cardSteps: { fontFamily: fontFamily.semibold, fontSize: 13.5, lineHeight: 19, color: colors.ink },
   payTo: { fontFamily: fontFamily.bold, fontSize: 14, lineHeight: 21, color: colors.ink },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   proofBtn: { minHeight: 48, borderRadius: 14, backgroundColor: colors.mint, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.green, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },

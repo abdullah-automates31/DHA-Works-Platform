@@ -672,6 +672,7 @@ export const en = {
     overdueNotice: 'You have overdue dues. Pay them to DHA now, or DHA can suspend your account.',
     suspendedNotice: 'Your account is suspended. Pay your dues, then DHA will open it again.',
     payTitle: 'Pay these dues to DHA',
+    paySteps: 'Send the amount to one of these accounts, then enter the transaction ID and attach the screenshot below.',
     payNone: 'DHA has not added payment details yet. Contact DHA support to pay.',
     accountTitle: 'Account title: {title}',
     holdToCopy: 'Press and hold the number to copy it.',
