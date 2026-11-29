@@ -4,7 +4,7 @@ import { accountName, type MyDues } from '@/features/dues/rules';
 import { t } from '@/i18n';
 import { colors, fontFamily } from '@/theme';
 
-// Where to pay DHA (migration 0075): one card per account staff entered, with the number large so it is easy to read and copy
+// Where to pay DHA (migration 0075): one highlighted card per account staff entered, with the number large so it is easy to read and copy
 // (press and hold; a copy button needs a native module, so it waits for the next phone build). The free text staff may add
 // under the accounts is shown as a note. With nothing entered the worker is told to contact support.
 export function DuesPayTo({ dues }: { dues: Pick<MyDues, 'payAccounts' | 'payTo'> }) {
@@ -30,11 +30,13 @@ export function DuesPayTo({ dues }: { dues: Pick<MyDues, 'payAccounts' | 'payTo'
   );
 }
 
+// The account is the most important thing on the pay screen, so each one is a dark green card with a big white number (paying to
+// a wrong number is the costly mistake).
 const styles = StyleSheet.create({
-  tile: { backgroundColor: '#fff', borderRadius: 14, borderWidth: 1, borderColor: '#DCE8E1', padding: 12, gap: 2 },
-  method: { fontFamily: fontFamily.bold, fontSize: 12, letterSpacing: 0.4, color: colors.muted },
-  number: { fontFamily: fontFamily.extrabold, fontSize: 20, color: colors.greenDark },
-  title: { fontFamily: fontFamily.semibold, fontSize: 13, color: colors.ink },
+  tile: { backgroundColor: colors.greenDark, borderRadius: 18, padding: 16, gap: 4, borderWidth: 2, borderColor: colors.goldOnDark },
+  method: { fontFamily: fontFamily.extrabold, fontSize: 13, letterSpacing: 0.8, color: colors.goldOnDark, textTransform: 'uppercase' },
+  number: { fontFamily: fontFamily.extrabold, fontSize: 28, letterSpacing: 0.5, color: '#FFFFFF' },
+  title: { fontFamily: fontFamily.bold, fontSize: 14, color: '#E6F1EA' },
   hint: { fontFamily: fontFamily.semibold, fontSize: 12, color: colors.muted },
   note: { fontFamily: fontFamily.semibold, fontSize: 13, lineHeight: 19, color: colors.ink },
 });
