@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { customSlot, type ArrivalSlot, type CustomProblem, type SlotRange } from '@/features/quote/arrival';
+import { customSlot, quickSlots, type ArrivalSlot, type CustomProblem, type SlotRange } from '@/features/quote/arrival';
 import { t, type TranslationKey } from '@/i18n';
 import { colors, fontFamily } from '@/theme';
 
-// The arrival times on one day: half-hour chips (8 AM, 8:30 AM ... 9 PM) plus "Other time", where the worker types any minute
+// The arrival times on one day: five quick times (9 AM, 11 AM, 2 PM, 4 PM, 6 PM) plus "Other time", where the worker types any minute
 // (for example 3:10 PM). Used on the quote form (the worker proposes a time) and when answering the customer's request for
 // another time (then `range` keeps a typed time inside the window the customer gave).
 export function ArrivalPicker({
@@ -49,7 +49,7 @@ export function ArrivalPicker({
     <View style={{ gap: 10 }}>
       {slots.length === 0 ? <Text style={styles.empty}>{emptyText}</Text> : null}
       <View style={styles.grid} accessibilityRole="radiogroup">
-        {slots.map((slot) => {
+        {quickSlots(slots).map((slot) => {
           const on = !custom && value === slot.iso;
           return (
             <Pressable

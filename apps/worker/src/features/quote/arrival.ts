@@ -90,3 +90,23 @@ export function customSlot(date: string | null, input: CustomTimeInput, now: Dat
   if ((range.from && at < new Date(range.from).getTime()) || (range.to && at > new Date(range.to).getTime())) return { ok: false, problem: 'range' };
   return { ok: true, slot: { time, label: clockLabel(time), iso } };
 }
+
+// ---- Only a few quick choices; anything else goes through "Other time"
+const PRESET_TIMES = ['09:00', '11:00', '14:00', '16:00', '18:00'];
+export const QUICK_COUNT = 5;
+
+/**
+ * Five quick times out of the ones that can still be picked: the usual 9 AM, 11 AM, 2 PM, 4 PM and 6 PM when at least three of
+ * them are still possible, otherwise five spread evenly over what is left (late in the day, or inside a customer window).
+ */
+export function quickSlots(slots: ArrivalSlot[], count: number = QUICK_COUNT): ArrivalSlot[] {
+  if (slots.length <= count) return slots;
+  const presets = slots.filter((s) => PRESET_TIMES.includes(s.time));
+  if (presets.length >= 3) return presets;
+  const picked: ArrivalSlot[] = [];
+  for (let i = 0; i < count; i++) {
+    const slot = slots[Math.round((i * (slots.length - 1)) / (count - 1))];
+    if (slot && !picked.includes(slot)) picked.push(slot);
+  }
+  return picked;
+}

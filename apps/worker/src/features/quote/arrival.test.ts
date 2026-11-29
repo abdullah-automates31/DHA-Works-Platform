@@ -75,3 +75,17 @@ test('a time typed by hand: any minute, with the same limits as the chips', asyn
   assert.equal(problem('5', '15', true, morning, { from: '2026-11-30T16:00:00+05:00', to: '2026-11-30T18:00:00+05:00' }), 'ok');
   assert.equal(problem('7', '15', true, morning, { from: '2026-11-30T16:00:00+05:00', to: '2026-11-30T18:00:00+05:00' }), 'range');
 });
+
+test('only five quick times are offered', async () => {
+  const { quickSlots } = await import('./arrival.ts');
+  const labels = (now: Date, range = {}) => quickSlots(arrivalSlots('2026-11-30', now, range)).map((s) => s.label);
+  assert.deepEqual(labels(morning), ['9 AM', '11 AM', '2 PM', '4 PM', '6 PM']);
+  // 3 PM Karachi (10:00 UTC): 9 AM, 11 AM and 2 PM are gone, so five are spread over 4 PM to 9 PM
+  const afternoon = labels(new Date('2026-11-30T10:00:00Z'));
+  assert.equal(afternoon.length, 5);
+  assert.equal(afternoon[0], '4 PM');
+  assert.equal(afternoon[4], '9 PM');
+  // a customer window of 4 PM to 6 PM has exactly five half-hour times, all shown
+  assert.deepEqual(labels(morning, { from: '2026-11-30T16:00:00+05:00', to: '2026-11-30T18:00:00+05:00' }), ['4 PM', '4:30 PM', '5 PM', '5:30 PM', '6 PM']);
+  assert.deepEqual(labels(new Date('2026-11-30T15:00:00Z')).length <= 5, true);
+});
