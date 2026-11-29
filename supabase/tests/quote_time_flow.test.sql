@@ -197,6 +197,12 @@ select lives_ok($$ select public.accept_job((select f from t), 1200) $$, 'a quot
 select tests.back();
 select is((select visit_start from public.quotes where job_id = (select f from t)), (((select d from k) + time '14:00') at time zone 'Asia/Karachi'), 'and carries the customer''s time');
 
+-- The worker app reads these columns of its own quote on the job status screen (a missing column grant made it fail, 0087)
+select tests.act('00000000-0000-0000-0000-0000000000b1');
+select lives_ok($$ select id, created_at, total, materials, status, price_revisions, visit_start, visit_end, material_bill_path, busy_eta_pending from public.quotes where job_id = (select a from t) $$, 'the worker can read its own quote the way the status screen does');
+select lives_ok($$ select id, status, labour, materials, materials_note, price_revisions from public.quotes where job_id = (select a from t) $$, 'and the way Change quote does');
+select tests.back();
+
 -- 7. Staff can switch asking for another time off (migration 0086, Settings > Jobs and booking) ------------------------------------------------------
 select tests.back();
 update public.app_settings set value = '0'::jsonb where key = 'time_request_max_rounds';
