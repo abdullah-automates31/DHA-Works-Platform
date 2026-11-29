@@ -13,6 +13,8 @@ import {
   type JobKind,
   type MyJob,
   type TimelineStep,
+  isOverdue,
+  overdueChip,
 } from '@/features/myjobs/rules';
 import { formatRupees } from '@/features/home/format';
 import { t } from '@/i18n';
@@ -22,8 +24,8 @@ import { CheckIcon, UserIcon } from './icons';
 
 // Pieces shared by W06 Home, W11 My jobs and W12 Job status (worker/screens/w-jobs.dc.html, w-status.dc.html).
 
-export function StatusChip({ kind }: { kind: JobKind }) {
-  const chip = chipFor(kind);
+export function StatusChip({ kind, overdue = false }: { kind: JobKind; overdue?: boolean }) {
+  const chip = overdue ? overdueChip() : chipFor(kind);
   return (
     <View style={[styles.chip, { backgroundColor: chip.bg }]}>
       <Text style={[styles.chipText, { color: chip.fg }]}>{chip.label}</Text>
@@ -96,7 +98,7 @@ export const MyJobCard = memo(function MyJobCard({
   return (
     <Pressable accessibilityRole={canOpen ? 'button' : 'text'} accessibilityLabel={label} onPress={() => onOpen(job.id)} disabled={!canOpen} style={styles.card}>
       <View style={styles.row}>
-        <StatusChip kind={kind} />
+        <StatusChip kind={kind} overdue={isOverdue(kind, job.scheduledStart, now)} />
         <Text style={styles.code}>{job.code}</Text>
       </View>
       <ProgressBar kind={kind} />

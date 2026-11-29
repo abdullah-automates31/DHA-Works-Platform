@@ -376,3 +376,12 @@ There is no end time anywhere: the stored end stays a placeholder (start + 1 hou
 
 - **Fixed rules (3):** most cards describe behaviour built into the logic (cash is write-once, who can cancel, ...), so they stay as text, now corrected for the new booking-time flow. The rules that were really hidden numbers became editable under Settings, Jobs and booking: how many times a customer can ask for another arrival time (0 switches asking off) and the busy-worker window (hours). The arrival hours (8 AM to 9 PM) and the widest window (6 hours) stay fixed because the apps show the same limits.
 - **Text reviews (5):** the Review column is hidden in the admin portal (`SHOW_REVIEW_TEXT` in `ReviewsTable.tsx`; the Hidden chip moved under the rating). The customer app keeps its comment box until Shariq decides; nothing changed in his repository.
+
+### 29 Nov 2026, overdue scheduled jobs (owner; migration 0088)
+
+A scheduled job whose agreed time passed used to stay "Scheduled" for ever (staff were alerted only after `stuck_scheduled_hours`). Decided with the owner:
+- **Overdue** is not stored. Both apps show a scheduled job as Overdue 2 hours after its agreed time (fixed number, the same in both apps). A job is never closed by a guess.
+- **Each side answers through the normal flows.** The worker: Start job (if the work was done), or "I could not come", which is the normal cancellation request (staff decide). The customer: "Worker did not come", which is the normal report (kind no_show). So DHA fees and disputes are handled exactly as before.
+- **Automatic close is the last step, OFF by default.** Rule `visit_auto_close_days` (Settings, Jobs and booking, 0 = never, up to 30): a SCHEDULED job (never started, so no cash and no DHA fee exists) whose agreed time is that many days ago is closed as expired (no visit). It is skipped while a cancellation request or an open report exists. Both people and staff are told (`job_closed_no_visit`).
+- **No re-quoting:** the closed job is expired, so nobody can quote it again; a new post is a new job.
+- **Overdue does not block the worker** from taking other jobs.

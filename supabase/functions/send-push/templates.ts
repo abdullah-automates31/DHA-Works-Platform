@@ -68,6 +68,10 @@ const resident: Record<string, Template> = {
     title: `${c.worker} cannot come at that time`,
     body: `Their quote for ${c.job} was withdrawn. The job is open for other workers.`,
   }),
+  job_closed_no_visit: (c) => ({
+    title: "Your job was closed",
+    body: `${c.job} was closed because no visit was recorded. You can post it again.`,
+  }),
   new_interest: (c) => ({ title: "A worker is interested", body: c.job }),
   job_started: (c) => ({
     title: `Work started by ${c.worker}`,
@@ -128,6 +132,10 @@ const worker: Record<string, Template> = {
   job_reminder: (c) => ({
     title: "Visit in one hour",
     body: `${c.job} is booked in about an hour. Get ready to leave.`,
+  }),
+  job_closed_no_visit: (c) => ({
+    title: "Job closed: no visit recorded",
+    body: `${c.job} was closed because no visit was recorded. If you did the work, contact DHA support.`,
   }),
   time_change_requested: (c) => ({
     title: "The customer asked for another time",

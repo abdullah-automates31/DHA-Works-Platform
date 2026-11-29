@@ -248,3 +248,18 @@ test('a requote (change quote) is offered for a sent quote that was never change
   assert.equal(primaryAction('scheduled', false, true), 'start');
   assert.equal(primaryAction('interested', false, true), 'create_quote');
 });
+
+test('a scheduled visit is overdue two hours after its agreed time, and nothing else is', async () => {
+  const { isOverdue, overdueChip, OVERDUE_HOURS } = await import('./rules.ts');
+  const start = '2026-11-30T10:00:00Z';
+  const at = (hoursAfter: number) => new Date(new Date(start).getTime() + hoursAfter * 3_600_000);
+  assert.equal(OVERDUE_HOURS, 2);
+  assert.equal(isOverdue('scheduled', start, at(1.9)), false);
+  assert.equal(isOverdue('scheduled', start, at(2.1)), true);
+  assert.equal(isOverdue('scheduled', start, at(-5)), false, 'a future visit is never overdue');
+  assert.equal(isOverdue('in_progress', start, at(9)), false, 'a started job is not overdue');
+  assert.equal(isOverdue('quoted', start, at(9)), false);
+  assert.equal(isOverdue('scheduled', null, at(9)), false, 'no agreed time, nothing to be overdue against');
+  assert.equal(isOverdue('scheduled', 'not a date', at(9)), false);
+  assert.equal(overdueChip().label, 'Overdue');
+});

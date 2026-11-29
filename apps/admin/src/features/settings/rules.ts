@@ -61,6 +61,7 @@ export const RULE_HELP: Record<string, { unit: string; hint: string }> = {
   top_rated_min_rating: { unit: 'stars', hint: 'And an average rating of at least this (one decimal, for example 4.5).' },
   time_request_max_rounds: { unit: 'times', hint: 'How many times a customer can ask the worker for another arrival time on one quote. 0 switches asking off: the customer can then only accept the time the worker proposed.' },
   busy_estimate_window_hours: { unit: 'hours', hint: 'A worker who is busy with another job must say how long it will take when the visit is within this many hours.' },
+  visit_auto_close_days: { unit: 'days', hint: 'A scheduled job whose agreed time passed this many days ago and that nobody started is closed as expired (no visit). 0 means never. Skipped while a cancellation request or an open report exists; both people and staff are told.' },
   dha_fee_percent: { unit: '% of labour', hint: 'DHA’s share of the worker’s LABOUR price (not materials), taken out of the quote: the customer pays the quote only. 0 switches the fee off.' },
   dha_fee_min: { unit: 'Rs', hint: 'The smallest fee on a job that has a labour price (never more than the labour price). 0 means no minimum.' },
   dues_due_days: { unit: 'days', hint: 'How long a worker has to pay each due after they record the cash. Staff suspend by hand when it runs out.' },

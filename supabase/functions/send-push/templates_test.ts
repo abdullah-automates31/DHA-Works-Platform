@@ -302,3 +302,8 @@ Deno.test("the customer and the worker are told about a request for another arri
   assertEquals(render("time_change_declined", "resident", ctx)?.title.endsWith("cannot come at that time"), true);
   assertEquals(render("time_change_declined", "worker", ctx), null);
 });
+
+Deno.test("a job closed with no visit is explained to both people", () => {
+  assertEquals(render("job_closed_no_visit", "resident", ctx)?.title, "Your job was closed");
+  assertEquals(render("job_closed_no_visit", "worker", ctx)?.title, "Job closed: no visit recorded");
+});

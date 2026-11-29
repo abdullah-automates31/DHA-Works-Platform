@@ -58,6 +58,9 @@ export function describe(n: Notice, now: Date = new Date()): NoticeView {
     case 'time_change_requested':
       // The customer asked for another arrival time (0085): the job screen has the card where the worker answers.
       return { title: t('notices.timeChangeRequestedTitle'), body: t('notices.timeChangeRequestedBody', { job }), icon: 'alert', opensJob: true };
+    case 'job_closed_no_visit':
+      // A scheduled job nobody visited was closed after the days set in Settings (0088); there is no job screen left to open.
+      return { title: t('notices.jobClosedNoVisitTitle'), body: t('notices.jobClosedNoVisitBody', { job: capitalize(job) }), icon: 'alert', opensJob: false };
     case 'busy_eta_expired':
       return { title: t('notices.busyEtaExpiredTitle'), body: t('notices.busyEtaExpiredBody', { job: capitalize(job) }), icon: 'info', opensJob: false };
     case 'quote_not_selected':

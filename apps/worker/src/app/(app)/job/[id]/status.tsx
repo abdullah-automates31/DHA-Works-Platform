@@ -16,7 +16,7 @@ import { cancelHref, cashHref, changeQuoteHref, jobDetailsHref, quoteHref, repor
 import { visitText } from '@/features/quote/visit';
 import { pickImage } from '@/features/documents/pick';
 import { attachBill, buildBillPath, completeJob, startJob, type ActionClient, type Bill } from '@/features/myjobs/actions';
-import { canCall, canReport, canRequestCancellation, dialable, jobKind, noteFor, primaryAction, timeline, type JobKind } from '@/features/myjobs/rules';
+import { canCall, canReport, canRequestCancellation, dialable, isOverdue, jobKind, noteFor, primaryAction, timeline, type JobKind } from '@/features/myjobs/rules';
 import { useJobStatus } from '@/features/myjobs/useJobStatus';
 import { useJobInProgress } from '@/features/feed/useJobInProgress';
 import { t } from '@/i18n';
@@ -138,6 +138,8 @@ export default function JobStatusScreen() {
   const now = new Date();
   const visitLine = ready && (kind === 'quoted' || kind === 'scheduled') ? visitText(ready.extras.visitStart, ready.extras.visitEnd, now) : '';
   const phone = job && kind && canCall(kind) ? dialable(job.residentPhone) : null;
+  // The agreed time passed two hours ago and the job was never started (migration 0088): ask what happened.
+  const overdue = Boolean(kind) && isOverdue(kind as JobKind, ready?.extras.visitStart, now);
 
   function confirmWithdraw(requestId: string) {
     Alert.alert(t('myjobs.withdrawConfirmTitle'), t('myjobs.withdrawConfirmBody'), [
@@ -242,7 +244,7 @@ export default function JobStatusScreen() {
             ) : null}
             <View style={styles.card}>
               <View style={styles.cardTop}>
-                <StatusChip kind={kind} />
+                <StatusChip kind={kind} overdue={overdue} />
                 <Text style={styles.price}>
                   {job.myQuoteTotal !== null && kind !== 'not_chosen' ? formatRupees(job.myQuoteTotal) : kind === 'interested' ? t('myjobs.noQuoteYet') : ''}
                 </Text>
@@ -282,6 +284,16 @@ export default function JobStatusScreen() {
               {visitLine ? <Text style={styles.noteHead}>{t('visit.yours', { when: visitLine })}</Text> : null}
               {kind === 'in_progress' && ready.extras.materials > 0 && !ready.extras.billAttached ? <Text style={styles.noteBody}>{t('myjobs.billNeeded')}</Text> : null}
             </View>
+
+            {overdue ? (
+              <View style={[styles.note, { backgroundColor: colors.chip.declined.bg }]} accessibilityRole="alert">
+                <Text style={styles.noteHead}>{t('myjobs.overdueTitle')}</Text>
+                <Text style={styles.noteBody}>{t('myjobs.overdueBody')}</Text>
+                <Pressable accessibilityRole="button" onPress={() => router.push(cancelHref(job.id))} style={[styles.reportBtn, styles.outline]}>
+                  <Text style={[styles.reportText, { color: colors.green }]}>{t('myjobs.overdueCouldNot')}</Text>
+                </Pressable>
+              </View>
+            ) : null}
 
             {/* The material bill is attached any time between Start job and Mark complete, and is required when the quote has materials. */}
             {ready.extras.materials > 0 && kind === 'in_progress' ? (

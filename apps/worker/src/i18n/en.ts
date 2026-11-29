@@ -395,6 +395,9 @@ export const en = {
   },
   // W11 My jobs and W12 Job status (copy from worker/screens/w-jobs.dc.html and w-status.dc.html)
   myjobs: {
+    overdueTitle: 'This visit is overdue',
+    overdueBody: 'The agreed time passed more than two hours ago. If you did this job, tap Start job to record it, then complete it and record the cash. If you could not come, tell DHA: staff will review it. Nothing is closed without a decision.',
+    overdueCouldNot: 'I could not come',
     title: 'My jobs',
     tabActive: 'Active',
     tabCompleted: 'Completed',
@@ -464,6 +467,7 @@ export const en = {
       interested: 'Interested',
       quoted: 'Quoted',
       scheduled: 'Scheduled',
+      overdue: 'Overdue',
       inProgress: 'In progress',
       completed: 'Completed',
       cashCollected: 'Cash collected',
@@ -857,6 +861,8 @@ export const en = {
     },
   },
   notices: {
+    jobClosedNoVisitTitle: 'Job closed: no visit recorded',
+    jobClosedNoVisitBody: '{job} was closed because no visit was recorded. If you did the work, contact DHA support.',
     timeChangeRequestedTitle: 'The customer asked for another time',
     timeChangeRequestedBody: 'The customer of {job} would like a different arrival time. Open the job to accept, suggest another time or decline.',
     duesReminderTitle: 'DHA dues reminder',

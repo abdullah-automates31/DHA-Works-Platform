@@ -74,10 +74,10 @@ select is(has_function_privilege('authenticated', 'private.rule_registry()', 'ex
 select tests.act('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000a101');
 create temp table g as select public.admin_rules_get() as j;
 grant select on g to authenticated;
-select is((select jsonb_array_length(j -> 'jobs') from g), 8, 'eight job rules');
+select is((select jsonb_array_length(j -> 'jobs') from g), 9, 'nine job rules');
 select is((select jsonb_array_length(j -> 'workers') from g), 2, 'two worker rules');
 select is((select string_agg(e ->> 'key' || '=' || (e ->> 'value'), ',' order by ord) from g, jsonb_array_elements(j -> 'jobs') with ordinality t(e, ord)),
-          'job_expiry_hours=24,job_expiry_reminder_hours=20,max_job_photos=6,stuck_scheduled_hours=24,stuck_in_progress_hours=48,stuck_cash_hours=48,time_request_max_rounds=3,busy_estimate_window_hours=6',
+          'job_expiry_hours=24,job_expiry_reminder_hours=20,max_job_photos=6,stuck_scheduled_hours=24,stuck_in_progress_hours=48,stuck_cash_hours=48,time_request_max_rounds=3,busy_estimate_window_hours=6,visit_auto_close_days=0',
           'the job rules start at the owner decisions (24 h expiry, 20 h reminder)');
 select is((select string_agg(e ->> 'key' || '=' || (e ->> 'value'), ',' order by ord) from g, jsonb_array_elements(j -> 'workers') with ordinality t(e, ord)),
           'top_rated_min_jobs=10,top_rated_min_rating=4.5', 'Top rated starts at 10 jobs and 4.5');
@@ -93,9 +93,9 @@ select throws_ok($$select public.admin_rules_save('workers', '{"top_rated_min_jo
 select throws_ok($$select public.admin_rules_save('workers', '{"top_rated_min_jobs":10.5,"top_rated_min_rating":4.5}'::jsonb)$$, 'P0001', 'Completed jobs needed for Top rated must be a whole number', 'not whole');
 select throws_ok($$select public.admin_rules_save('workers', '{"top_rated_min_jobs":10,"top_rated_min_rating":5.5}'::jsonb)$$, 'P0001', 'Average rating needed for Top rated must be between 1 and 5', 'rating too high');
 select throws_ok($$select public.admin_rules_save('workers', '{"top_rated_min_jobs":10,"top_rated_min_rating":4.55}'::jsonb)$$, 'P0001', 'Average rating needed for Top rated can have one decimal at most', 'two decimals');
-select throws_ok($$select public.admin_rules_save('jobs', '{"job_expiry_hours":24,"job_expiry_reminder_hours":24,"max_job_photos":6,"stuck_scheduled_hours":24,"stuck_in_progress_hours":48,"stuck_cash_hours":48,"time_request_max_rounds":3,"busy_estimate_window_hours":6}'::jsonb)$$,
+select throws_ok($$select public.admin_rules_save('jobs', '{"job_expiry_hours":24,"job_expiry_reminder_hours":24,"max_job_photos":6,"stuck_scheduled_hours":24,"stuck_in_progress_hours":48,"stuck_cash_hours":48,"time_request_max_rounds":3,"busy_estimate_window_hours":6,"visit_auto_close_days":0}'::jsonb)$$,
                  'P0001', 'the reminder must come before the job expires', 'the reminder must be earlier than the expiry');
-select throws_ok($$select public.admin_rules_save('jobs', '{"job_expiry_hours":2,"job_expiry_reminder_hours":1,"max_job_photos":6,"stuck_scheduled_hours":24,"stuck_in_progress_hours":48,"stuck_cash_hours":48,"time_request_max_rounds":3,"busy_estimate_window_hours":6}'::jsonb)$$,
+select throws_ok($$select public.admin_rules_save('jobs', '{"job_expiry_hours":2,"job_expiry_reminder_hours":1,"max_job_photos":6,"stuck_scheduled_hours":24,"stuck_in_progress_hours":48,"stuck_cash_hours":48,"time_request_max_rounds":3,"busy_estimate_window_hours":6,"visit_auto_close_days":0}'::jsonb)$$,
                  'P0001', 'Open jobs expire after (hours) must be between 6 and 168', 'expiry below 6 hours');
 select tests.back();
 select is((select count(*) from public.audit_log where action = 'rules_saved'), 0::bigint, 'refusals wrote no audit rows');
@@ -105,7 +105,7 @@ select is(private.setting_int('job_expiry_hours', 0), 24, 'and changed nothing')
 select tests.act('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000a101');
 select is(public.admin_rules_save('workers', '{"top_rated_min_jobs":12,"top_rated_min_rating":4.6}'::jsonb) ->> 'changed', '2', 'two values changed');
 select is(public.admin_rules_save('workers', '{"top_rated_min_jobs":12,"top_rated_min_rating":4.6}'::jsonb) ->> 'changed', '0', 'saving the same values again changes nothing');
-select is(public.admin_rules_save('jobs', '{"job_expiry_hours":48,"job_expiry_reminder_hours":40,"max_job_photos":6,"stuck_scheduled_hours":24,"stuck_in_progress_hours":48,"stuck_cash_hours":48,"time_request_max_rounds":3,"busy_estimate_window_hours":6}'::jsonb) ->> 'changed', '2', 'only the two changed job values count');
+select is(public.admin_rules_save('jobs', '{"job_expiry_hours":48,"job_expiry_reminder_hours":40,"max_job_photos":6,"stuck_scheduled_hours":24,"stuck_in_progress_hours":48,"stuck_cash_hours":48,"time_request_max_rounds":3,"busy_estimate_window_hours":6,"visit_auto_close_days":0}'::jsonb) ->> 'changed', '2', 'only the two changed job values count');
 select tests.back();
 select is(private.setting_int('job_expiry_hours', 0), 48, 'the database now uses the new expiry');
 select is(private.setting_int('job_expiry_reminder_hours', 0), 40, 'and the new reminder');

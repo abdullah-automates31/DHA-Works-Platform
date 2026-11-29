@@ -423,7 +423,7 @@ grant select on g to authenticated;
 select is((select jsonb_array_length(j -> 'dues') from g), 3, 'three dues rules');
 select is((select string_agg(e ->> 'key' || '=' || (e ->> 'value') || '/' || (e ->> 'default'), ',' order by ord) from g, jsonb_array_elements(j -> 'dues') with ordinality t(e, ord)),
   'dha_fee_percent=20/20,dha_fee_min=50/50,dues_due_days=5/5', 'the rules show the current value and the owner''s default');
-select is((select jsonb_array_length(j -> 'jobs') from g), 8, 'the job rules are the six old ones plus the two of migration 0086');
+select is((select jsonb_array_length(j -> 'jobs') from g), 9, 'the job rules are the six old ones plus three added later (0086, 0088)');
 select throws_ok($$select public.admin_rules_save('dues', '{"dha_fee_percent":61,"dha_fee_min":50,"dues_due_days":5}'::jsonb)$$, 'P0001',
   'DHA fee (% of the worker''s labour price) must be between 0 and 60', 'the percent is capped');
 select throws_ok($$select public.admin_rules_save('dues', '{"dha_fee_percent":12.55,"dha_fee_min":50,"dues_due_days":5}'::jsonb)$$, 'P0001',

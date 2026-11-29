@@ -156,6 +156,25 @@ export function chipFor(kind: JobKind): ChipStyle {
   }
 }
 
+// ---------------------------------------------------------------- overdue (migration 0088)
+/** A scheduled job counts as Overdue this long after its agreed time (fixed; the customer app uses the same number). */
+export const OVERDUE_HOURS = 2;
+
+/**
+ * True when a scheduled visit's agreed time passed more than OVERDUE_HOURS ago. Nothing is stored: the worker is asked what happened
+ * (Start job, or "I could not come" which is the normal cancellation request) and staff decide, so a job is never closed by a guess.
+ */
+export function isOverdue(kind: JobKind, start: string | null | undefined, now: Date = new Date()): boolean {
+  if (kind !== 'scheduled' || !start) return false;
+  const at = new Date(start).getTime();
+  return !Number.isNaN(at) && now.getTime() > at + OVERDUE_HOURS * 3_600_000;
+}
+
+/** The chip shown instead of "Scheduled" while a visit is overdue. */
+export function overdueChip(): ChipStyle {
+  return { label: t('myjobs.chip.overdue'), bg: '#FADCDA', fg: '#99191A' };
+}
+
 // ---------------------------------------------------------------- what the main button does
 export type ActionKind = 'create_quote' | 'waiting' | 'change_quote' | 'start' | 'complete' | 'record_cash' | 'back' | 'find_jobs' | 'help';
 

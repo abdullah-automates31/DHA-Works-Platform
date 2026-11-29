@@ -159,3 +159,10 @@ test('dues notices open My Dues and carry the amounts, never a job', () => {
   assert.equal(warning.body, 'Please pay this week.');
   assert.equal(warning.opensDues, true);
 });
+
+test('a job closed because nobody visited it is explained and does not open a job screen', () => {
+  const view = describe(n({ type: 'job_closed_no_visit' }), now);
+  assert.equal(view.title, 'Job closed: no visit recorded');
+  assert.match(view.body, /Bathroom flush tank leak was closed because no visit was recorded\. If you did the work, contact DHA support\./);
+  assert.equal(view.opensJob, false);
+});
