@@ -66,3 +66,27 @@ export function karachiDate(iso: string | null | undefined): string | null {
   if (Number.isNaN(at.getTime())) return null;
   return new Date(at.getTime() + 5 * 3_600_000).toISOString().slice(0, 10);
 }
+
+// ---- A time typed by hand (any minute, not only the half-hour chips)
+export type CustomTimeInput = { hour: string; minute: string; pm: boolean };
+export type CustomProblem = 'incomplete' | 'invalid' | 'hours' | 'soon' | 'range';
+export type CustomResult = { ok: true; slot: ArrivalSlot } | { ok: false; problem: CustomProblem };
+
+/** "3", "10", PM on `date` as an arrival time. Mirrors the database: 8:00 to 21:00, at least 30 minutes ahead, inside a window when there is one. */
+export function customSlot(date: string | null, input: CustomTimeInput, now: Date, range: SlotRange = {}): CustomResult {
+  if (!date || input.hour.trim() === '' || input.minute.trim() === '') return { ok: false, problem: 'incomplete' };
+  if (!/^\d{1,2}$/.test(input.hour.trim()) || !/^\d{1,2}$/.test(input.minute.trim())) return { ok: false, problem: 'invalid' };
+  const hour12 = Number(input.hour);
+  const minute = Number(input.minute);
+  if (hour12 < 1 || hour12 > 12 || minute > 59) return { ok: false, problem: 'invalid' };
+  const hour = (hour12 % 12) + (input.pm ? 12 : 0);
+  const minutes = hour * 60 + minute;
+  if (minutes < FIRST_HOUR * 60 || minutes > LAST_HOUR * 60) return { ok: false, problem: 'hours' };
+  const time = `${two(hour)}:${two(minute)}`;
+  const iso = slotIso(date, time);
+  if (!iso) return { ok: false, problem: 'invalid' };
+  const at = new Date(iso).getTime();
+  if (at < now.getTime() + LEAD_MINUTES * 60_000) return { ok: false, problem: 'soon' };
+  if ((range.from && at < new Date(range.from).getTime()) || (range.to && at > new Date(range.to).getTime())) return { ok: false, problem: 'range' };
+  return { ok: true, slot: { time, label: clockLabel(time), iso } };
+}

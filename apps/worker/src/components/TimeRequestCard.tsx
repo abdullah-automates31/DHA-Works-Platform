@@ -69,7 +69,7 @@ export function TimeRequestCard({ request, onAnswered }: { request: TimeRequest;
       {mode === 'pick' ? (
         <View style={{ gap: 10 }}>
           <Text style={styles.pickTitle}>{t('timeRequest.pickInWindow')}</Text>
-          <ArrivalPicker slots={inWindow} value={picked} onChange={setPicked} emptyText={t('timeRequest.noSlots')} />
+          <ArrivalPicker slots={inWindow} value={picked} onChange={setPicked} date={day} range={{ from: request.from, to: request.to }} emptyText={t('timeRequest.noSlots')} />
           <View style={styles.actions}>
             <Action label={t('timeRequest.confirmTime')} onPress={() => void send('accept', picked)} primary disabled={sending || !picked} />
             <Action label={t('common.back')} onPress={() => { setMode('choose'); setPicked(null); }} disabled={sending} />
@@ -80,7 +80,7 @@ export function TimeRequestCard({ request, onAnswered }: { request: TimeRequest;
       {mode === 'suggest' ? (
         <View style={{ gap: 10 }}>
           <Text style={styles.pickTitle}>{t('timeRequest.pickOther')}</Text>
-          <ArrivalPicker slots={wholeDay} value={picked} onChange={setPicked} emptyText={t('timeRequest.noSlots')} />
+          <ArrivalPicker slots={wholeDay} value={picked} onChange={setPicked} date={day} emptyText={t('timeRequest.noSlots')} />
           <View style={styles.actions}>
             <Action label={t('timeRequest.sendSuggestion')} onPress={() => void send('counter', picked)} primary disabled={sending || !picked} />
             <Action label={t('common.back')} onPress={() => { setMode('choose'); setPicked(null); }} disabled={sending} />

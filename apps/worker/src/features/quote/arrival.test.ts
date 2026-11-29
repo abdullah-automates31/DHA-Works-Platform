@@ -55,3 +55,23 @@ test("the Karachi day of a moment", () => {
   assert.equal(karachiDate("2026-11-30T05:00:00Z"), "2026-11-30");
   assert.equal(karachiDate(null), null);
 });
+
+test('a time typed by hand: any minute, with the same limits as the chips', async () => {
+  const { customSlot } = await import('./arrival.ts');
+  const ok = customSlot('2026-11-30', { hour: '3', minute: '10', pm: true }, morning);
+  assert.equal(ok.ok && ok.slot.iso, '2026-11-30T15:10:00+05:00');
+  assert.equal(ok.ok && ok.slot.label, '3:10 PM');
+  const problem = (hour: string, minute: string, pm: boolean, now = morning, range = {}) => {
+    const r = customSlot('2026-11-30', { hour, minute, pm }, now, range);
+    return r.ok ? 'ok' : r.problem;
+  };
+  assert.equal(problem('', '10', true), 'incomplete');
+  assert.equal(problem('13', '10', true), 'invalid');
+  assert.equal(problem('3', '75', true), 'invalid');
+  assert.equal(problem('7', '30', false), 'hours'); // 7:30 AM is before 8
+  assert.equal(problem('9', '30', true), 'hours'); // 9:30 PM is after 9
+  assert.equal(problem('9', '00', true), 'ok'); // 9 PM exactly
+  assert.equal(problem('10', '10', false, new Date('2026-11-30T05:00:00Z')), 'soon'); // 10:00 now, 10:10 is too soon
+  assert.equal(problem('5', '15', true, morning, { from: '2026-11-30T16:00:00+05:00', to: '2026-11-30T18:00:00+05:00' }), 'ok');
+  assert.equal(problem('7', '15', true, morning, { from: '2026-11-30T16:00:00+05:00', to: '2026-11-30T18:00:00+05:00' }), 'range');
+});

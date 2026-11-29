@@ -4,7 +4,7 @@
 --   supabase db query --linked -f supabase/dev/hosted_dev_fake_time_request.sql        (repo root; DEV is the linked project)
 --
 -- It calls the real function request_another_time as the test resident, so every rule applies (same day, 8 AM to 9 PM, 30 minutes
--- ahead, not the time already offered). TIME-01 asks for one exact time (5 PM); TIME-02 asks for a window (4 PM to 6 PM).
+-- ahead, not the time already offered). TIME-01 and TIME-03 ask for one exact time (5 PM); TIME-02 and TIME-04 ask for a window (4 PM to 6 PM).
 -- A job the worker has not quoted yet is skipped with a notice.
 
 do $$
@@ -23,7 +23,7 @@ begin
      where j.title like '[FAKE] TIME-%' and j.resident_id = v_resident
      order by j.title
   loop
-    if r.title like '[FAKE] TIME-01%' then
+    if r.title like '[FAKE] TIME-01%' or r.title like '[FAKE] TIME-03%' then
       v_from := ((r.preferred_date + time '17:00') at time zone 'Asia/Karachi'); v_to := null;
     else
       v_from := ((r.preferred_date + time '16:00') at time zone 'Asia/Karachi'); v_to := ((r.preferred_date + time '18:00') at time zone 'Asia/Karachi');

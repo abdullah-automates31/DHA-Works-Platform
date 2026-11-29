@@ -1,4 +1,4 @@
--- Two FAKE open jobs that have only a DAY (no time), to test the new booking-time flow (migration 0085, 29 Nov 2026).
+-- Four FAKE open jobs that have only a DAY (no time), to test the new booking-time flow (migration 0085, 29 Nov 2026).
 -- DEV only. Titles start with "[FAKE] TIME-" so they are easy to find and remove. Run again for a fresh pair (it removes its own earlier rows).
 --
 --   supabase db query --linked -f supabase/dev/hosted_dev_fake_time_jobs.sql        (repo root; DEV is the linked project)
@@ -21,7 +21,7 @@ declare
   v_job uuid;
   v_i int;
   v_day date := (now() at time zone 'Asia/Karachi')::date + 1;
-  v_titles text[] := array['Kitchen tap dripping (day only)', 'Bathroom light not working (day only)'];
+  v_titles text[] := array['Kitchen tap dripping (day only)', 'Bathroom light not working (day only)', 'Fan makes a noise (day only)', 'Door handle loose (day only)'];
 begin
   select id into v_resident from public.profiles where role = 'resident' and phone = v_resident_phone;
   select id into v_worker from public.profiles where role = 'worker' and phone = v_worker_phone;
@@ -45,14 +45,14 @@ begin
   delete from public.job_private where job_id in (select id from public.jobs where title like '[FAKE] TIME-%');
   delete from public.jobs where title like '[FAKE] TIME-%';
 
-  for v_i in 1..2 loop
+  for v_i in 1..4 loop
     insert into public.jobs (resident_id, category_id, address_id, phase, lane, title, description, urgency, status, posted_at, preferred_date)
     values (v_resident, v_category, v_address, v_phase, v_lane, '[FAKE] TIME-0' || v_i || ' ' || v_titles[v_i],
             'Fake job with only a day, to test the arrival-time flow. Safe to ignore.', 'scheduled', 'open', now(), v_day)
     returning id into v_job;
     insert into public.job_private (job_id, plot_no, floor, resident_phone) values (v_job, '118-C', 'Ground', v_resident_phone);
   end loop;
-  raise notice 'created 2 day-only jobs for %', v_day;
+  raise notice 'created 4 day-only jobs for %', v_day;
 end $$;
 
 select code, title, status, preferred_date, window_from from public.jobs where title like '[FAKE] TIME-%' order by title;

@@ -318,7 +318,7 @@ function QuoteForm({ jobId, when, preferred, next, onAccepted, revise }: { jobId
             <View style={styles.visitBox} accessibilityLabel={t('quote.arrivalTitle')}>
               <Text style={styles.visitBoxTitle}>{t('quote.arrivalTitle')}</Text>
               <Text style={styles.billHint}>{t('quote.arrivalDay', { day: preferred?.date ? shortDate(preferred.date) : '' })}</Text>
-              <ArrivalPicker slots={slots} value={arrival} onChange={(iso) => { setArrival(iso); if (error) setError(null); }} emptyText={t('quote.arrivalNoSlots')} />
+              <ArrivalPicker slots={slots} value={arrival} date={preferred?.date ?? null} onChange={(iso) => { setArrival(iso); if (error) setError(null); }} emptyText={t('quote.arrivalNoSlots')} />
               {touched && !arrival && slots.length > 0 ? <FieldError>{t('quote.arrivalNone')}</FieldError> : null}
               <Text style={styles.billHint}>{t('quote.arrivalHint')}</Text>
             </View>
