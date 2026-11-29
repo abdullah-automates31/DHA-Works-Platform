@@ -59,6 +59,8 @@ export const RULE_HELP: Record<string, { unit: string; hint: string }> = {
   stuck_cash_hours: { unit: 'hours', hint: 'A finished job without both cash entries after this long is flagged for staff.' },
   top_rated_min_jobs: { unit: 'jobs', hint: 'A worker needs at least this many completed jobs to be shown as Top rated.' },
   top_rated_min_rating: { unit: 'stars', hint: 'And an average rating of at least this (one decimal, for example 4.5).' },
+  time_request_max_rounds: { unit: 'times', hint: 'How many times a customer can ask the worker for another arrival time on one quote. 0 switches asking off: the customer can then only accept the time the worker proposed.' },
+  busy_estimate_window_hours: { unit: 'hours', hint: 'A worker who is busy with another job must say how long it will take when the visit is within this many hours.' },
   dha_fee_percent: { unit: '% of labour', hint: 'DHA’s share of the worker’s LABOUR price (not materials), taken out of the quote: the customer pays the quote only. 0 switches the fee off.' },
   dha_fee_min: { unit: 'Rs', hint: 'The smallest fee on a job that has a labour price (never more than the labour price). 0 means no minimum.' },
   dues_due_days: { unit: 'days', hint: 'How long a worker has to pay each due after they record the cash. Staff suspend by hand when it runs out.' },

@@ -215,7 +215,8 @@ export async function SettingsView({ tab, params = {} }: { tab?: string; params?
                   { label: 'Cash payment', text: 'Only the worker records the cash received, once, and it cannot be changed afterwards.' },
                   { label: 'Material bill', text: 'A bill photo can be attached while the job is in progress. The worker is reminded at Mark complete if it is missing.' },
                   { label: 'Cancelling a job', text: 'Before a job is accepted the resident can cancel. After that neither person cancels alone: staff decide under Jobs, Cancellation requests.' },
-                  { label: 'Quotes', text: 'A worker quotes once. A rejected worker cannot quote the same job again and there are no quote revisions.' },
+                  { label: 'Quotes', text: 'A worker quotes with a price and an arrival time on the day the customer chose, and can change the price once before the customer accepts. A rejected worker cannot quote the same job again.' },
+                  { label: 'Arrival time', text: 'The customer picks only the day. The worker proposes the time, between 8 AM and 9 PM and at least 30 minutes ahead. The customer can ask for another time (an exact time, or a window of up to 6 hours); the worker accepts, suggests another time or declines the job. How many times is set above.' },
                   { label: 'Reporting and reviewing', text: 'The number of days after a job is on the Helpline and windows page.' },
                 ]}
               />

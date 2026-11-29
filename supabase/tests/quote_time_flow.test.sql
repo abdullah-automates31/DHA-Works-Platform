@@ -197,6 +197,15 @@ select lives_ok($$ select public.accept_job((select f from t), 1200) $$, 'a quot
 select tests.back();
 select is((select visit_start from public.quotes where job_id = (select f from t)), (((select d from k) + time '14:00') at time zone 'Asia/Karachi'), 'and carries the customer''s time');
 
+-- 7. Staff can switch asking for another time off (migration 0086, Settings > Jobs and booking) ------------------------------------------------------
+select tests.back();
+update public.app_settings set value = '0'::jsonb where key = 'time_request_max_rounds';
+select tests.act('00000000-0000-0000-0000-0000000000a1');
+select is((select time_requests_left from public.resident_quotes where job_id = (select f from t)), 0, 'with the rule at 0 the customer sees no requests left');
+select throws_ok($$ select public.request_another_time((select id from public.resident_quotes where job_id = (select f from t)), (select t17 from w)) $$, 'asking for another time is switched off', 'and cannot ask');
+select tests.back();
+select is((select count(*)::int from private.rule_registry() where key in ('time_request_max_rounds', 'busy_estimate_window_hours') and grp = 'jobs'), 2, 'both rules are editable under Jobs and booking');
+
 -- Access ------------------------------------------------------------------------------------------------------------------------------------------------------
 select is(has_function_privilege('anon', 'public.request_another_time(uuid, timestamptz, timestamptz)', 'execute'), false, 'signed-out callers cannot ask');
 select is(has_function_privilege('anon', 'public.respond_time_request(uuid, text, timestamptz)', 'execute'), false, 'or answer');
