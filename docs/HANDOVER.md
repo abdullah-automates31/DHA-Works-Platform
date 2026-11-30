@@ -15,6 +15,7 @@ Read this first in a new session. It is the detailed record of where the work st
   - **Owner decisions pending:** dues "Paid from your credit" label and a visible credit line (the owner twice saw a due "paid" without paying: it was credit from a test payment, by design); short readable IDs (W-1042 / R-2087) offered, not approved (people have only a hidden 36-character id; jobs have DW-xxxx; staff find people by name, phone or CNIC); whether to ship the dues screenshot check to the standalone portal; Shariq's review of #22 to #26.
   - **Lessons:** a green pgTAP file is not proof when it reads as the database owner (feedback `test-as-the-app-role`, reference `supabase-column-grants-trap`); the customer repo CI guard forbids a test in a `domain` folder that reads `...At: String` (moved `MyReportsMappersTest` to `data`); keep `commonMain` multiplatform (`roundToInt`, not `Math.round`).
   - **Owner live checklist (admin portal):** Settings -> Jobs and booking shows 9 rules and one saves and sticks; the Reviews table has no Review column; a job's visit line shows only a start time.
+  - **Settings search box removed (30 Nov, owner):** `SettingsNav.tsx` is a plain list; monorepo `dev` `caad617`; NOT yet in the standalone portal (needs the owner's "push it").
   - **Docs updated 30 Nov:** DECISIONS (29 and 30 Nov), OPEN-QUESTIONS (29 to 34), WORKER-APP (arrival and overdue sections), ADMIN-PORTAL and ADMIN-QA (30 Nov audit), ENVIRONMENTS (EAS limit), CLAUDE.md state block, this file.
 
 ## Earlier on 28 Nov 2026 (kept)
