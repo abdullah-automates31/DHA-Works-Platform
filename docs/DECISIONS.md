@@ -385,3 +385,11 @@ A scheduled job whose agreed time passed used to stay "Scheduled" for ever (staf
 - **Automatic close is the last step, OFF by default.** Rule `visit_auto_close_days` (Settings, Jobs and booking, 0 = never, up to 30): a SCHEDULED job (never started, so no cash and no DHA fee exists) whose agreed time is that many days ago is closed as expired (no visit). It is skipped while a cancellation request or an open report exists. Both people and staff are told (`job_closed_no_visit`).
 - **No re-quoting:** the closed job is expired, so nobody can quote it again; a new post is a new job.
 - **Overdue does not block the worker** from taking other jobs.
+
+### 30 Nov 2026, admin audit result, job visit line and what stays out of the standalone portal
+
+- The admin job page shows only the visit START (the owner's 29 Nov rule "no end time anywhere" applies to staff screens too). Fixed in both copies of the portal.
+- The standalone portal repo is NOT a mirror of the monorepo on purpose: the dues screenshot-check files stay out while Shariq's rule keeps the reader OFF (DHA approves dues by hand). Ship them only when the owner says so.
+- Admin pages must never be changed in a way that calls a function or column the database does not have: the audit scripts in `scripts/audit/` compare every portal `rpc` call with the real signatures and smoke-run every `admin_*` function; run them after any admin database change.
+- Offered, NOT decided: a short readable ID for workers and residents (W-1042, R-2087) shown in the admin profile, search, reports and the worker Profile (customer app via a PR to Shariq). Today people have only a hidden 36-character id; jobs have DW-xxxx.
+- Offered, NOT decided: label "Paid from your credit" and a visible credit line on My Dues (an overpayment becomes credit that pays the next due at once, which looked like "paid without paying" to the owner twice).

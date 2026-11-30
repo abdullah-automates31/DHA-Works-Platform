@@ -73,6 +73,16 @@ Open, decision needed: approving or rejecting a worker or resident does not ask 
 
 Lower priority, not done: every detail-page view writes an audit row (duplicates on reload); no timeout on the portal's own database calls; jobs list search has no trigram index (fine below about 50k jobs).
 
+### 30 Nov 2026 audit (no live sign-in; run against the TEST database)
+
+Requested by the owner ("audit the whole E2E admin portal, hunt bugs"). A live browser walkthrough was impossible because sign-in needs the emailed code, so the checks were done at the code and database level.
+
+- **Found and fixed (1):** the job page printed the visit as "start to end" using the hidden placeholder end (start + 1 hour), which the owner's 29 Nov rule forbids. It now shows `date, start` only; a job with only a day says "(the worker proposes the time)" (`apps/admin/src/features/jobs/JobView.tsx`; monorepo `6faaec9`, standalone `11d8462`).
+- **Passed, no findings:** production build (28 pages), typecheck, lint, 151 tests (134 in the standalone repo); all 84 `rpc` calls in `apps/admin/src` match real function names and argument names, none miss a required argument, no `admin_*` function is executable by anon; the 6 direct table or storage reads are all on things an admin can read; no unsafe HTML, no `select('*')`, every mutating action calls `requireAdmin()`, the avatar route validates its path and serves images only, search escapes wildcard characters, all times are Karachi time.
+- **Every `admin_*` function (74) run inside a rolled-back transaction** as a verified admin, a password-only admin, a resident and anon: no SQL-level error as a verified admin; signed-out and residents are refused (only `admin_session_status` and `admin_step_up_status` answer "not_admin"); password-only admins can use only the sign-in functions; the 0052 authenticator functions are closed for everybody.
+- **Not checked:** real clicks, how pages look, the email, Cloudflare and Vercel settings. Owner checklist: sign in, open Dashboard, Workers, Residents, Jobs, Reports, Dues, Settings and look for error banners; search a worker by name and by phone; change a rule in Settings -> Jobs and booking, save, reload; open a job and read the visit line.
+- **Re-run the audit** (scripts in `scripts/audit/`): `function_signatures.sql` dumps every public function and its grants (save the JSON as `sigs.json`, then `node scripts/audit/admin_rpc_signatures.cjs <folder with sigs.json>` from the repo root compares the portal's calls); `admin_functions_smoke.sql` builds a fake admin, resident and worker inside a transaction, calls every `admin_*` function as four kinds of caller and prints only problems. Run both on the TEST project (`supabase db query --linked -f <file>` in `C:/Users/Abdullah Ali/dha-works-testdb`). They live in `scripts/audit/`, outside `supabase/tests`, so the pgTAP runner and CI do not pick them up.
+
 ### Still open
 
 1. **Invite email:** creating an invite does not email the person. The one-time link is shown once on screen and the admin has to send it. Decide with Shariq whether the portal should email it (needs the mail provider).
