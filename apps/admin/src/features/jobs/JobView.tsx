@@ -35,7 +35,8 @@ export async function JobView({ id }: { id: string }) {
   const review = underReviewText(j.underReview);
   const live = CANCELLABLE.includes(j.status);
   const dead = j.status === 'cancelled' || j.status === 'expired';
-  const visit = j.scheduledStart ? `${dateOnly(j.scheduledStart)}, ${timeOnly(j.scheduledStart)}${j.scheduledEnd ? ` to ${timeOnly(j.scheduledEnd)}` : ''}` : j.preferredDate ? `${dateOnly(j.preferredDate)}${j.windowFrom ? `, ${j.windowFrom.slice(0, 5)}` : ''}` : j.urgency === 'asap' ? 'As soon as possible' : 'Not set';
+  // Only the start of a visit is shown: the stored end is a placeholder (start + 1 hour), nobody decides an end time.
+  const visit = j.scheduledStart ? `${dateOnly(j.scheduledStart)}, ${timeOnly(j.scheduledStart)}` : j.preferredDate ? `${dateOnly(j.preferredDate)}${j.windowFrom ? `, ${j.windowFrom.slice(0, 5)}` : ' (the worker proposes the time)'}` : j.urgency === 'asap' ? 'As soon as possible' : 'Not set';
   const q = d.quote;
   const c = d.cash;
   const eventTime = (t: string) => d.events.find((e) => e.type === t)?.at ?? null;
