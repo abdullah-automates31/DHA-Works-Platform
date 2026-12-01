@@ -393,3 +393,12 @@ A scheduled job whose agreed time passed used to stay "Scheduled" for ever (staf
 - Admin pages must never be changed in a way that calls a function or column the database does not have: the audit scripts in `scripts/audit/` compare every portal `rpc` call with the real signatures and smoke-run every `admin_*` function; run them after any admin database change.
 - Offered, NOT decided: a short readable ID for workers and residents (W-1042, R-2087) shown in the admin profile, search, reports and the worker Profile (customer app via a PR to Shariq). Today people have only a hidden 36-character id; jobs have DW-xxxx.
 - Offered, NOT decided: label "Paid from your credit" and a visible credit line on My Dues (an overpayment becomes credit that pays the next due at once, which looked like "paid without paying" to the owner twice).
+
+## 1 Dec 2026: short IDs for workers and residents; job numbering and admin sorting unchanged (owner; migration 0089)
+
+- Job codes stay `DW-2001...` from the existing counter: unique, increasing, never reused, gaps allowed (a lost number from a failed save or a deleted job is fine). No gapless numbering.
+- NEW: workers get `W-2001...` and residents `R-2001...` (`profiles.code`, two counters starting at 2001, assigned by a trigger, permanent, unique; admins get none). Existing people were numbered oldest first in the migration. Nobody can change a code (no update grant, guard trigger).
+- The admin job list keeps sorting by `updated_at` (recent activity first), not by code or created_at.
+- Staff do not have to remember codes: Users and Search find a person by name, phone, CNIC or code (`admin_users_list` searches `code`; the person page shows it via `admin_person_code`).
+- Not built yet: showing a person their own code in the worker app (the app role can already read its own `profiles.code` through row-level security) and in the customer app (needs a PR to Shariq's repository).
+- Status: migration and pgTAP `person_codes.test.sql` pass on the hosted TEST project; NOT applied on DEV (needs the owner's yes); portal changes are in the monorepo only (standalone portal not touched).

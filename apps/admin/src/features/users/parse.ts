@@ -2,7 +2,7 @@
 import { arr, int, isUuid, num, nums, obj, page, str, strs } from '../../lib/json.ts';
 
 export type UserRow = {
-  id: string; name: string; phone: string | null; accountStatus: string; openReports: number; categories: string | null; phases: number[];
+  id: string; code: string | null; name: string; phone: string | null; accountStatus: string; openReports: number; categories: string | null; phases: number[];
   ratingAvg: number | null; ratingCount: number; jobsCount: number;
 };
 
@@ -10,7 +10,7 @@ export function parseUsers(json: unknown) {
   return page<UserRow>(json, (r) => {
     if (!isUuid(r.id)) return null;
     return {
-      id: r.id, name: str(r.full_name) ?? 'No name', phone: str(r.phone), accountStatus: str(r.account_status) ?? 'active', openReports: int(r.open_reports),
+      id: r.id, code: str(r.code), name: str(r.full_name) ?? 'No name', phone: str(r.phone), accountStatus: str(r.account_status) ?? 'active', openReports: int(r.open_reports),
       categories: str(r.categories), phases: nums(r.phases), ratingAvg: num(r.rating_avg), ratingCount: int(r.rating_count), jobsCount: int(r.jobs_count),
     };
   });
@@ -25,7 +25,7 @@ export function parseUserCounts(json: unknown): UserCounts {
 export type UserDoc = { type: string; path: string };
 export type UserJob = { id: string; code: string; title: string; status: string; otherName: string | null; quoteTotal: number | null };
 export type UserDetail = {
-  id: string; role: 'worker' | 'resident'; name: string; phone: string | null; email: string | null; cnicMasked: string | null; createdAt: string; avatarPath: string | null;
+  id: string; code: string | null; role: 'worker' | 'resident'; name: string; phone: string | null; email: string | null; cnicMasked: string | null; createdAt: string; avatarPath: string | null;
   accountStatus: string; suspendedAt: string | null; suspendedUntil: string | null; suspensionReason: string | null; verifiedAt: string | null; openReports: number; pastSuspensions: number;
   documents: UserDoc[];
   notes: { id: string; note: string; createdAt: string; authorName: string }[];
@@ -41,7 +41,7 @@ export function parseUserDetail(json: unknown): UserDetail | null {
   if (!o || !isUuid(o.id) || (o.role !== 'worker' && o.role !== 'resident')) return null;
   const w = obj(o.worker);
   return {
-    id: o.id, role: o.role, name: str(o.full_name) ?? 'No name', phone: str(o.phone), email: str(o.email), cnicMasked: str(o.cnic_masked),
+    id: o.id, code: null, role: o.role, name: str(o.full_name) ?? 'No name', phone: str(o.phone), email: str(o.email), cnicMasked: str(o.cnic_masked),
     createdAt: str(o.created_at) ?? new Date(0).toISOString(), avatarPath: str(o.avatar_path), accountStatus: str(o.account_status) ?? 'active',
     suspendedAt: str(o.suspended_at), suspendedUntil: str(o.suspended_until), suspensionReason: str(o.suspension_reason), verifiedAt: str(o.verified_at), openReports: int(o.open_reports), pastSuspensions: int(o.past_suspensions),
     documents: arr(o.documents).flatMap((raw) => {

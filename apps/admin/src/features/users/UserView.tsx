@@ -59,7 +59,7 @@ export async function UserView({ id, params }: { id: string; params: { tab?: str
       user={user}
       active="/users"
       title={d.name}
-      sub={`${isWorker ? 'Worker' : 'Resident'} · joined ${dateOnly(d.createdAt)}`}
+      sub={`${d.code ? `${d.code} · ` : ''}${isWorker ? 'Worker' : 'Resident'} · joined ${dateOnly(d.createdAt)}`}
       back={{ href: isWorker ? '/users' : '/users?role=resident', label: 'Users' }}
       right={<div className="row g8"><Chip tone="ok">{isWorker ? 'Verified worker' : 'Verified resident'}</Chip><Chip tone={suspended ? 'red' : 'ok'}>{suspended ? 'Suspended' : 'Active'}</Chip></div>}
     >

@@ -132,6 +132,8 @@ test('users and the person page', () => {
   const u = parseUsers({ total: 184, rows: [{ id: ID, full_name: 'Usman', phone: '0321', account_status: 'suspended', open_reports: 1, categories: 'Plumbing', phases: [5, 6, 'x'], rating_avg: '4.80', rating_count: 276, jobs_count: 312 }, { full_name: 'no id' }] });
   assert.equal(u.rows.length, 1);
   assert.equal(u.rows[0]!.ratingAvg, 4.8);
+  assert.equal(u.rows[0]!.code, null);
+  assert.equal(parseUsers({ total: 1, rows: [{ id: ID, code: 'W-2001', full_name: 'Usman' }] }).rows[0]!.code, 'W-2001');
   assert.deepEqual(u.rows[0]!.phases, [5, 6]);
   const d = parseUserDetail({ id: ID, role: 'worker', full_name: 'Usman', cnic_masked: '42101-*******-1', created_at: T, documents: [{ type: 'cnic_front', path: 'a/b.jpg' }, { type: 5 }], notes: [], worker: { experience_years: 8, rating_avg: 4.8, rating_count: 3, jobs_done: 312 }, categories: ['Plumbing'], phases: [5], recent_jobs: [] })!;
   assert.equal(d.cnicMasked, '42101-*******-1');

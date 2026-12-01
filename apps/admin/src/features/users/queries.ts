@@ -22,8 +22,12 @@ export async function loadUsers(supabase: Client, o: { role: 'worker' | 'residen
 }
 
 export async function loadUserDetail(supabase: Client, id: string): Promise<UserDetail | null> {
-  const { data, error } = await supabase.rpc('admin_user_detail', { p_profile: id });
-  return error ? null : parseUserDetail(data);
+  const [{ data, error }, codeRes] = await Promise.all([
+    supabase.rpc('admin_user_detail', { p_profile: id }),
+    supabase.rpc('admin_person_code', { p_profile: id }),
+  ]);
+  const d = error ? null : parseUserDetail(data);
+  return d ? { ...d, code: typeof codeRes.data === 'string' ? codeRes.data : null } : null;
 }
 
 /** Five-minute links to a person's documents and photo (identity documents are sensitive). */

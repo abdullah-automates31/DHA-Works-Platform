@@ -44,11 +44,11 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   return (
     <PortalFrame supabase={supabase} user={user} active="/search" title="Search" sub={state === 'ready' ? `Results for "${q}"` : 'Find a worker, resident, job or report'}>
       <form action="/search" method="get" role="search" className="card row g8" style={{ padding: 12 }}>
-        <input className="inp fx" name="q" defaultValue={q} placeholder="Name, phone, CNIC, job ID or case number" aria-label="Search everything" maxLength={80} autoComplete="off" autoFocus={state !== 'ready'} />
+        <input className="inp fx" name="q" defaultValue={q} placeholder="Name, phone, CNIC, worker/resident ID, job ID or case number" aria-label="Search everything" maxLength={80} autoComplete="off" autoFocus={state !== 'ready'} />
         <button className="btn" type="submit">Search</button>
       </form>
 
-      {state === 'empty' ? <p className="mut">Type a name, phone number, CNIC, job ID (DW-2086) or case number (RP-0405).</p> : null}
+      {state === 'empty' ? <p className="mut">Type a name, phone number, CNIC, worker ID (W-2001), resident ID (R-2001), job ID (DW-2086) or case number (RP-0405).</p> : null}
       {state === 'short' ? <p className="mut">Type at least 2 characters.</p> : null}
       {failed ? <div className="note red" role="alert">Part of the search could not be loaded. Reload the page. If it keeps happening, sign out and in again.</div> : null}
       {state === 'ready' && !failed && total === 0 ? <div className="card mut" style={{ padding: 24, textAlign: 'center' }}>Nothing found for &quot;{q}&quot;. Check the spelling, or try a phone number or job ID.</div> : null}
@@ -56,7 +56,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
       {workers.rows.length > 0 ? (
         <Group title="Workers" more={moreText(workers.total, workers.rows.length)} href={seeAllHref.workers(q)}>
           {workers.rows.map((u) => (
-            <Row key={u.id} href={`/users/${u.id}`} main={u.name} sub={[u.phone, u.categories, u.phases.length ? `Phase ${u.phases.join(', ')}` : null].filter(Boolean).join(' · ')} right={<UserChip u={u} />} />
+            <Row key={u.id} href={`/users/${u.id}`} main={u.name} sub={[u.code, u.phone, u.categories, u.phases.length ? `Phase ${u.phases.join(', ')}` : null].filter(Boolean).join(' · ')} right={<UserChip u={u} />} />
           ))}
         </Group>
       ) : null}
@@ -64,7 +64,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
       {residents.rows.length > 0 ? (
         <Group title="Residents" more={moreText(residents.total, residents.rows.length)} href={seeAllHref.residents(q)}>
           {residents.rows.map((u) => (
-            <Row key={u.id} href={`/users/${u.id}`} main={u.name} sub={[u.phone, u.phases.length ? `Phase ${u.phases.join(', ')}` : null, `${u.jobsCount} jobs`].filter(Boolean).join(' · ')} right={<UserChip u={u} />} />
+            <Row key={u.id} href={`/users/${u.id}`} main={u.name} sub={[u.code, u.phone, u.phases.length ? `Phase ${u.phases.join(', ')}` : null, `${u.jobsCount} jobs`].filter(Boolean).join(' · ')} right={<UserChip u={u} />} />
           ))}
         </Group>
       ) : null}

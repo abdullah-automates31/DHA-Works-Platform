@@ -36,7 +36,7 @@ export async function UsersView({ params }: { params: Params }) {
       active="/users"
       title="Users"
       sub="Approved workers and residents. Suspend or reactivate accounts here."
-      right={<SearchBox action="/users" q={q} placeholder="Search name, phone or CNIC" keep={{ role: isWorker ? null : 'resident', state: state === 'all' ? null : state, phase: phase ? String(phase) : null }} />}
+      right={<SearchBox action="/users" q={q} placeholder="Search name, phone, CNIC or ID (W-2001)" keep={{ role: isWorker ? null : 'resident', state: state === 'all' ? null : state, phase: phase ? String(phase) : null }} />}
     >
       <TabBar
         active={role}
@@ -75,7 +75,7 @@ export async function UsersView({ params }: { params: Params }) {
                 <td>
                   <div className="row">
                     <Avatar initials={initials(r.name)} seed={r.id} src={avatars[r.id]} />
-                    <div><div className="xb">{r.name}</div><div className="mut" style={{ fontSize: 12.5 }}>{phoneText(r.phone)}</div></div>
+                    <div><div className="xb">{r.name}</div><div className="mut" style={{ fontSize: 12.5 }}>{[r.code, phoneText(r.phone)].filter(Boolean).join(" · ")}</div></div>
                   </div>
                 </td>
                 {isWorker ? (
