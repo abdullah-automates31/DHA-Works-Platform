@@ -1188,6 +1188,7 @@ export const en = {
     noAreas: 'No areas yet',
     noTrade: 'No trade yet',
     verified: 'Verified worker',
+    workerId: 'Worker ID {id}',
     cashThisWeek: 'Cash this week',
     rating: 'Rating',
     jobsDone: 'Jobs done',

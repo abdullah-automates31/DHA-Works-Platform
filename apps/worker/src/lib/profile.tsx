@@ -22,10 +22,11 @@ export type MyProfile = Pick<
   | 'gender'
   | 'date_of_birth'
   | 'avatar_path'
+  | 'code'
 >;
 
 const COLUMNS =
-  'role, verification_status, verification_reason, verification_updated_at, account_status, suspension_reason, suspended_until, full_name, phone, cnic, gender, date_of_birth, avatar_path';
+  'role, verification_status, verification_reason, verification_updated_at, account_status, suspension_reason, suspended_until, full_name, phone, cnic, gender, date_of_birth, avatar_path, code';
 
 type ProfileState =
   | { status: 'loading' }

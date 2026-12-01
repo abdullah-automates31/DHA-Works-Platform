@@ -169,7 +169,8 @@ insert into public.reports (job_id, reporter_id, against_id, reporter_role, kind
   ((select j_sched from t), '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000b1', 'resident', 'no_show', 'Did not come'),
   ((select j_repl from t), '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000b1', 'resident', 'rude_damage', 'Rude');
 update public.jobs set under_review_reason = 'report_unsafe' where id = (select j_prog from t);
-update public.reports set created_at = now() - interval '2 days' where kind = 'cash_price';
+-- Two days ago, but never before the start of this month (the test counts it as 'this month', so it failed on the 1st and 2nd).
+update public.reports set created_at = greatest(now() - interval '2 days', (date_trunc('month', now() at time zone 'Asia/Karachi')) at time zone 'Asia/Karachi') where kind = 'cash_price';
 
 select tests.act('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000a101');
 create temp table rc as select public.admin_reports_counts() as j;

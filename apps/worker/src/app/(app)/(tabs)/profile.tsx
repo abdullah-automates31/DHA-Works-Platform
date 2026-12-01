@@ -55,6 +55,7 @@ export default function ProfileScreen() {
         <Pressable accessibilityRole="button" accessibilityLabel={t('settings.personal')} onPress={() => router.push('/settings/personal')} style={styles.header}>
           <ProfilePhoto size={72} />
           <Text style={styles.name}>{profile?.full_name ?? ''}</Text>
+          {profile?.code ? <Text style={styles.sub}>{t('profile.workerId', { id: profile.code })}</Text> : null}
           <Text style={styles.sub}>
             {ready ? `${tradeSummary(names)} · ${areaSummary(areas)}` : areaSummary(areas)}
           </Text>
