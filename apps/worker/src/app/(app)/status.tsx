@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { PendingReview } from '@/components/PendingReview';
+import { ClosedScreen } from '@/components/ClosedScreen';
 import { SuspendedScreen } from '@/components/SuspendedScreen';
 import { useLiveRefresh } from '@/features/live/useLiveRefresh';
 import { TempScreen } from '@/components/TempScreen';
@@ -13,6 +14,7 @@ const COPY: Record<StatusKind, { title: Parameters<typeof t>[0]; body: Parameter
   visit_hq: { title: 'temp.status.visitHqTitle', body: 'temp.status.visitHqBody' },
   rejected: { title: 'temp.status.rejectedTitle', body: 'temp.status.rejectedBody' },
   suspended: { title: 'temp.status.suspendedTitle', body: 'temp.status.suspendedBody' },
+  closed: { title: 'temp.status.closedTitle', body: 'temp.status.closedBody' },
   wrong_role: { title: 'temp.status.wrongRoleTitle', body: 'temp.status.wrongRoleBody' },
 };
 
@@ -38,6 +40,9 @@ export default function StatusScreen() {
 
   if (kind === 'pending') {
     return <PendingReview sentAt={profile?.verification_updated_at ?? null} checking={checking} onCheck={() => void check()} />;
+  }
+  if (kind === 'closed') {
+    return <ClosedScreen onCheck={check} checking={checking} />;
   }
   if (kind === 'suspended') {
     return <SuspendedScreen reason={profile?.suspension_reason} until={profile?.suspended_until} onCheck={check} checking={checking} />;

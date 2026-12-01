@@ -234,3 +234,9 @@ The customer now picks only the day. On the quote form (`app/(app)/job/[id]/quot
 - **Keyboard guard:** `ArrivalPicker` has a text input, so the quote and status screens use `KeyboardAvoidingView` (`lib/keyboardRules.test.ts`, ArrivalPicker allowed in the SHARED set).
 - **Bug history:** 0085 added `quotes.price_revisions` without a column grant, so right after quoting the status screen showed "Try again" (fixed by 0087, found by the owner on a phone). Selecting a new `quotes` column in `useJobStatus.ts` always needs a grant and a test as the worker role.
 - **The Motorola worker app is the 28 Nov build** until the EAS free plan resets on 1 Dec 2026 (see ENVIRONMENTS.md item 8). Worker tests 398 on 30 Nov.
+
+## Ratings & reviews, profile strength and "Close my account" (1 Dec 2026, migration 0090)
+
+- **Profile > Ratings and reviews** (`app/(app)/reviews.tsx`, `features/reviews/`): the overall rating, the three category scores, the hire-again percentage and a paged list of reviews (month and year, broad trade, stars). Stars only: no customer name, phone, address, job or comment, and the parser (`parseMyReviews`) copies only the known fields as a second wall. Reads `my_reviews()`.
+- **Profile strength** (`features/profile/strength.ts`): a percentage and a progress bar on Profile; the open optional improvements (About you, experience, voice introduction) link to Introduction or Professional details. Display only.
+- **Settings > Close my account** (`app/(app)/settings/close-account.tsx`, `features/settings/closure.ts`): the request, the waiting state with Withdraw, and DHA's decline reason. When staff approve, the account shows `ClosedScreen` ("Your account is closed", call or email DHA to reopen it) instead of the Suspended screen.

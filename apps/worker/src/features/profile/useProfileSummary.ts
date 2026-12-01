@@ -10,14 +10,14 @@ export type Trade = { id: number; name: string };
 export type ProfileSummary =
   | { status: 'loading' }
   | { status: 'error' }
-  | { status: 'ready'; earnings: Earnings; available: boolean; reminders: boolean; trades: Trade[]; mine: number[] };
+  | { status: 'ready'; earnings: Earnings; available: boolean; reminders: boolean; trades: Trade[]; mine: number[]; about: string | null; experienceYears: number | null; hasVoiceIntro: boolean };
 
 async function fetchSummary(): Promise<ProfileSummary> {
   // Everything is the signed-in worker's own data (row-level security, and get_my_earnings reads the caller only).
   // The trades come as one join: every active trade with this worker's own choice nested inside it.
   const [earnings, details, categories] = await Promise.all([
     supabase.rpc('get_my_earnings'),
-    supabase.from('worker_details').select('available_today, job_reminders').maybeSingle(),
+    supabase.from('worker_details').select('available_today, job_reminders, about, experience_years, voice_intro_path').maybeSingle(),
     supabase.from('categories').select('id, name, worker_categories(category_id)').eq('active', true).order('sort'),
   ]);
   if (earnings.error || details.error || categories.error) return { status: 'error' };
@@ -26,6 +26,9 @@ async function fetchSummary(): Promise<ProfileSummary> {
     earnings: parseEarnings(earnings.data),
     available: details.data?.available_today !== false,
     reminders: details.data?.job_reminders !== false,
+    about: details.data?.about ?? null,
+    experienceYears: details.data?.experience_years ?? null,
+    hasVoiceIntro: Boolean(details.data?.voice_intro_path),
     trades: (categories.data ?? []).map((c) => ({ id: c.id, name: c.name })),
     mine: (categories.data ?? []).filter((c) => c.worker_categories.length > 0).map((c) => c.id),
   };

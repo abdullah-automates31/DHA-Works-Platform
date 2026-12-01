@@ -131,6 +131,7 @@ select isnt(tests.msg($$select public.revoke_staff_invite('00000000-0000-0000-00
 select isnt(tests.msg($$select public.admin_remove_staff('00000000-0000-0000-0000-000000000001', 'because')$$), 'confirm with a new code', 'admin_remove_staff: no new code needed after sign-in (0060)');
 select isnt(tests.msg($$select public.admin_set_account_status('00000000-0000-0000-0000-0000000000b1', true, 'because')$$), 'confirm with a new code', 'admin_set_account_status: no new code needed after sign-in (0060)');
 select isnt(tests.msg($$select public.admin_cancel_job('00000000-0000-0000-0000-000000000001', 'because')$$), 'confirm with a new code', 'admin_cancel_job: no new code needed after sign-in (0060)');
+select isnt(tests.msg($$select public.admin_deactivation_decide('00000000-0000-0000-0000-000000000001', 'approve', 'ok')$$), 'confirm with a new code', 'admin_deactivation_decide: no new code needed after sign-in (0060)');
 select isnt(tests.msg($$select public.admin_decide_cancellation('00000000-0000-0000-0000-000000000001', true, 'ok')$$), 'confirm with a new code', 'admin_decide_cancellation: no new code needed after sign-in (0060)');
 select isnt(tests.msg($$select public.admin_job_replace_worker('00000000-0000-0000-0000-000000000001', 'because')$$), 'confirm with a new code', 'admin_job_replace_worker: no new code needed after sign-in (0060)');
 select isnt(tests.msg($$select public.admin_save_settings('1092', true, 7, 7)$$), 'confirm with a new code', 'admin_save_settings: no new code needed after sign-in (0060)');

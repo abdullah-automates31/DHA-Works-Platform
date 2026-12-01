@@ -20,3 +20,15 @@ test('zero, too many, decimals, signs and words are refused with a hint', () => 
     if (!r.ok) assert.match(r.hint, /1 to 365|whole number/);
   }
 });
+
+import { ACCOUNT_LABEL, ACCOUNT_TONE, accountKind } from './rules.ts';
+
+test('a suspension and a voluntary closure are told apart', () => {
+  assert.equal(accountKind('active', null), 'active');
+  assert.equal(accountKind('suspended', null), 'suspended');
+  assert.equal(accountKind('suspended', '2026-12-01T10:00:00Z'), 'closed');
+  assert.equal(accountKind('active', '2026-12-01T10:00:00Z'), 'active', 'a stale marker on an active account never reads as closed');
+  assert.notEqual(ACCOUNT_LABEL.closed, ACCOUNT_LABEL.suspended);
+  assert.equal(ACCOUNT_LABEL.closed, 'Closed by worker');
+  assert.notEqual(ACCOUNT_TONE.closed, ACCOUNT_TONE.suspended);
+});

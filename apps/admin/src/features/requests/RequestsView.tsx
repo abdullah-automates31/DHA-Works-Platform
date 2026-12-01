@@ -4,14 +4,14 @@ import { PortalFrame } from '@/components/PortalFrame';
 import { Avatar, Chip } from '@/components/ui';
 import { loadAvatarSrcs } from '@/lib/avatars';
 import { requireSession } from '@/lib/auth';
-import { buildHref, dateTime, lastPage, pageNumber, phoneText } from '@/lib/format';
+import { buildHref, dateTime, lastPage, pageNumber, phoneText, rupees } from '@/lib/format';
 import { PAGE_SIZE } from '@/lib/format';
 import { safeStoragePath } from '@/features/verification/parse';
-import { approveAction, rejectAction, replyAction, reviewedAction } from './actions';
-import { KIND_LABEL, bucketForDoc, docLabel, parseCounts, parseRequests, type RequestRow } from './parse';
+import { approveAction, closureApproveAction, closureDeclineAction, rejectAction, replyAction, reviewedAction } from './actions';
+import { KIND_LABEL, blockerText, bucketForDoc, docLabel, parseClosureFacts, parseCounts, parseRequests, type ClosureFacts, type RequestRow } from './parse';
 
 type Params = { kind?: string; status?: string; page?: string };
-const TABS = ['all', 'support', 'document', 'changes'] as const;
+const TABS = ['all', 'support', 'document', 'changes', 'deactivation'] as const;
 type Tab = (typeof TABS)[number];
 
 const STATUS_CHIP: Record<string, { tone: 'wait' | 'ok' | 'red' | 'gray'; label: string }> = {
@@ -19,6 +19,7 @@ const STATUS_CHIP: Record<string, { tone: 'wait' | 'ok' | 'red' | 'gray'; label:
   done: { tone: 'ok', label: 'Done' },
   approved: { tone: 'ok', label: 'Approved' },
   rejected: { tone: 'red', label: 'Rejected' },
+  withdrawn: { tone: 'gray', label: 'Withdrawn' },
 };
 
 /** Worker requests (migration 0067): messages to answer, replacement documents to approve, name and number changes to review. */
@@ -36,6 +37,15 @@ export async function RequestsView({ params }: { params: Params }) {
   const { rows, total } = parseRequests(listRes.error ? null : listRes.data);
 
   const avatars = await loadAvatarSrcs(supabase, rows.map((r) => r.workerId));
+
+  // For each waiting closure request: what blocks it (jobs, dues, payments) and the open reports, read fresh from the database.
+  const facts: Record<string, ClosureFacts | null> = {};
+  await Promise.all(
+    rows.filter((r) => r.kind === 'deactivation' && r.status === 'open').map(async (r) => {
+      const res = await supabase.rpc('admin_deactivation_check', { p_request: r.id });
+      facts[r.id] = res.error ? null : parseClosureFacts(res.data);
+    }),
+  );
 
   // Short-lived links for the files of the replacement documents shown on this page (staff only: the identity bucket is closed to everyone else).
   const urls: Record<string, string> = {};
@@ -57,6 +67,7 @@ export async function RequestsView({ params }: { params: Params }) {
           { key: 'support', label: 'Messages', count: counts.support, href: base({ kind: 'support', page: null }) },
           { key: 'document', label: 'Documents', count: counts.document, href: base({ kind: 'document', page: null }) },
           { key: 'changes', label: 'Name and number changes', count: counts.changes, href: base({ kind: 'changes', page: null }) },
+          { key: 'deactivation', label: 'Account closures', count: counts.deactivation, href: base({ kind: 'deactivation', page: null }) },
         ]}
       />
       <PillRow
@@ -71,15 +82,15 @@ export async function RequestsView({ params }: { params: Params }) {
         {rows.length === 0 ? (
           <table className="tbl"><tbody><EmptyRow cols={1} text={status === 'open' ? 'Nothing is waiting for you.' : 'Nothing closed yet.'} /></tbody></table>
         ) : null}
-        {rows.map((r) => <RequestCard key={r.id} r={r} url={r.path ? urls[r.path] ?? null : null} avatar={avatars[r.workerId] ?? null} />)}
+        {rows.map((r) => <RequestCard key={r.id} r={r} url={r.path ? urls[r.path] ?? null : null} avatar={avatars[r.workerId] ?? null} facts={facts[r.id] ?? null} />)}
       </div>
       <PagerBar shown={rows.length} total={total} page={page} last={lastPage(total)} noun="requests" hrefFor={(p) => base({ page: p })} />
     </PortalFrame>
   );
 }
 
-function RequestCard({ r, url, avatar }: { r: RequestRow; url: string | null; avatar: string | null }) {
-  const chip = STATUS_CHIP[r.status] ?? { tone: 'gray' as const, label: r.status };
+function RequestCard({ r, url, avatar, facts }: { r: RequestRow; url: string | null; avatar: string | null; facts: ClosureFacts | null }) {
+  const chip = r.kind === 'deactivation' && r.status === 'approved' ? { tone: 'gray' as const, label: 'Account closed' } : (STATUS_CHIP[r.status] ?? { tone: 'gray' as const, label: r.status });
   const open = r.status === 'open';
   return (
     <div className="card col" style={{ gap: 10 }}>
@@ -130,6 +141,8 @@ function RequestCard({ r, url, avatar }: { r: RequestRow; url: string | null; av
         </>
       ) : null}
 
+      {r.kind === 'deactivation' ? <ClosureBody r={r} facts={facts} /> : null}
+
       {r.kind === 'name_change' || r.kind === 'phone_change' ? (
         <>
           <div style={{ fontSize: 14 }}>
@@ -142,6 +155,60 @@ function RequestCard({ r, url, avatar }: { r: RequestRow; url: string | null; av
           {open ? <ButtonForm action={reviewedAction} hidden={{ requestId: r.id }} label="Mark as reviewed" tone="soft" /> : null}
         </>
       ) : null}
+    </div>
+  );
+}
+
+/**
+ * A worker asked DHA to close their account (migration 0090). This is a voluntary closure, not a suspension: nothing is held against
+ * the worker. Staff see what blocks it, the open reports (shown for review; they do not block), then approve or decline.
+ */
+function ClosureBody({ r, facts }: { r: RequestRow; facts: ClosureFacts | null }) {
+  const open = r.status === 'open';
+  return (
+    <>
+      <div className="xb">Asked to close their account</div>
+      <div style={{ whiteSpace: 'pre-wrap', fontSize: 14 }}>{r.body}</div>
+      {r.reply ? <div className="note" style={{ padding: '10px 12px', fontSize: 13 }}><b>{r.status === 'rejected' ? 'Reason given:' : 'Note:'}</b> {r.reply}</div> : null}
+      {r.status === 'approved' ? <div className="mut" style={{ fontSize: 13 }}>Closed at the worker&apos;s request. Their jobs, reviews, dues and reports are kept. Reopen it from the worker&apos;s page if they come back.</div> : null}
+      {r.status === 'withdrawn' ? <div className="mut" style={{ fontSize: 13 }}>The worker withdrew this request.</div> : null}
+
+      {open ? (
+        facts ? (
+          <>
+            <div className="card col" style={{ gap: 8 }}>
+              <div className="xb">Before closing</div>
+              <Check ok={facts.activeJobs === 0} label={facts.activeJobs === 0 ? 'No active jobs' : `${facts.activeJobs} active job${facts.activeJobs === 1 ? '' : 's'} (still to do or to be paid for)`} />
+              {facts.activeJobList.map((j) => <div key={j.code} className="mut" style={{ fontSize: 12.5, paddingLeft: 26 }}>{j.code} · {j.title} · {j.status.replace('_', ' ')}</div>)}
+              <Check ok={facts.owed === 0} label={facts.owed === 0 ? 'Nothing owed to DHA' : `Owes DHA ${rupees(facts.owed)}`} />
+              <Check ok={facts.pendingPayments === 0} label={facts.pendingPayments === 0 ? 'No payment waiting for confirmation' : `${facts.pendingPayments} payment${facts.pendingPayments === 1 ? '' : 's'} waiting for confirmation (${rupees(facts.pendingTotal)})`} />
+              <div className="row g8" style={{ alignItems: 'flex-start' }}>
+                <Chip tone={facts.openReports > 0 ? 'wait' : 'ok'}>{facts.openReports > 0 ? 'Review' : 'None'}</Chip>
+                <div style={{ fontSize: 13.5 }}>
+                  {facts.openReports === 0 ? 'No open reports about this worker' : `${facts.openReports} open report${facts.openReports === 1 ? '' : 's'} about this worker (for you to weigh; this does not block closing)`}
+                  {facts.openReportList.map((x) => <div key={x.code} className="mut" style={{ fontSize: 12.5 }}>{x.code} · {x.kind.replace('_', ' ')} · {x.status.replace('_', ' ')}</div>)}
+                </div>
+              </div>
+              <a className="btn soft sm" href={`/users/${r.workerId}?tab=dues`} style={{ alignSelf: 'flex-start' }}>Open the worker&apos;s dues</a>
+            </div>
+            {facts.canApprove ? (
+              <ActionForm action={closureApproveAction} hidden={{ requestId: r.id }} fields={[{ name: 'note', kind: 'text', label: 'Note for the worker (optional)', placeholder: 'For example: thank you for working with DHA Works', maxLength: 500 }]} submit="Close the account" tone="green" />
+            ) : (
+              <div className="note red" role="status"><span><b>Cannot close yet:</b> {blockerText(facts.blockers).join('; ')}. Settle that first (Dues and Jobs pages), then come back. Declining is always possible.</span></div>
+            )}
+            <ActionForm action={closureDeclineAction} hidden={{ requestId: r.id }} fields={[{ name: 'reason', kind: 'text', label: 'Reason (the worker sees this)', placeholder: 'For example: please finish your scheduled job first', maxLength: 500, required: true }]} submit="Decline" tone="red" />
+          </>
+        ) : <div className="note red" role="alert">The checks could not be loaded. Reload the page.</div>
+      ) : null}
+    </>
+  );
+}
+
+function Check({ ok, label }: { ok: boolean; label: string }) {
+  return (
+    <div className="row g8" style={{ alignItems: 'center' }}>
+      <Chip tone={ok ? 'ok' : 'red'}>{ok ? 'OK' : 'Blocks'}</Chip>
+      <span style={{ fontSize: 13.5 }}>{label}</span>
     </div>
   );
 }

@@ -72,7 +72,7 @@ Every transition function: checks caller role and current status, updates, write
 ### Reviews, reports, notifications
 | Table | Fields |
 | --- | --- |
-| `reviews` | job_id (unique), resident_id, worker_id, behaviour, completeness, quality (1 to 5 each), hire_again, comment. **Anonymous to the worker**: workers get no read access, only the aggregate on `worker_details`. |
+| `reviews` | job_id (unique), resident_id, worker_id, behaviour, completeness, quality (1 to 5 each), hire_again, comment. **Private to the customer, stars only for the worker (changed 1 Dec 2026, migration 0090)**: the table and its row-level security are unchanged, so a worker still cannot read it. The worker reads only through `my_reviews()`, which returns month and year, the three star scores, hire-again and the broad trade, never the comment, the customer, the job or an exact date, and never a hidden review. |
 | `reports` | id, code (`RP-0412`), job_id, reporter_id, against_id, reporter_role, kind (`unsafe`, `cash_price`, `no_show`, `poor_work`, `rude_damage`, `other`), reason_text, status (`new`, `in_review`, `resolved`), assigned_to, action (`no_action`, `warning`, `suspend`), action_reason, created_at |
 | `report_photos`, `report_notes`, `report_calls` | evidence, staff notes, call tracking for unsafe cases (who was called, when, outcome) |
 | `notifications` | id, user_id, type, job_id, payload, read_at, created_at |
@@ -290,3 +290,22 @@ One payment in full for the worker's payment detail screen. Worker only (a suspe
 **How "what it paid" is worked out.** Nothing is stored per due: confirmed payments are pooled and clear the oldest dues first (`private.dues_rows`). The function lays confirmed payments end to end in the order they were sent (created_at, id) and non-waived dues end to end oldest first (accrued_at, id); the overlap of a payment's stretch with a due's stretch is what it paid of that due; what lies beyond the last due is credit. A pending payment is a projection (laid after all confirmed ones and the pending ones sent before it); a rejected payment paid nothing. Because the list is always worked out from today's dues, waiving a due later can change it. The automatic screenshot check (0080) is never part of the answer. Test: `supabase/tests/dues_payment_detail.test.sql` (roles, other worker, exact overlaps, waived due excluded, rejected, projection, office cash with credit, sum equals what My Dues shows as paid).
 
 **0081 applied on DEV on 26 Nov with the owner's OK**; migration list in sync; types regenerated from DEV are identical to the committed file; read-only check as the test worker matched the real history (Rs 160 paid DW-2095, DW-2094, DW-2783; rejected paid nothing; the pending Rs 50 would be all credit).
+
+## Migration 0090: Ratings & Reviews for the worker, and voluntary account closure (1 Dec 2026)
+
+**Privacy decision.** A worker may see the stars customers gave them, never the customers. `reviews` keeps its row-level security (resident and staff only) and its grants. The worker reads through `my_reviews(p_limit, p_offset)` (security definer, caller = the signed-in worker, no id parameter): a `summary` (count, average, behaviour, completeness, quality, hire_again_yes) and `rows` (opaque review id, month as the first day of the month, three stars, score, hire_again, broad trade). Never returned: comment, resident id, name, phone, plot or address, job id, code, title or exact date. Reviews staff hid (`hidden_at`) are excluded, so the summary matches `worker_details.rating_avg`. A comment can identify a customer, which is why comments stay out for now.
+
+**Closure.** A worker asks DHA to close their account through the existing `worker_requests` table (new kind `deactivation`, new status `withdrawn`; no new table). A closed account is a suspended account with `profiles.closed_at` set, so every existing lock applies; `closed_at` tells a voluntary closure from a disciplinary suspension in both apps and the portal. A trigger clears it when the account is reactivated and writes an audit row. Nothing is deleted.
+
+| Function | Who | What |
+| --- | --- | --- |
+| `my_reviews(integer, integer)` | worker | stars only, see above |
+| `submit_deactivation_request(text)` | worker | one open request at a time, 3 per 30 days, reason 5 to 500 characters |
+| `withdraw_deactivation_request()` | worker | marks the open request withdrawn (kept, audited) |
+| `admin_deactivation_check(uuid)` | staff | active jobs, dues owed, payments waiting, open reports, blockers, `can_approve` |
+| `admin_deactivation_decide(uuid, text, text)` | staff, fresh session | approve (refuses while a job is active, money is owed or a payment waits) or decline (reason needed); both audited and told to the worker |
+| `admin_user_closure(uuid)` | staff | `closed_at` and the approved request for the person page |
+| `my_requests`, `admin_requests_list`, `admin_requests_counts`, `admin_users_list` (replaced) | | know the new kind; the people list has a `closed` filter and `closed_at` |
+| `private.closure_facts(uuid)`, `private.profiles_closure_reset()` | internal | no grant to any app role |
+
+Active jobs = accepted by the worker and `scheduled`, `in_progress`, `completed` (cash not recorded) or `disputed`. Open reports are shown to staff and never block. EXECUTE is revoked from PUBLIC and anon on every new function. Audit actions: `closure_requested`, `closure_withdrawn`, `closure_approved`, `closure_declined`, `account_closure_reversed` (plus the existing `account_reactivated`).

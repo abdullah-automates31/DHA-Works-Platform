@@ -10,6 +10,7 @@ import { FieldError } from '@/components/onboarding';
 import { owedText } from '@/features/dues/rules';
 import { useMyDues } from '@/features/dues/useMyDues';
 import { formatRupees } from '@/features/home/format';
+import { profileStrength, STRENGTH_ROUTE } from '@/features/profile/strength';
 import { areaSummary, ratingText, tradeSummary } from '@/features/profile/summary';
 import { useProfileSummary } from '@/features/profile/useProfileSummary';
 import { t } from '@/i18n';
@@ -33,6 +34,20 @@ export default function ProfileScreen() {
   const profile = profileState.status === 'ready' ? profileState.profile : null;
   const areas = profileState.status === 'ready' ? profileState.areas : [];
   const ready = data.status === 'ready' ? data : null;
+  // Display only: how complete the profile is. It never feeds matching, ranking or verification (features/profile/strength.ts).
+  const strength = ready
+    ? profileStrength({
+        fullName: profile?.full_name,
+        phone: profile?.phone,
+        cnic: profile?.cnic,
+        hasPhoto: Boolean(profile?.avatar_path) || profile?.verification_status === 'approved',
+        tradeCount: ready.mine.length,
+        areaCount: areas.length,
+        about: ready.about,
+        experienceYears: ready.experienceYears,
+        hasVoiceIntro: ready.hasVoiceIntro,
+      })
+    : null;
   const names = ready ? ready.trades.filter((tr) => ready.mine.includes(tr.id)).map((tr) => tr.name) : [];
   const approved = profile?.verification_status === 'approved';
 
@@ -84,6 +99,29 @@ export default function ProfileScreen() {
               <Stat value={String(ready.earnings.jobsDone)} label={t('profile.jobsDone')} />
             </View>
 
+            {strength ? (
+              <View style={styles.strength}>
+                <View style={styles.strengthTop}>
+                  <Text style={styles.rowTitle}>{t('profile.strengthTitle')}</Text>
+                  <View style={{ flex: 1 }} />
+                  <Text style={styles.strengthPercent}>{t('profile.strengthPercent', { percent: strength.percent })}</Text>
+                </View>
+                <View style={styles.barTrack} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: strength.percent }}>
+                  <View style={[styles.barFill, { width: `${strength.percent}%` }]} />
+                </View>
+                {!strength.requiredComplete ? <Text style={styles.rowHint}>{t('profile.strengthRequiredMissing')}</Text> : null}
+                {strength.todo.map((key) =>
+                  key === 'about' || key === 'experience' || key === 'voice' ? (
+                    <Pressable key={key} accessibilityRole="button" onPress={() => router.push(STRENGTH_ROUTE[key])} style={styles.tip}>
+                      <Text style={styles.tipText}>{t(key === 'about' ? 'profile.strengthAbout' : key === 'experience' ? 'profile.strengthExperience' : 'profile.strengthVoice')}</Text>
+                      <Text style={styles.chev}>›</Text>
+                    </Pressable>
+                  ) : null,
+                )}
+                <Text style={styles.rowHint}>{t('profile.strengthHint')}</Text>
+              </View>
+            ) : null}
+
             <View style={styles.card}>
               <View style={[styles.row, styles.divider]}>
                 <View style={{ flex: 1 }}>
@@ -112,6 +150,7 @@ export default function ProfileScreen() {
                 />
               </View>
               <Row title={t('dues.profileRow')} value={owedValue} onPress={() => router.push('/dues')} divider />
+              <Row title={t('profile.reviewsRow')} value={ratingText(ready.earnings.ratingAvg, ready.earnings.ratingCount)} onPress={() => router.push('/reviews')} divider />
               <Row title={t('profile.introduction')} onPress={() => router.push('/introduction')} divider />
               <Row title={t('settings.open')} value={t('profile.settingsHint')} onPress={() => router.push('/settings')} />
             </View>
@@ -159,6 +198,13 @@ const styles = StyleSheet.create({
   verified: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.mint, borderRadius: 14, paddingVertical: 6, paddingHorizontal: 12, marginTop: 4 },
   verifiedText: { fontFamily: fontFamily.extrabold, fontSize: 12, color: colors.greenDark },
   stats: { flexDirection: 'row', gap: 10 },
+  strength: { backgroundColor: '#fff', borderRadius: 20, padding: 16, gap: 8 },
+  strengthTop: { flexDirection: 'row', alignItems: 'center' },
+  strengthPercent: { fontFamily: fontFamily.extrabold, fontSize: 14, color: colors.greenDark },
+  barTrack: { height: 8, borderRadius: 4, backgroundColor: colors.mint, overflow: 'hidden' },
+  barFill: { height: 8, borderRadius: 4, backgroundColor: colors.greenDark },
+  tip: { flexDirection: 'row', alignItems: 'center', minHeight: 44, borderTopWidth: 1.5, borderTopColor: '#E2ECE6' },
+  tipText: { flex: 1, fontFamily: fontFamily.bold, fontSize: 14, color: colors.ink },
   stat: { flex: 1, backgroundColor: '#fff', borderRadius: 18, paddingVertical: 14, paddingHorizontal: 8, alignItems: 'center', gap: 2 },
   statValue: { fontFamily: fontFamily.extrabold, fontSize: 16, color: colors.greenDark },
   statLabel: { fontFamily: fontFamily.semibold, fontSize: 11, color: colors.muted, textAlign: 'center' },

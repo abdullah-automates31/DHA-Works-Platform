@@ -83,8 +83,8 @@ export async function sendDocumentUpdate(
 // ---------------------------------------------------------------- my requests (list)
 export type MyRequest = {
   id: string;
-  kind: 'support' | 'document';
-  status: 'open' | 'done' | 'approved' | 'rejected';
+  kind: 'support' | 'document' | 'deactivation';
+  status: 'open' | 'done' | 'approved' | 'rejected' | 'withdrawn';
   subject: string;
   body: string;
   docType: string | null;
@@ -100,8 +100,8 @@ const text = (v: unknown) => (typeof v === 'string' ? v : '');
 export function parseRequests(rows: readonly RawRequest[] | null | undefined): MyRequest[] {
   const out: MyRequest[] = [];
   for (const r of rows ?? []) {
-    const kind = r.kind === 'support' || r.kind === 'document' ? r.kind : null;
-    const status = r.status === 'open' || r.status === 'done' || r.status === 'approved' || r.status === 'rejected' ? r.status : null;
+    const kind = r.kind === 'support' || r.kind === 'document' || r.kind === 'deactivation' ? r.kind : null;
+    const status = r.status === 'open' || r.status === 'done' || r.status === 'approved' || r.status === 'rejected' || r.status === 'withdrawn' ? r.status : null;
     if (!kind || !status || typeof r.id !== 'string' || typeof r.created_at !== 'string') continue;
     out.push({
       id: r.id,

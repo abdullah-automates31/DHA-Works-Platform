@@ -375,7 +375,7 @@ select is((public.admin_users_list('worker', 'suspended', null, null, 25, 0) ->>
 select is((public.admin_users_list('resident', 'all', 6::smallint, null, 25, 0) ->> 'total'), '2', 'residents by phase (their jobs used a phase 6 address)');
 select ok((select position('42101' in (public.admin_users_list('worker', 'all', null, null, 25, 0))::text) = 0), 'the list never contains a CNIC');
 select throws_ok($$select public.admin_users_list('admin', 'all', null, null, 25, 0)$$, 'P0001', 'role must be worker or resident', 'admins are not in the user list');
-select throws_ok($$select public.admin_users_list('worker', 'banned', null, null, 25, 0)$$, 'P0001', 'state must be all, active, suspended or open_reports', 'a bad state is refused');
+select throws_ok($$select public.admin_users_list('worker', 'banned', null, null, 25, 0)$$, 'P0001', 'state must be all, active, suspended, closed or open_reports', 'a bad state is refused');
 
 create temp table ud as select public.admin_user_detail('00000000-0000-0000-0000-0000000000b1') as j;
 grant select on ud to authenticated;

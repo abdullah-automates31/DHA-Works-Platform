@@ -12,6 +12,8 @@ export type ProfileSnapshot = {
   date_of_birth: string | null;
   /** What staff wrote with their last decision (changes needed, visit HQ, rejected). */
   verification_reason?: string | null;
+  /** Set when the account was closed at the worker's own request (migration 0090); null for a disciplinary suspension. */
+  closed_at?: string | null;
 };
 
 export type AppRoute =
@@ -31,9 +33,10 @@ export type AppRoute =
   | '/my-reports'
   | '/introduction'
   | '/dues'
+  | '/reviews'
   | '/settings';
 
-export type StatusKind = 'wrong_role' | 'suspended' | 'pending' | 'visit_hq' | 'rejected';
+export type StatusKind = 'wrong_role' | 'suspended' | 'closed' | 'pending' | 'visit_hq' | 'rejected';
 
 /** All five W02 fields are present (the rules for them live in the form and the database). */
 export function identityComplete(p: ProfileSnapshot): boolean {
@@ -44,7 +47,7 @@ export function identityComplete(p: ProfileSnapshot): boolean {
 export function statusKind(p: ProfileSnapshot | null): StatusKind | null {
   if (!p) return null;
   if (p.role !== 'worker') return 'wrong_role';
-  if (p.account_status === 'suspended') return 'suspended';
+  if (p.account_status === 'suspended') return p.closed_at ? 'closed' : 'suspended';
   switch (p.verification_status) {
     case 'pending':
       return 'pending';
@@ -74,7 +77,7 @@ export function allowedRoutes(p: ProfileSnapshot | null, areaCount = 0): AppRout
   if (statusKind(p) === 'suspended') return ['/status', '/dues'];
   if (statusKind(p) !== null) return ['/status'];
   if (p.verification_status === 'approved') {
-    return areaCount === 0 ? ['/areas'] : ['/home', '/open-jobs', '/my-jobs', '/profile', '/notifications', '/areas', '/help', '/report', '/my-reports', '/introduction', '/dues', '/settings'];
+    return areaCount === 0 ? ['/areas'] : ['/home', '/open-jobs', '/my-jobs', '/profile', '/notifications', '/areas', '/help', '/report', '/my-reports', '/introduction', '/dues', '/reviews', '/settings'];
   }
   // incomplete or needs_changes: identity first; once it is complete, the documents step and those after it.
   return identityComplete(p) ? ['/documents', '/references', '/work', '/about'] : ['/about'];

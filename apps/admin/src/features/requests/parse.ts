@@ -1,8 +1,8 @@
 // Worker requests (migration 0067): what admin_requests_list and admin_requests_counts return.
 import { int, isUuid, obj, page, str } from '../../lib/json.ts';
 
-export type Kind = 'support' | 'document' | 'name_change' | 'phone_change';
-export type Status = 'open' | 'done' | 'approved' | 'rejected';
+export type Kind = 'support' | 'document' | 'name_change' | 'phone_change' | 'deactivation';
+export type Status = 'open' | 'done' | 'approved' | 'rejected' | 'withdrawn';
 
 export type RequestRow = {
   id: string; workerId: string; workerName: string; workerPhone: string; kind: Kind; status: Status;
@@ -10,8 +10,8 @@ export type RequestRow = {
   reply: string | null; createdAt: string; decidedAt: string | null;
 };
 
-const KINDS: readonly string[] = ['support', 'document', 'name_change', 'phone_change'];
-const STATUSES: readonly string[] = ['open', 'done', 'approved', 'rejected'];
+const KINDS: readonly string[] = ['support', 'document', 'name_change', 'phone_change', 'deactivation'];
+const STATUSES: readonly string[] = ['open', 'done', 'approved', 'rejected', 'withdrawn'];
 
 export function parseRequests(json: unknown) {
   return page<RequestRow>(json, (r) => {
@@ -24,17 +24,46 @@ export function parseRequests(json: unknown) {
   });
 }
 
-export type RequestCounts = { open: number; support: number; document: number; changes: number };
+export type RequestCounts = { open: number; support: number; document: number; changes: number; deactivation: number };
 
 export function parseCounts(json: unknown): RequestCounts {
   const o = obj(json) ?? {};
-  return { open: int(o.open), support: int(o.support), document: int(o.document), changes: int(o.changes) };
+  return { open: int(o.open), support: int(o.support), document: int(o.document), changes: int(o.changes), deactivation: int(o.deactivation) };
 }
 
-export const KIND_LABEL: Record<Kind, string> = { support: 'Message', document: 'New document', name_change: 'Name changed', phone_change: 'Number changed' };
+export const KIND_LABEL: Record<Kind, string> = { support: 'Message', document: 'New document', name_change: 'Name changed', phone_change: 'Number changed', deactivation: 'Account closure' };
 
 const DOC_LABEL: Record<string, string> = { cnic_front: 'CNIC (front)', cnic_back: 'CNIC (back)', police_cert: 'Police certificate', profile_photo: 'Profile photo' };
 export const docLabel = (t: string | null): string => (t ? DOC_LABEL[t] ?? t : 'Document');
 
 /** The identity bucket holds CNIC and the certificate; the profile photo lives in worker-media. */
 export const bucketForDoc = (t: string | null): 'identity' | 'worker-media' => (t === 'profile_photo' ? 'worker-media' : 'identity');
+
+/** What staff must know before closing an account at the worker's request (admin_deactivation_check, migration 0090). */
+export type ClosureFacts = {
+  owed: number; pendingPayments: number; pendingTotal: number;
+  activeJobs: number; activeJobList: { code: string; title: string; status: string }[];
+  openReports: number; openReportList: { code: string; kind: string; status: string }[];
+  blockers: string[]; canApprove: boolean;
+};
+
+export function parseClosureFacts(json: unknown): ClosureFacts | null {
+  const o = obj(json);
+  if (!o || typeof o.can_approve !== 'boolean') return null;
+  const list = (v: unknown) => (Array.isArray(v) ? v : []).flatMap((x) => (obj(x) ? [obj(x) as Record<string, unknown>] : []));
+  return {
+    owed: int(o.owed), pendingPayments: int(o.pending_payments), pendingTotal: int(o.pending_total),
+    activeJobs: int(o.active_jobs), activeJobList: list(o.active_job_list).map((j) => ({ code: str(j.code) ?? '', title: str(j.title) ?? '', status: str(j.status) ?? '' })),
+    openReports: int(o.open_reports), openReportList: list(o.open_report_list).map((r) => ({ code: str(r.code) ?? '', kind: str(r.kind) ?? '', status: str(r.status) ?? '' })),
+    blockers: (Array.isArray(o.blockers) ? o.blockers : []).filter((b): b is string => typeof b === 'string'),
+    canApprove: o.can_approve,
+  };
+}
+
+const BLOCKER_TEXT: Record<string, string> = {
+  active_jobs: 'a job is still to do or to be paid for',
+  dues_owed: 'the worker still owes DHA money',
+  payments_pending: 'a payment from the worker is waiting for confirmation',
+};
+/** Plain words for what blocks an approval, in the order the database lists them. */
+export const blockerText = (blockers: readonly string[]): string[] => blockers.map((b) => BLOCKER_TEXT[b] ?? b);

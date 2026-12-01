@@ -15,6 +15,7 @@ import { WorkerDuesPanel } from '../dues/WorkerDuesPanel';
 import { DOC_LABEL, initials, phasesText, phoneText, type DocType } from '../verification/rules';
 import { addStaffNoteAction, sendMessageAction, setAccountStatusAction } from './actions';
 import { loadUserDetail, userDocUrls } from './queries';
+import { ACCOUNT_LABEL, ACCOUNT_TONE, accountKind } from './rules';
 
 /** One person (A13): details, numbers, recent jobs, documents, reviews, staff notes and the account controls. */
 export async function UserView({ id, params }: { id: string; params: { tab?: string; page?: string } }) {
@@ -27,6 +28,9 @@ export async function UserView({ id, params }: { id: string; params: { tab?: str
   const page = pageNumber(params.page);
   const urls = await userDocUrls(supabase, d);
   const suspended = d.accountStatus === 'suspended';
+  // A suspended account is either a disciplinary suspension or a closure the worker asked for; they are shown and worded differently.
+  const kind = accountKind(d.accountStatus, d.closedAt);
+  const closed = kind === 'closed';
   // The profile picture (what the person sees in the app); the verification photo is the fallback.
   const photoSrc = avatarSrc(d.avatarPath ?? d.documents.find((x) => x.type === 'profile_photo')?.path);
 
@@ -49,7 +53,7 @@ export async function UserView({ id, params }: { id: string; params: { tab?: str
         { label: 'Jobs posted', value: String(d.jobsCount) },
         { label: 'Open reports', value: String(d.openReports) },
         { label: 'Past suspensions', value: String(d.pastSuspensions) },
-        { label: 'Account', value: suspended ? 'Suspended' : 'Active' },
+        { label: 'Account', value: ACCOUNT_LABEL[kind] },
       ];
   const docTypes: DocType[] = isWorker ? ['cnic_front', 'cnic_back', 'police_cert', 'profile_photo'] : ['cnic_front', 'cnic_back', 'utility_bill'];
 
@@ -61,9 +65,10 @@ export async function UserView({ id, params }: { id: string; params: { tab?: str
       title={d.name}
       sub={`${d.code ? `${d.code} · ` : ''}${isWorker ? 'Worker' : 'Resident'} · joined ${dateOnly(d.createdAt)}`}
       back={{ href: isWorker ? '/users' : '/users?role=resident', label: 'Users' }}
-      right={<div className="row g8"><Chip tone="ok">{isWorker ? 'Verified worker' : 'Verified resident'}</Chip><Chip tone={suspended ? 'red' : 'ok'}>{suspended ? 'Suspended' : 'Active'}</Chip></div>}
+      right={<div className="row g8"><Chip tone="ok">{isWorker ? 'Verified worker' : 'Verified resident'}</Chip><Chip tone={ACCOUNT_TONE[kind]}>{ACCOUNT_LABEL[kind]}</Chip></div>}
     >
-      {suspended ? <div className="note red" role="status"><span><b>Suspended {dateTime(d.suspendedAt)}.</b> {d.suspendedUntil ? <>It ends {dateTime(d.suspendedUntil)} by itself. </> : <>It lasts until you reactivate the account. </>}{d.suspensionReason ?? ''}</span></div> : null}
+      {closed ? <div className="note" role="status"><span><b>Closed at the worker&apos;s request {dateTime(d.closedAt)}.</b> This is not a suspension: nothing was done against them. Their jobs, reviews, dues and reports are all kept. Reopen the account below if they ask to come back.</span></div> : null}
+      {suspended && !closed ? <div className="note red" role="status"><span><b>Suspended {dateTime(d.suspendedAt)}.</b> {d.suspendedUntil ? <>It ends {dateTime(d.suspendedUntil)} by itself. </> : <>It lasts until you reactivate the account. </>}{d.suspensionReason ?? ''}</span></div> : null}
       <div className="split">
         <div className="col" style={{ gap: 20 }}>
           <div className="card row" style={{ gap: 18, alignItems: 'flex-start' }}>
@@ -155,9 +160,9 @@ export async function UserView({ id, params }: { id: string; params: { tab?: str
           <div className="card col">
             <h2 className="h2">Account</h2>
             <details>
-              <summary className={`btn ${suspended ? '' : ''}`} style={{ cursor: 'pointer', width: '100%', ...(suspended ? {} : { background: '#FADCDA', color: '#7A1411' }) }}>{suspended ? 'Reactivate account' : 'Suspend account'}</summary>
+              <summary className={`btn ${suspended ? '' : ''}`} style={{ cursor: 'pointer', width: '100%', ...(suspended ? {} : { background: '#FADCDA', color: '#7A1411' }) }}>{closed ? 'Reopen account' : suspended ? 'Reactivate account' : 'Suspend account'}</summary>
               <div style={{ marginTop: 10 }}>
-                <ActionForm action={setAccountStatusAction} hidden={{ profileId: d.id, suspend: suspended ? '0' : '1' }} submit={suspended ? 'Reactivate' : 'Suspend and sign out'} tone={suspended ? 'green' : 'red'} fields={[{ name: 'reason', kind: 'textarea', label: suspended ? 'Why they can come back' : 'Reason (they are told this)', required: true, maxLength: 500 }, ...(suspended ? [] : [{ name: 'days', kind: 'text' as const, label: 'Days (1 to 365, empty = until you reactivate)', placeholder: 'For example 7', maxLength: 3 }])]} />
+                <ActionForm action={setAccountStatusAction} hidden={{ profileId: d.id, suspend: suspended ? '0' : '1' }} submit={closed ? 'Reopen account' : suspended ? 'Reactivate' : 'Suspend and sign out'} tone={suspended ? 'green' : 'red'} fields={[{ name: 'reason', kind: 'textarea', label: closed ? 'Why you are reopening it' : suspended ? 'Why they can come back' : 'Reason (they are told this)', required: true, maxLength: 500 }, ...(suspended ? [] : [{ name: 'days', kind: 'text' as const, label: 'Days (1 to 365, empty = until you reactivate)', placeholder: 'For example 7', maxLength: 3 }])]} />
                 {!suspended ? <span className="mut" style={{ display: 'block', fontSize: 12.5, marginTop: 6 }}>They are signed out everywhere at once and told the reason and the end date.{isWorker ? ' Their live jobs are flagged for staff.' : ''}</span> : null}
               </div>
             </details>

@@ -9,9 +9,10 @@ import { buildHref, lastPage, pageNumber, phoneText, searchText } from '@/lib/fo
 import { loadFilterOptions } from '../jobs/queries';
 import { initials, phasesText } from '../verification/rules';
 import { loadUserCounts, loadUsers, parseUserState, type UserState } from './queries';
+import { ACCOUNT_LABEL, ACCOUNT_TONE, accountKind } from './rules';
 
 type Params = { role?: string; state?: string; phase?: string; q?: string; page?: string };
-const STATE_LABEL: Record<UserState, string> = { all: 'All', active: 'Active', suspended: 'Suspended', open_reports: 'With open reports' };
+const STATE_LABEL: Record<UserState, string> = { all: 'All', active: 'Active', suspended: 'Suspended', closed: 'Closed by worker', open_reports: 'With open reports' };
 
 /** Users (A12): approved workers and residents, with their state. Suspend and reactivate live on the person's page. */
 export async function UsersView({ params }: { params: Params }) {
@@ -35,7 +36,7 @@ export async function UsersView({ params }: { params: Params }) {
       user={user}
       active="/users"
       title="Users"
-      sub="Approved workers and residents. Suspend or reactivate accounts here."
+      sub="Approved workers and residents. Suspend or reactivate accounts on a person's page; accounts a worker asked to close are marked Closed by worker."
       right={<SearchBox action="/users" q={q} placeholder="Search name, phone, CNIC or ID (W-2001)" keep={{ role: isWorker ? null : 'resident', state: state === 'all' ? null : state, phase: phase ? String(phase) : null }} />}
     >
       <TabBar
@@ -92,7 +93,7 @@ export async function UsersView({ params }: { params: Params }) {
                   </>
                 )}
                 <td>{r.openReports > 0 ? <Chip tone="wait">{r.openReports} open</Chip> : <span className="mut">None</span>}</td>
-                <td><Chip tone={r.accountStatus === 'suspended' ? 'red' : 'ok'}>{r.accountStatus === 'suspended' ? 'Suspended' : 'Active'}</Chip></td>
+                <td><Chip tone={ACCOUNT_TONE[accountKind(r.accountStatus, r.closedAt)]}>{ACCOUNT_LABEL[accountKind(r.accountStatus, r.closedAt)]}</Chip></td>
                 <td style={{ textAlign: 'right' }}><Link className="btn out sm" href={`/users/${r.id}`}>View</Link></td>
               </tr>
             ))}

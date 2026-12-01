@@ -95,6 +95,10 @@ export default function SettingsScreen() {
         <Card>
           <NavRow title={t('settings.signOut')} danger onPress={confirmSignOut} disabled={signingOut} />
         </Card>
+
+        <Card>
+          <NavRow title={t('closure.title')} hint={t('closure.rowHint')} onPress={() => router.push('/settings/close-account')} />
+        </Card>
       </ScrollView>
     </View>
   );

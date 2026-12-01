@@ -5,8 +5,8 @@ import { safePath } from '../../lib/json.ts';
 import { parseUserCounts, parseUserDetail, parseUsers, type UserDetail } from './parse.ts';
 
 type Client = SupabaseClient<Database>;
-export type UserState = 'all' | 'active' | 'suspended' | 'open_reports';
-export const USER_STATES: UserState[] = ['all', 'active', 'suspended', 'open_reports'];
+export type UserState = 'all' | 'active' | 'suspended' | 'closed' | 'open_reports';
+export const USER_STATES: UserState[] = ['all', 'active', 'suspended', 'closed', 'open_reports'];
 export const parseUserState = (v: unknown): UserState => (USER_STATES as unknown[]).includes(v) ? (v as UserState) : 'all';
 
 export async function loadUserCounts(supabase: Client) {
@@ -22,12 +22,14 @@ export async function loadUsers(supabase: Client, o: { role: 'worker' | 'residen
 }
 
 export async function loadUserDetail(supabase: Client, id: string): Promise<UserDetail | null> {
-  const [{ data, error }, codeRes] = await Promise.all([
+  const [{ data, error }, codeRes, closureRes] = await Promise.all([
     supabase.rpc('admin_user_detail', { p_profile: id }),
     supabase.rpc('admin_person_code', { p_profile: id }),
+    supabase.rpc('admin_user_closure', { p_profile: id }),
   ]);
   const d = error ? null : parseUserDetail(data);
-  return d ? { ...d, code: typeof codeRes.data === 'string' ? codeRes.data : null } : null;
+  const closed = (closureRes.data as { closed_at?: unknown } | null)?.closed_at;
+  return d ? { ...d, code: typeof codeRes.data === 'string' ? codeRes.data : null, closedAt: typeof closed === 'string' ? closed : null } : null;
 }
 
 /** Five-minute links to a person's documents and photo (identity documents are sensitive). */

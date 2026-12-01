@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bucketForDoc, docLabel, parseCounts, parseRequests } from './parse.ts';
+import { blockerText, bucketForDoc, docLabel, parseClosureFacts, parseCounts, parseRequests } from './parse.ts';
 
 const ID = '11111111-1111-4111-8111-111111111111';
 const W = '22222222-2222-4222-8222-222222222222';
@@ -23,8 +23,8 @@ test('rows are parsed; unknown kinds, statuses and bad ids are dropped', () => {
 
 test('nothing or junk gives empty results, not a crash', () => {
   assert.deepEqual(parseRequests(null), { total: 0, rows: [] });
-  assert.deepEqual(parseCounts('x'), { open: 0, support: 0, document: 0, changes: 0 });
-  assert.deepEqual(parseCounts({ open: 5, support: 2, document: 1, changes: 2 }), { open: 5, support: 2, document: 1, changes: 2 });
+  assert.deepEqual(parseCounts('x'), { open: 0, support: 0, document: 0, changes: 0, deactivation: 0 });
+  assert.deepEqual(parseCounts({ open: 5, support: 2, document: 1, changes: 2, deactivation: 3 }), { open: 5, support: 2, document: 1, changes: 2, deactivation: 3 });
 });
 
 test('document labels and buckets', () => {
@@ -33,4 +33,37 @@ test('document labels and buckets', () => {
   assert.equal(bucketForDoc('profile_photo'), 'worker-media');
   assert.equal(bucketForDoc('cnic_front'), 'identity');
   assert.equal(bucketForDoc('police_cert'), 'identity');
+});
+
+test('closure requests: the new kind and status are accepted, bad ones still dropped', () => {
+  const { rows } = parseRequests({
+    total: 3,
+    rows: [
+      { id: ID, worker_id: W, kind: 'deactivation', status: 'open', subject: 'Close my account', body: 'Moving', created_at: '2026-12-01T10:00:00Z' },
+      { id: ID, worker_id: W, kind: 'deactivation', status: 'withdrawn', created_at: '2026-12-01T10:00:00Z' },
+      { id: ID, worker_id: W, kind: 'deactivation', status: 'cancelled', created_at: '2026-12-01T10:00:00Z' },
+    ],
+  });
+  assert.deepEqual(rows.map((r) => [r.kind, r.status]), [['deactivation', 'open'], ['deactivation', 'withdrawn']]);
+});
+
+test('the closure checks: what blocks, what is only for review', () => {
+  const clean = parseClosureFacts({ owed: 0, pending_payments: 0, pending_total: 0, active_jobs: 0, active_job_list: [], open_reports: 0, open_report_list: [], blockers: [], can_approve: true });
+  assert.equal(clean?.canApprove, true);
+  assert.deepEqual(clean?.blockers, []);
+  const busy = parseClosureFacts({
+    owed: 200, pending_payments: 1, pending_total: 50, active_jobs: 2, active_job_list: [{ code: 'DW-2001', title: 'Tap', status: 'scheduled' }, 'junk'],
+    open_reports: 1, open_report_list: [{ code: 'RP-0401', kind: 'no_show', status: 'open' }], blockers: ['active_jobs', 'dues_owed', 'payments_pending', 7], can_approve: false,
+  });
+  assert.equal(busy?.canApprove, false);
+  assert.equal(busy?.owed, 200);
+  assert.equal(busy?.activeJobList.length, 1);
+  assert.equal(busy?.openReportList[0]?.code, 'RP-0401');
+  assert.deepEqual(busy?.blockers, ['active_jobs', 'dues_owed', 'payments_pending']);
+  // open reports are listed for staff but never block (they are not in the blockers)
+  assert.equal(parseClosureFacts({ open_reports: 3, blockers: [], can_approve: true })?.canApprove, true);
+  assert.equal(parseClosureFacts(null), null);
+  assert.equal(parseClosureFacts({ owed: 1 }), null, 'an answer without can_approve is not trusted');
+  assert.equal(blockerText(['active_jobs', 'dues_owed', 'payments_pending']).length, 3);
+  assert.equal(blockerText(['something_new'])[0], 'something_new');
 });

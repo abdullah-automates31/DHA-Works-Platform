@@ -1250,6 +1250,7 @@ export type Database = {
         Row: {
           account_status: Database["public"]["Enums"]["account_status"]
           avatar_path: string | null
+          closed_at: string | null
           cnic: string | null
           code: string | null
           created_at: string
@@ -1272,6 +1273,7 @@ export type Database = {
         Insert: {
           account_status?: Database["public"]["Enums"]["account_status"]
           avatar_path?: string | null
+          closed_at?: string | null
           cnic?: string | null
           code?: string | null
           created_at?: string
@@ -1294,6 +1296,7 @@ export type Database = {
         Update: {
           account_status?: Database["public"]["Enums"]["account_status"]
           avatar_path?: string | null
+          closed_at?: string | null
           cnic?: string | null
           code?: string | null
           created_at?: string
@@ -2702,6 +2705,11 @@ export type Database = {
         Returns: Json
       }
       admin_dashboard: { Args: { p_range?: string }; Returns: Json }
+      admin_deactivation_check: { Args: { p_request: string }; Returns: Json }
+      admin_deactivation_decide: {
+        Args: { p_decision: string; p_id: string; p_reason?: string }
+        Returns: undefined
+      }
       admin_decide_cancellation: {
         Args: { p_approve: boolean; p_note: string; p_request: string }
         Returns: undefined
@@ -2950,6 +2958,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      admin_user_closure: { Args: { p_profile: string }; Returns: Json }
       admin_user_detail: { Args: { p_profile: string }; Returns: Json }
       admin_users_counts: { Args: never; Returns: Json }
       admin_users_list: {
@@ -3081,6 +3090,10 @@ export type Database = {
           subject: string
         }[]
       }
+      my_reviews: {
+        Args: { p_limit?: number; p_offset?: number }
+        Returns: Json
+      }
       my_sessions: {
         Args: never
         Returns: {
@@ -3210,6 +3223,7 @@ export type Database = {
         Returns: number
       }
       start_job: { Args: { p_job_id: string }; Returns: undefined }
+      submit_deactivation_request: { Args: { p_reason: string }; Returns: string }
       submit_document_update: {
         Args: {
           p_path: string
@@ -3309,6 +3323,7 @@ export type Database = {
         Args: { p_request_id: string }
         Returns: undefined
       }
+      withdraw_deactivation_request: { Args: never; Returns: undefined }
       withdraw_interest: { Args: { p_job_id: string }; Returns: undefined }
       withdraw_quote: { Args: { p_quote_id: string }; Returns: undefined }
       worker_has_stake: { Args: { p_job: string }; Returns: boolean }

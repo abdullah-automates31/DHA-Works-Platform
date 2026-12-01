@@ -38,7 +38,7 @@ test('approved without areas must choose areas first; with areas goes home and m
   const approved = with_({ verification_status: 'approved' });
   assert.deepEqual(allowedRoutes(approved), ['/areas']);
   assert.deepEqual(allowedRoutes(approved, 0), ['/areas']);
-  assert.deepEqual(allowedRoutes(approved, 3), ['/home', '/open-jobs', '/my-jobs', '/profile', '/notifications', '/areas', '/help', '/report', '/my-reports', '/introduction', '/dues', '/settings']);
+  assert.deepEqual(allowedRoutes(approved, 3), ['/home', '/open-jobs', '/my-jobs', '/profile', '/notifications', '/areas', '/help', '/report', '/my-reports', '/introduction', '/dues', '/reviews', '/settings']);
 });
 
 test('areas do not matter before approval', () => {
@@ -129,4 +129,25 @@ test('one due (/dues/<id>) opens for an approved and for a suspended worker, and
   assert.equal(isRouteAllowed('/dues/', approved), false, 'an empty id is not a due');
   assert.equal(isRouteAllowed('/dues/x', allowedRoutes(with_({ verification_status: 'pending' }))), false);
   assert.equal(isRouteAllowed('/dues/x', allowedRoutes(with_({ role: 'resident' }))), false);
+});
+
+test('a voluntarily closed account (closed_at set) has its own status and the same lock as a suspension, but no My Dues', () => {
+  const closed = with_({ verification_status: 'approved', account_status: 'suspended', closed_at: '2026-12-01T10:00:00Z' });
+  assert.equal(statusKind(closed), 'closed');
+  assert.deepEqual(allowedRoutes(closed, 3), ['/status']);
+  assert.equal(isRouteAllowed('/home', allowedRoutes(closed, 3)), false);
+  assert.equal(isRouteAllowed('/reviews', allowedRoutes(closed, 3)), false);
+  assert.equal(isRouteAllowed('/settings/close-account', allowedRoutes(closed, 3)), false);
+  // a disciplinary suspension (no closed_at) is unchanged
+  assert.equal(statusKind(with_({ verification_status: 'approved', account_status: 'suspended', closed_at: null })), 'suspended');
+  assert.equal(statusKind(with_({ verification_status: 'approved', account_status: 'suspended' })), 'suspended');
+  // an active account never reads as closed, even with a stale marker
+  assert.equal(statusKind(with_({ verification_status: 'approved', account_status: 'active', closed_at: '2026-12-01T10:00:00Z' })), null);
+});
+
+test('Ratings & reviews opens for an approved worker only', () => {
+  assert.equal(isRouteAllowed('/reviews', allowedRoutes(with_({ verification_status: 'approved' }), 3)), true);
+  assert.equal(isRouteAllowed('/reviews', allowedRoutes(with_({ verification_status: 'pending' }))), false);
+  assert.equal(isRouteAllowed('/reviews', allowedRoutes(with_({ verification_status: 'approved', account_status: 'suspended' }), 3)), false);
+  assert.equal(isRouteAllowed('/reviews', allowedRoutes(with_({ role: 'resident' }))), false);
 });

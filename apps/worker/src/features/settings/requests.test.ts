@@ -92,6 +92,13 @@ test('requests are parsed and malformed rows dropped', () => {
   assert.equal(rows[1]?.reply, null);
   assert.equal(rows[1]?.docType, 'cnic_front');
   assert.deepEqual(parseRequests(null), []);
+  const closure = parseRequests([
+    { id: 'd', kind: 'deactivation', status: 'withdrawn', subject: 'Close my account', body: 'Moving', created_at: '2026-12-01T10:00:00Z' },
+    { id: 'e', kind: 'deactivation', status: 'rejected', subject: 'Close my account', body: 'Moving', staff_reply: 'Finish your job', created_at: '2026-12-01T10:00:00Z' },
+    { id: 'f', kind: 'deactivation', status: 'banana', created_at: '2026-12-01T10:00:00Z' },
+  ]);
+  assert.deepEqual(closure.map((x) => [x.kind, x.status]), [['deactivation', 'withdrawn'], ['deactivation', 'rejected']]);
+  assert.equal(closure[1]?.reply, 'Finish your job');
 });
 
 test('phones: a plain word, never the raw user agent', () => {

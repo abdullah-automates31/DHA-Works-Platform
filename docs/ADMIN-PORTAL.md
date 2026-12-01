@@ -203,3 +203,8 @@ Each payment to check (Dues page) shows the screenshot beside a **badge** and a 
 - **Two copies:** the standalone repo (Vercel builds its `main`) was at `11d8462` on 30 Nov and intentionally lacks the dues screenshot-check files (`CheckPanel.tsx`, `screenCheck.ts`, edits to the dues pages): the reader is OFF.
 - **Settings search box removed (30 Nov, owner request):** the "Search settings" input above the section list is gone (`features/settings/SettingsNav.tsx`); `matchSections` stays in `rules.ts` with its tests. Monorepo only until the standalone portal is pushed.
 - **Audit:** see docs/ADMIN-QA.md, "30 Nov 2026 audit". Finding people: name, phone or CNIC in the Workers and Residents search boxes; jobs by DW-xxxx code; the global `/search` page still exists (sidebar link removed 27 Nov). Accounts have only a hidden 36-character id; short readable IDs (W-1042 / R-2087) are an open offer (OPEN-QUESTIONS 34).
+
+## Account closures and "Closed by worker" (1 Dec 2026, migration 0090)
+
+- **Worker requests > Account closures:** each waiting request shows what blocks it (active jobs, dues owed, payments waiting) and the open reports (for review; they do not block), with Close the account (optional note) and Decline (reason). While anything blocks it, the Close button is replaced by what to settle first. Decided requests show Account closed, Declined or Withdrawn.
+- **Users:** a worker who asked to close shows "Closed by worker" (grey) in the list and on the person page, apart from a disciplinary "Suspended" (red); the list has a "Closed by worker" filter and the page offers "Reopen account".
