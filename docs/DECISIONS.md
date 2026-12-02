@@ -434,3 +434,10 @@ A scheduled job whose agreed time passed used to stay "Scheduled" for ever (staf
 - **Owner:** "As soon as a job is scheduled, Add bill photo should appear; as soon as the worker attaches the bill the customer should be notified."
 - **Changes 0047 (11 Nov):** the bill could only be attached while in progress. Now from Scheduled until the job is completed (replaceable until then). Still only for a quote with materials above Rs 0; `complete_job` still needs a bill when the quote has materials.
 - **Customer notice:** every attach or replace creates a `bill_attached` notice for the customer (controlled by their Job updates switch). Push wording is in `send-push/templates.ts` and needs the function to be deployed (owner's go). The customer app (Shariq) shows the bill in view quote already; how it renders the new notice type in its Notifications list is for Shariq to check.
+
+## 3 Dec 2026: app-wide error screen in the worker app (production-readiness audit)
+
+- A crash while a screen renders shows "Something went wrong" with a Restart button (remounts the app, sign-in kept) instead of a white screen; a build without server config shows "This app is not set up" (`components/CrashBoundary.tsx`, dev affdf59).
+- A hidden crash test exists only in development builds (Settings, tap Version 7 times quickly) so the owner can see the screen on a phone. Production builds never have it.
+- Not covered: errors in button handlers or server calls (the app shows its own messages), and crashes in Android's own code. Crash logging is a separate decision (OPEN-QUESTIONS 39).
+- The owner set production and Apple Store items aside for now (3 Dec).

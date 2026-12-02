@@ -286,3 +286,8 @@ Plan and bug log: [DEMO-SCRIPT.md](DEMO-SCRIPT.md). Decisions: DECISIONS.md 21 N
 | 33 | Overdue and auto-close (29 Nov, 0088): the overdue marker appears 2 hours after the agreed time (fixed in both apps), auto-close is OFF (`visit_auto_close_days` = 0). Confirm the 2 hours, and decide with Shariq when to switch auto-close on | Owner, Shariq |
 | 34 | Short readable IDs for people (W-1042 for workers, R-2087 for residents) so staff and workers can say them on a call; today only a hidden 36-character id exists. Needs a database change, the admin portal and the worker app; the customer app only through a PR to Shariq | Owner |
 | 35 | The dues screenshot check is built in the monorepo but kept out of the standalone portal (reader OFF). Ship it, keep it parked, or remove it? | Owner, Shariq |
+| 36 | Customer app time picker: does "Ask for another time" stop at daytime hours? Since 0091 (2 Dec) a worker may arrive at any hour of the chosen day (at least 30 minutes from now); a customer window must still end by 23:00 the same day | Shariq |
+| 37 | Customer app: how does it show the new `bill_attached` notice (0093, 2 Dec: the worker attached or replaced the material bill)? It should open the job and show the bill on the quote | Shariq |
+| 38 | Arrival on the NEXT day when it is too late on the customer's day (option B, not built): today the worker must ask the customer to post again | Owner, Shariq |
+| 39 | Crash logging (production-readiness audit, 3 Dec): log crashes into our own Supabase table, or use a service such as Sentry (third-party rule)? The error screen itself is built | Owner |
+| 40 | pgTAP `lifecycle_edges` took 987 s on hosted TEST (others 6 to 8 s): not investigated yet | Claude |

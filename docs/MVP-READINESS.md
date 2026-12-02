@@ -103,3 +103,21 @@ Only Supabase Pro ($25 a month) and the Apple fee ($99 a year) come from our own
 | Twilio WhatsApp / SMS codes | **unknown** | per message; depends on the Pakistan rate and the number of sign-ins |
 
 Monthly: about $30 lean (Rs 8,400) or $50 comfortable (Rs 14,000). Year one, excluding Twilio: lean Android only about $397 (Rs 111,000); lean with iPhone about $496 (Rs 139,000); comfortable Android only about $637 (Rs 178,000); comfortable with iPhone about $736 (Rs 206,000). Today (development and demo) everything runs on free tiers, so about $0.
+
+## Production-readiness audit, 3 Dec 2026 (production and Apple items set aside by the owner)
+
+Verdict: not ready for production; no confirmed crash bug. Remaining non-production items:
+
+- [ ] Full job cycle on both phones (post, quote, accept, start, bill, complete, cash, review). **Owner + Claude** (needs the Moto connected)
+- [ ] New worker screens (Worker ID, Ratings and reviews, Profile strength, Close my account) and the 2 Dec changes seen on a phone. **Owner + Claude**
+- [ ] Customer push delivery, incl. `bill_attached`. **Owner + Claude**
+- [ ] Hard cases: denied camera/microphone/notification permission, flight mode, slow network, expired session in use, app killed mid-upload, large text. **Owner + Claude**
+- [x] Worker app error screen with Restart (code done 3 Dec, dev affdf59; waiting for EAS build e0b89703 to see it on a phone). **Claude**
+- [ ] Crash logging (own Supabase table or a service: owner decides, OPEN-QUESTIONS 39). **Owner**
+- [x] Worker app missing-config screen instead of a silent failure (3 Dec, affdf59). **Claude**
+- [ ] Explain the slow pgTAP `lifecycle_edges` (987 s). **Claude**
+- [ ] Customer PRs #19, #20 (security), #25, #26 (database already ahead), #21 to #24 reviewed and merged. **Shariq**
+- [ ] Amount and text limits confirmed. **Shariq**
+- [ ] Customer time picker hours and `bill_attached` display (OPEN-QUESTIONS 36, 37). **Shariq**
+
+Set aside for later: production Supabase project and EAS production variables (empty on 3 Dec), PROD_ keys for the customer app, Twilio Verify, CAPTCHA, session limits, removing the DEV test OTPs, release builds and signing, Play Store, iPhone and Apple account.
