@@ -58,7 +58,8 @@ create temp table w as select
   ((k.d + time '17:00') at time zone 'Asia/Karachi') as t17, ((k.d + time '18:00') at time zone 'Asia/Karachi') as t18,
   ((k.d + time '19:00') at time zone 'Asia/Karachi') as t19, ((k.d + time '20:00') at time zone 'Asia/Karachi') as t20,
   ((k.d + time '11:00') at time zone 'Asia/Karachi') as t11, ((k.d + time '06:00') at time zone 'Asia/Karachi') as t06,
-  ((k.d + time '22:00') at time zone 'Asia/Karachi') as t22, (((k.d + 1) + time '15:00') at time zone 'Asia/Karachi') as next_day_15
+  ((k.d + time '22:00') at time zone 'Asia/Karachi') as t22, (((k.d + 1) + time '15:00') at time zone 'Asia/Karachi') as next_day_15,
+  (((k.d + 1) + time '01:00') at time zone 'Asia/Karachi') as next_day_01
 from k;
 -- day-only jobs (no exact time), one per scenario, and an old job whose customer chose a time (window_from)
 create temp table t as select
@@ -74,10 +75,14 @@ grant select on k, w, t to authenticated;
 select tests.act('00000000-0000-0000-0000-0000000000b1');
 select throws_ok($$ select public.accept_job((select a from t), 3000) $$, 'choose the time you will arrive', 'a day-only job needs the worker''s time');
 select throws_ok($$ select public.accept_job((select a from t), 3000, 0, null, null, (select next_day_15 from w)) $$, null, 'a time on another day is refused');
-select throws_ok($$ select public.accept_job((select a from t), 3000, 0, null, null, (select t06 from w)) $$, 'choose a time between 08:00 and 21:00', 'before opening hours is refused');
-select throws_ok($$ select public.accept_job((select a from t), 3000, 0, null, null, (select t22 from w)) $$, 'choose a time between 08:00 and 21:00', 'after closing hours is refused');
 select lives_ok($$ select public.accept_job((select a from t), 3000, 0, null, null, (select t15 from w)) $$, 'a time on the customer''s day is accepted');
 select tests.back();
+-- Migration 0091: no daytime limit any more, an arrival time only has to be on the customer's day and 30 minutes ahead
+select is(private.setting_int('visit_first_hour', 8), 0, 'the first allowed hour is 0');
+select is(private.setting_int('visit_last_hour', 21), 23, 'the last allowed hour is 23, so up to 23:59');
+select lives_ok($$ select private.check_arrival_time(j, (select t06 from w)) from public.jobs j where j.id = (select a from t) $$, 'an early morning arrival is allowed');
+select lives_ok($$ select private.check_arrival_time(j, (select t22 from w)) from public.jobs j where j.id = (select a from t) $$, 'a late evening arrival is allowed');
+select throws_ok($$ select private.check_arrival_time(j, now() + interval '10 minutes') from public.jobs j where j.id = (select a from t) $$, null, 'a time less than 30 minutes ahead is still refused');
 select is((select visit_start from public.quotes where job_id = (select a from t)), (select t15 from w), 'the quote carries the worker''s time');
 select is((select visit_end from public.quotes where job_id = (select a from t)), (select t16 from w), 'the stored end is only the placeholder, one hour later');
 
@@ -98,7 +103,7 @@ select throws_ok($$ select public.request_another_time((select id from public.qu
 select tests.act('00000000-0000-0000-0000-0000000000a1');
 select throws_ok($$ select public.request_another_time((select id from public.resident_quotes where job_id = (select b from t)), (select t15 from w)) $$, 'that is the time the worker already offered', 'asking for the time already offered is refused');
 select throws_ok($$ select public.request_another_time((select id from public.resident_quotes where job_id = (select b from t)), (select next_day_15 from w)) $$, null, 'another day is refused');
-select throws_ok($$ select public.request_another_time((select id from public.resident_quotes where job_id = (select b from t)), (select t06 from w)) $$, 'choose a time between 08:00 and 21:00', 'outside the day is refused');
+select throws_ok($$ select public.request_another_time((select id from public.resident_quotes where job_id = (select b from t)), (select t22 from w), (select next_day_01 from w)) $$, 'the window must end on the same day, before 23:00', 'a window that runs past midnight is refused');
 select throws_ok($$ select public.request_another_time((select id from public.resident_quotes where job_id = (select b from t)), (select t11 from w), (select t19 from w)) $$, 'ask for a window of at most 6 hours', 'a window wider than six hours is refused');
 select throws_ok($$ select public.request_another_time((select id from public.resident_quotes where job_id = (select b from t)), (select t17 from w), (select t16 from w)) $$, 'the end of the window must be after its start', 'a backwards window is refused');
 select lives_ok($$ select public.request_another_time((select id from public.resident_quotes where job_id = (select b from t)), (select t17 from w)) $$, 'the customer asks for 17:00');

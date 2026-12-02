@@ -411,3 +411,11 @@ A scheduled job whose agreed time passed used to stay "Scheduled" for ever (staf
 - **Account closure:** "Close my account" is the last row of Settings. The worker asks (a reason, one open request, withdrawable); staff see jobs, dues, waiting payments and open reports, then approve or decline. Approval is refused while a job is active, money is owed or a payment waits; open reports are for staff to weigh and do not block. Approval locks the account like a suspension but marks it `closed_at`, so the worker sees an "Account closed" screen (not "suspended") and staff see "Closed by worker" (not "Suspended"). Everything is kept. Reopening is by staff, through the normal reactivate control, and is audited.
 - **Reuse:** `worker_requests` carries the closure request, `admin_set_account_status` still reopens; no new table, no new enum value.
 - **Status:** built and tested on the hosted TEST project; NOT applied on DEV; nothing pushed or deployed (owner reviews the results first). The standalone admin portal copy is not updated yet.
+
+## 2 Dec 2026: arrival time at any hour (migration 0091)
+
+- **Owner:** a customer who posts a job at 9:33 PM must be able to get a worker who arrives at 10:30 PM that night. The 08:00 to 21:00 limit on arrival times is removed.
+- **Rule now:** an arrival time must be on the day the customer chose and at least 30 minutes from now (the worker app asks for 35). Any hour of the day is allowed, up to 23:59. `visit_first_hour` / `visit_last_hour` stay as settings (now 0 and 23; the last hour counts in full).
+- **Left as it was:** a customer's "ask for a window" must still end on the same day, at or before `visit_last_hour:00` (23:00). The customer app (Shariq's repository) may still limit its own time picker to daytime: to check with Shariq.
+- **Worker app:** half-hour times now run 12 AM to 11:30 PM; a typed time is checked the same way; texts no longer mention 8 AM and 9 PM. When the day is nearly over (after about 23:10) no time is left and the worker sees that message.
+- **Status:** tested on the hosted TEST project (pgTAP quote_time_flow and six related files); applying to DEV needs the owner's go.

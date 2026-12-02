@@ -30,7 +30,7 @@ test('refusals become friendly keys', () => {
   assert.equal(respondErrorKey({ message: 'the customer already decided on your quote' }), 'timeRequest.errors.gone');
   assert.equal(respondErrorKey({ message: 'request not found' }), 'timeRequest.errors.gone');
   assert.equal(respondErrorKey({ message: 'choose a time inside the window the customer asked for' }), 'timeRequest.errors.window');
-  assert.equal(respondErrorKey({ message: 'choose a time between 08:00 and 21:00' }), 'timeRequest.errors.invalid');
+  assert.equal(respondErrorKey({ message: 'choose a time between 00:00 and 23:59' }), 'timeRequest.errors.invalid');
   assert.equal(respondErrorKey({ name: 'TypeError', message: 'Network request failed' }), 'timeRequest.errors.network');
   assert.equal(respondErrorKey({ message: 'boom' }), 'timeRequest.errors.generic');
 });

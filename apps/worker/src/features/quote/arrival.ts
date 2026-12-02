@@ -4,8 +4,8 @@
 // daylight saving), so the ISO string carries +05:00 and does not depend on the phone's own time zone.
 import { clockLabel } from './visit.ts';
 
-export const FIRST_HOUR = 8; // mirrors app_settings visit_first_hour; the database refuses anything outside it
-export const LAST_HOUR = 21; // mirrors visit_last_hour
+export const FIRST_HOUR = 0; // mirrors app_settings visit_first_hour (0 = from midnight, migration 0091); the database refuses anything outside it
+export const LAST_HOUR = 23; // mirrors visit_last_hour: the whole of this hour counts, so 23 = up to 23:59
 export const STEP_MINUTES = 30;
 export const LEAD_MINUTES = 35; // the database needs at least 30 minutes from now; a little spare so the tap does not race it
 
@@ -21,14 +21,14 @@ export function slotIso(date: string, time: string): string | null {
 
 export type SlotRange = { from?: string | null; to?: string | null }; // a customer's window: only times inside it (inclusive)
 
-/** Half-hour arrival times on `date`, from 8:00 to 21:00, minus any that are too soon or outside a window. */
+/** Half-hour arrival times on `date`, any hour of the day (migration 0091), minus any that are too soon or outside a window. */
 export function arrivalSlots(date: string | null, now: Date, range: SlotRange = {}): ArrivalSlot[] {
   if (!date) return [];
   const earliest = now.getTime() + LEAD_MINUTES * 60_000;
   const from = range.from ? new Date(range.from).getTime() : null;
   const to = range.to ? new Date(range.to).getTime() : null;
   const slots: ArrivalSlot[] = [];
-  for (let minutes = FIRST_HOUR * 60; minutes <= LAST_HOUR * 60; minutes += STEP_MINUTES) {
+  for (let minutes = FIRST_HOUR * 60; minutes < (LAST_HOUR + 1) * 60; minutes += STEP_MINUTES) {
     const time = `${two(Math.floor(minutes / 60))}:${two(minutes % 60)}`;
     const iso = slotIso(date, time);
     if (!iso) return [];
@@ -72,7 +72,7 @@ export type CustomTimeInput = { hour: string; minute: string; pm: boolean };
 export type CustomProblem = 'incomplete' | 'invalid' | 'hours' | 'soon' | 'range';
 export type CustomResult = { ok: true; slot: ArrivalSlot } | { ok: false; problem: CustomProblem };
 
-/** "3", "10", PM on `date` as an arrival time. Mirrors the database: 8:00 to 21:00, at least 30 minutes ahead, inside a window when there is one. */
+/** "3", "10", PM on `date` as an arrival time. Mirrors the database: any hour of the day, at least 30 minutes ahead, inside a window when there is one. */
 export function customSlot(date: string | null, input: CustomTimeInput, now: Date, range: SlotRange = {}): CustomResult {
   if (!date || input.hour.trim() === '' || input.minute.trim() === '') return { ok: false, problem: 'incomplete' };
   if (!/^\d{1,2}$/.test(input.hour.trim()) || !/^\d{1,2}$/.test(input.minute.trim())) return { ok: false, problem: 'invalid' };
@@ -81,7 +81,7 @@ export function customSlot(date: string | null, input: CustomTimeInput, now: Dat
   if (hour12 < 1 || hour12 > 12 || minute > 59) return { ok: false, problem: 'invalid' };
   const hour = (hour12 % 12) + (input.pm ? 12 : 0);
   const minutes = hour * 60 + minute;
-  if (minutes < FIRST_HOUR * 60 || minutes > LAST_HOUR * 60) return { ok: false, problem: 'hours' };
+  if (minutes < FIRST_HOUR * 60 || minutes >= (LAST_HOUR + 1) * 60) return { ok: false, problem: 'hours' };
   const time = `${two(hour)}:${two(minute)}`;
   const iso = slotIso(date, time);
   if (!iso) return { ok: false, problem: 'invalid' };

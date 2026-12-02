@@ -1,7 +1,9 @@
 import { Image } from 'expo-image';
 import { useAudioPlayer, useAudioPlayerStatus, setAudioModeAsync } from 'expo-audio';
 import { useRouter } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { JobContact } from '@/features/job/useJob';
 import { customerHref } from '@/features/job/routes';
@@ -19,26 +21,60 @@ import { ChevronRightIcon, PauseIcon, PlayIcon, UserIcon, UsersIcon } from './ic
 const TILE_TINTS = ['#CFE0D6', '#F6E7B4', '#D6E6F7'];
 
 export function PhotoRow({ photos }: { photos: string[] }) {
+  const [open, setOpen] = useState<number | null>(null);
+  const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   if (photos.length === 0) return null;
   // Up to three tiles fit the width like the design; more photos make the row scroll sideways.
   const scroll = photos.length > 3;
+  // Each tile opens the photo full size (swipe for the others, tap anywhere to close).
   const tiles = photos.map((uri, index) => (
-    <Image
+    <Pressable
       key={stableCacheKey(uri)}
-      source={stableSource(uri)}
-      contentFit="cover"
-      cachePolicy="memory-disk"
-      transition={150}
-      accessibilityLabel={t('job.photoN', { n: index + 1 })}
-      style={[styles.photo, scroll ? styles.photoFixed : styles.photoFlex, { backgroundColor: TILE_TINTS[index % 3] }]}
-    />
+      accessibilityRole="imagebutton"
+      accessibilityLabel={t('job.photoOpen', { n: index + 1 })}
+      onPress={() => setOpen(index)}
+      style={scroll ? styles.photoFixed : styles.photoFlex}
+    >
+      <Image
+        source={stableSource(uri)}
+        contentFit="cover"
+        cachePolicy="memory-disk"
+        transition={150}
+        style={[styles.photo, { backgroundColor: TILE_TINTS[index % 3] }]}
+      />
+    </Pressable>
   ));
-  return scroll ? (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photoScroll}>
-      {tiles}
-    </ScrollView>
-  ) : (
-    <View style={styles.photoRow}>{tiles}</View>
+  return (
+    <>
+      {scroll ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photoScroll}>
+          {tiles}
+        </ScrollView>
+      ) : (
+        <View style={styles.photoRow}>{tiles}</View>
+      )}
+      <Modal visible={open !== null} transparent animationType="fade" onRequestClose={() => setOpen(null)}>
+        <View style={[styles.bigBackdrop, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 12 }]}>
+          <ScrollView
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            contentOffset={{ x: (open ?? 0) * width, y: 0 }}
+            style={{ flex: 1 }}
+          >
+            {photos.map((uri, index) => (
+              <Pressable key={stableCacheKey(uri)} onPress={() => setOpen(null)} accessibilityRole="button" accessibilityLabel={t('job.photoClose')} style={{ width, paddingHorizontal: 12 }}>
+                <Image source={stableSource(uri)} contentFit="contain" cachePolicy="memory-disk" accessibilityLabel={t('job.photoN', { n: index + 1 })} style={{ flex: 1 }} />
+              </Pressable>
+            ))}
+          </ScrollView>
+          <Pressable onPress={() => setOpen(null)} accessibilityRole="button" accessibilityLabel={t('job.photoClose')}>
+            <Text style={styles.bigClose}>{photos.length > 1 ? t('job.photoCloseSwipe') : t('job.photoClose')}</Text>
+          </Pressable>
+        </View>
+      </Modal>
+    </>
   );
 }
 
@@ -135,6 +171,8 @@ export function ResidentCard({ jobId, phase, contact }: { jobId: string; phase: 
 }
 
 const styles = StyleSheet.create({
+  bigBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', gap: 12 },
+  bigClose: { fontFamily: fontFamily.extrabold, fontSize: 15, color: '#fff', textAlign: 'center', paddingVertical: 8 },
   photoRow: { flexDirection: 'row', gap: 8 },
   photoScroll: { gap: 8 },
   photo: { height: 112, borderRadius: 12 },
