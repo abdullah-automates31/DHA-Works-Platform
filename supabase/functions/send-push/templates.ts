@@ -77,6 +77,10 @@ const resident: Record<string, Template> = {
     title: `Work started by ${c.worker}`,
     body: `${c.job} is started by ${c.worker}`,
   }),
+  bill_attached: (c) => ({
+    title: `${c.worker} added the material bill`,
+    body: `The bill photo for ${c.job} is on your quote. Tap to see it.`,
+  }),
   job_completed: (c) => ({
     title: `Work completed by ${c.worker}`,
     body: `${c.job} is completed by ${c.worker}.`,

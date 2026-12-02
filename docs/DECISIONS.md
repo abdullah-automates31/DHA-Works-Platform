@@ -428,3 +428,9 @@ A scheduled job whose agreed time passed used to stay "Scheduled" for ever (staf
 - **Trade-off to know:** with Job updates off the worker will not see "quote accepted" or "cancelled" notices; the job itself still shows in My jobs.
 - **How:** the BEFORE INSERT trigger on notifications returns NULL for a switched-off kind. Tests: `worker_available_switch.test.sql`, `worker_notification_preferences.test.sql`.
 - **Not changed:** the customer app and its notification switches (Shariq's repository).
+
+## 2 Dec 2026: material bill from Scheduled, and the customer is told (migration 0093)
+
+- **Owner:** "As soon as a job is scheduled, Add bill photo should appear; as soon as the worker attaches the bill the customer should be notified."
+- **Changes 0047 (11 Nov):** the bill could only be attached while in progress. Now from Scheduled until the job is completed (replaceable until then). Still only for a quote with materials above Rs 0; `complete_job` still needs a bill when the quote has materials.
+- **Customer notice:** every attach or replace creates a `bill_attached` notice for the customer (controlled by their Job updates switch). Push wording is in `send-push/templates.ts` and needs the function to be deployed (owner's go). The customer app (Shariq) shows the bill in view quote already; how it renders the new notice type in its Notifications list is for Shariq to check.

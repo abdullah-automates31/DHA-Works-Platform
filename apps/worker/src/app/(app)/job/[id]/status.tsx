@@ -295,8 +295,8 @@ export default function JobStatusScreen() {
               </View>
             ) : null}
 
-            {/* The material bill is attached any time between Start job and Mark complete, and is required when the quote has materials. */}
-            {ready.extras.materials > 0 && kind === 'in_progress' ? (
+            {/* The material bill is attached any time from Scheduled until Mark complete (migration 0093), and is required when the quote has materials. */}
+            {ready.extras.materials > 0 && (kind === 'scheduled' || kind === 'in_progress') ? (
               <View style={styles.billCard}>
                 <Text style={styles.noteHead}>{t(ready.extras.billAttached ? 'myjobs.billAddedTitle' : 'myjobs.billAddTitle')}</Text>
                 <Text style={styles.noteBody}>{t(ready.extras.billAttached ? 'myjobs.billAddedBody' : 'myjobs.billAddBody')}</Text>

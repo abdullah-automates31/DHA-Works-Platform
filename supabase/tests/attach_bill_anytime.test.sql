@@ -86,13 +86,17 @@ select tests.back();
 
 -- ------------------------------------------------------------------ attach, replace, customer sees it
 select tests.act('00000000-0000-0000-0000-0000000000b1');
-select throws_ok($$select public.attach_material_bill((select a from t), '00000000-0000-0000-0000-0000000000b1/bill-1.jpg')$$, null, null, 'before the job is started no bill can be attached');
+select lives_ok($$select public.attach_material_bill((select a from t), '00000000-0000-0000-0000-0000000000b1/bill-1.jpg')$$, 'a bill can be attached as soon as the job is scheduled (0093)');
+select tests.back();
+select is((select count(*)::int from public.notifications where user_id = '00000000-0000-0000-0000-0000000000a1' and type = 'bill_attached' and job_id = (select a from t)), 1, 'the customer is told the moment the bill is attached');
+select is((select (payload ->> 'replaced')::boolean from public.notifications where user_id = '00000000-0000-0000-0000-0000000000a1' and type = 'bill_attached' and job_id = (select a from t)), false, 'the first one is a new bill, not a replacement');
+select tests.act('00000000-0000-0000-0000-0000000000b1');
 select lives_ok($$select public.start_job((select a from t))$$, 'the worker starts job A');
 select lives_ok($$select public.attach_material_bill((select a from t), '00000000-0000-0000-0000-0000000000b1/bill-1.jpg')$$, 'the worker attaches the bill while the job is in progress');
 select tests.back();
 select is((select material_bill_path from public.quotes where job_id = (select a from t) and status = 'accepted'),
           '00000000-0000-0000-0000-0000000000b1/bill-1.jpg', 'the bill is filed on the quote');
-select is((select count(*)::int from public.job_events where job_id = (select a from t) and event_type = 'bill_attached'), 1, 'the attach is recorded');
+select is((select count(*)::int from public.job_events where job_id = (select a from t) and event_type = 'bill_attached'), 2, 'both attaches are recorded');
 
 select tests.act('00000000-0000-0000-0000-0000000000a1');
 select is((select material_bill_path from public.resident_quotes where job_id = (select a from t)),

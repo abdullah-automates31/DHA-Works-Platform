@@ -449,10 +449,10 @@ export const en = {
     billMissingBody: 'You have not attached the material bill yet. Your quote included materials, so add a photo of the bill to complete this job.',
     billNeeded: 'Your quote included materials: add a photo of the bill before you mark the job complete.',
     billAddTitle: 'Material bill',
-    billAddBody: 'Your quote included materials, so a photo of the bill is required. Add it any time before you mark the job complete. The customer can see it with your quote.',
+    billAddBody: 'Your quote included materials, so a photo of the bill is required. Add it any time before you mark the job complete. The customer is told and can see it with your quote.',
     billAdd: 'Add bill photo',
     billAddedTitle: 'Bill added',
-    billAddedBody: 'The customer can see your bill with your quote. You can change the photo until the job is complete.',
+    billAddedBody: 'The customer was told and can see your bill with your quote. You can change the photo until the job is complete.',
     billChange: 'Change bill photo',
     billAttachBody: 'Take a clear photo of the bill, or choose one from your gallery.',
     errors: {
