@@ -6,15 +6,18 @@ import {
   PlusJakartaSans_800ExtraBold,
   useFonts,
 } from '@expo-google-fonts/plus-jakarta-sans';
+import Constants from 'expo-constants';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { ConfigMissing, CrashBoundary } from '@/components/CrashBoundary';
 import { WebFrame } from '@/components/WebFrame';
 import { showPushesInForeground } from '@/features/push/device';
 import { AuthProvider, useAuth } from '@/lib/auth';
+import { env } from '@/lib/env';
 import { ToastHost } from '@/lib/toast';
 import { colors } from '@/theme';
 
@@ -54,15 +57,27 @@ function RootStack() {
 }
 
 export default function RootLayout() {
+  // A build without the server address or key cannot do anything: say so plainly instead of failing on every request.
+  if (!env.isConfigured) {
+    void SplashScreen.hideAsync();
+    return (
+      <SafeAreaProvider>
+        <StatusBar style="dark" />
+        <ConfigMissing development={Constants.expoConfig?.extra?.appVariant !== 'production'} />
+      </SafeAreaProvider>
+    );
+  }
   return (
     <SafeAreaProvider>
-      <AuthProvider>
-        <StatusBar style="auto" />
-        <WebFrame>
-          <RootStack />
-          <ToastHost />
-        </WebFrame>
-      </AuthProvider>
+      <CrashBoundary>
+        <AuthProvider>
+          <StatusBar style="auto" />
+          <WebFrame>
+            <RootStack />
+            <ToastHost />
+          </WebFrame>
+        </AuthProvider>
+      </CrashBoundary>
     </SafeAreaProvider>
   );
 }

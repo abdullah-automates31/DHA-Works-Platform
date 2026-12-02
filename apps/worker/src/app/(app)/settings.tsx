@@ -1,10 +1,11 @@
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ProfilePhoto } from '@/components/ProfilePhoto';
 import { Card, InfoRow, NavRow, SectionTitle, SettingsTop, settingsStyles } from '@/components/SettingsParts';
+import { CRASH_TEST_TAPS, crashTestAllowed, nextTapCount } from '@/features/crash/rules';
 import { displayPhone, versionText } from '@/features/settings/rules';
 import { t } from '@/i18n';
 import { useMyProfile } from '@/lib/profile';
@@ -30,6 +31,16 @@ export default function SettingsScreen() {
   const approved = profile?.verification_status === 'approved';
   const status = profile?.verification_status ?? 'incomplete';
   const v = versionText(Constants.expoConfig?.version, Constants.nativeBuildVersion);
+  // Hidden crash test, development builds only: tap the Version row 7 times quickly to see the error screen.
+  const canCrashTest = crashTestAllowed(Constants.expoConfig?.extra?.appVariant);
+  const taps = useRef<{ count: number; lastAt: number | null }>({ count: 0, lastAt: null });
+  const [crashNow, setCrashNow] = useState(false);
+  function onVersionTap() {
+    const now = Date.now();
+    const count = nextTapCount(taps.current.count, taps.current.lastAt, now);
+    taps.current = { count, lastAt: now };
+    if (count >= CRASH_TEST_TAPS) setCrashNow(true);
+  }
 
   function confirmSignOut() {
     if (signingOut) return;
@@ -88,7 +99,14 @@ export default function SettingsScreen() {
         <Card>
           <NavRow title={t('settings.terms')} value={t('settings.comingSoon')} disabled divider />
           <NavRow title={t('settings.privacyPolicy')} value={t('settings.comingSoon')} disabled divider />
-          <InfoRow title={t('settings.version')} value={v.version} divider={v.build !== null} />
+          {canCrashTest ? (
+            <Pressable onPress={onVersionTap} accessible={false}>
+              <InfoRow title={t('settings.version')} value={v.version} divider={v.build !== null} />
+            </Pressable>
+          ) : (
+            <InfoRow title={t('settings.version')} value={v.version} divider={v.build !== null} />
+          )}
+          {crashNow ? <CrashOnPurpose /> : null}
           {v.build !== null ? <InfoRow title={t('settings.build')} value={v.build} /> : null}
         </Card>
 
@@ -102,6 +120,11 @@ export default function SettingsScreen() {
       </ScrollView>
     </View>
   );
+}
+
+/** Throws while rendering, which is the kind of crash the app-wide error screen catches. */
+function CrashOnPurpose(): never {
+  throw new Error('Crash test from Settings (development build only)');
 }
 
 const styles = StyleSheet.create({

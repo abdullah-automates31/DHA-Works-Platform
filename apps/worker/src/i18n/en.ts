@@ -1389,8 +1389,16 @@ export const en = {
     // Android notification channel name, shown in the phone's notification settings.
     channelName: 'Job updates',
   },
+  crash: {
+    title: 'Something went wrong',
+    body: 'The app hit a problem and could not show this screen. Anything you already sent is saved. Tap Restart to open the app again.',
+    restart: 'Restart',
+    hint: 'If this keeps happening, contact DHA support from Help and support.',
+    configTitle: 'This app is not set up',
+    configBody: 'This copy of the app cannot reach DHA Works. Please install the latest version, or contact DHA support.',
+  },
   foundation: {
-    envMissing: 'Supabase is not configured. Copy apps/worker/.env.example to .env.',
+    envMissing:'Supabase is not configured. Copy apps/worker/.env.example to .env.',
   },
 } as const;
 
