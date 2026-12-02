@@ -121,8 +121,9 @@ export default function OpenJobsScreen() {
 
         {data.status === 'ready' && data.jobs.length === 0 ? (
           <View style={styles.message}>
-            <Text style={styles.messageTitle}>{t('feed.emptyTitle')}</Text>
-            <Text style={styles.messageBody}>{t('feed.emptyBody')}</Text>
+            <Text style={styles.messageTitle}>{t(data.available ? 'feed.emptyTitle' : 'feed.unavailableTitle')}</Text>
+            <Text style={styles.messageBody}>{t(data.available ? 'feed.emptyBody' : 'feed.unavailableBody')}</Text>
+            {data.available ? null : <PrimaryButton label={t('feed.unavailableAction')} onPress={() => router.navigate('/profile')} showArrow={false} />}
           </View>
         ) : null}
 

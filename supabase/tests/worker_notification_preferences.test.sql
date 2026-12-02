@@ -40,7 +40,7 @@ select throws_ok($$ select public.set_notification_preference('job_updates; drop
 select throws_ok($$ update public.worker_details set notify_new_jobs = true $$, '42501', 'permission denied for table worker_details', 'the table cannot be written directly');
 select tests.back();
 
--- inserts: switched-off kinds are marked handled (no push); critical ones and job_reminder are not
+-- inserts (migration 0092): a switched-off kind is not created at all (no push, nothing in the list); critical ones are kept
 insert into public.notifications (user_id, type) values
   ('00000000-0000-0000-0000-0000000000b1', 'new_job'),
   ('00000000-0000-0000-0000-0000000000b1', 'quote_accepted'),
@@ -51,16 +51,39 @@ insert into public.notifications (user_id, type) values
   ('00000000-0000-0000-0000-0000000000b1', 'busy_eta_needed'),
   ('00000000-0000-0000-0000-0000000000b1', 'account_suspended'),
   ('00000000-0000-0000-0000-0000000000b1', 'job_reminder');
-select is((select count(*) from public.notifications where user_id = '00000000-0000-0000-0000-0000000000b1'), 9::bigint, 'every notice is still stored for the in-app list');
-select is((select count(*) from public.notifications where user_id = '00000000-0000-0000-0000-0000000000b1' and type in ('new_job', 'quote_accepted', 'report_resolved', 'staff_message') and push_sent_at is not null), 4::bigint, 'the four switched-off kinds get no push');
-select is((select count(*) from public.notifications where user_id = '00000000-0000-0000-0000-0000000000b1' and type in ('verification_decided', 'report_warning', 'busy_eta_needed', 'account_suspended', 'job_reminder') and push_sent_at is null), 5::bigint, 'critical kinds and reminders still go out');
+select is((select count(*) from public.notifications where user_id = '00000000-0000-0000-0000-0000000000b1' and type in ('new_job', 'quote_accepted', 'report_resolved', 'staff_message')), 0::bigint, 'the four switched-off kinds are not created at all');
+select is((select count(*) from public.notifications where user_id = '00000000-0000-0000-0000-0000000000b1' and type in ('verification_decided', 'report_warning', 'busy_eta_needed', 'account_suspended', 'job_reminder') and push_sent_at is null), 5::bigint, 'critical kinds and reminders (their own switch is on) still arrive and go out');
+
+-- the reminders switch has its own effect
+select tests.act('00000000-0000-0000-0000-0000000000b1');
+select public.set_job_reminders(false);
+select tests.back();
+insert into public.notifications (user_id, type) values ('00000000-0000-0000-0000-0000000000b1', 'job_reminder');
+select is((select count(*) from public.notifications where user_id = '00000000-0000-0000-0000-0000000000b1' and type = 'job_reminder'), 1::bigint, 'reminders off: no new reminder is created (still just the earlier one)');
+select tests.act('00000000-0000-0000-0000-0000000000b1');
+select public.set_job_reminders(true);
+select tests.back();
+insert into public.notifications (user_id, type) values ('00000000-0000-0000-0000-0000000000b1', 'job_reminder');
+select is((select count(*) from public.notifications where user_id = '00000000-0000-0000-0000-0000000000b1' and type = 'job_reminder'), 2::bigint, 'reminders on again: reminders arrive');
 
 -- switching back on restores delivery
 select tests.act('00000000-0000-0000-0000-0000000000b1');
 select public.set_notification_preference('new_jobs', true);
 select tests.back();
 insert into public.notifications (user_id, type) values ('00000000-0000-0000-0000-0000000000b1', 'new_job');
-select is((select count(*) from public.notifications where user_id = '00000000-0000-0000-0000-0000000000b1' and type = 'new_job' and push_sent_at is null), 1::bigint, 'switched back on: pushed again');
+select is((select count(*) from public.notifications where user_id = '00000000-0000-0000-0000-0000000000b1' and type = 'new_job' and push_sent_at is null), 1::bigint, 'switched back on: created and pushed again');
+
+-- Available today off: no new_job notice either, even with the new-jobs switch on
+select tests.act('00000000-0000-0000-0000-0000000000b1');
+select public.set_available_today(false);
+select tests.back();
+insert into public.notifications (user_id, type) values ('00000000-0000-0000-0000-0000000000b1', 'new_job');
+select is((select count(*) from public.notifications where user_id = '00000000-0000-0000-0000-0000000000b1' and type = 'new_job'), 1::bigint, 'not available today: no new-job notice is created');
+select tests.act('00000000-0000-0000-0000-0000000000b1');
+select public.set_available_today(true);
+select tests.back();
+insert into public.notifications (user_id, type) values ('00000000-0000-0000-0000-0000000000b1', 'new_job');
+select is((select count(*) from public.notifications where user_id = '00000000-0000-0000-0000-0000000000b1' and type = 'new_job'), 2::bigint, 'available again: new-job notices arrive');
 
 -- residents are never filtered, and cannot use the worker switch
 insert into public.notifications (user_id, type) values ('00000000-0000-0000-0000-0000000000a1', 'quote_received');

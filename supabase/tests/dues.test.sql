@@ -365,8 +365,8 @@ select private.notify('00000000-0000-0000-0000-0000000000b1', 'dues_warning', nu
 select private.notify('00000000-0000-0000-0000-0000000000b1', 'quote_accepted', null, '{}'::jsonb);
 select is((select push_sent_at is null from public.notifications where user_id = '00000000-0000-0000-0000-0000000000b1' and type = 'dues_warning' and payload = '{}'::jsonb), true,
   'a dues notice is still pushed when job updates are switched off');
-select is((select push_sent_at is null from public.notifications where user_id = '00000000-0000-0000-0000-0000000000b1' and type = 'quote_accepted' and payload = '{}'::jsonb), false,
-  'while an ordinary job update is not');
+select is((select count(*) from public.notifications where user_id = '00000000-0000-0000-0000-0000000000b1' and type = 'quote_accepted' and payload = '{}'::jsonb), 0::bigint,
+  'while an ordinary job update is not created at all (0092)');
 update public.worker_details set notify_job_updates = true where profile_id = '00000000-0000-0000-0000-0000000000b1';
 
 select tests.act('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-00000000c101');

@@ -102,7 +102,7 @@ select lives_ok($$ select public.set_notification_preference('new_jobs', false) 
 select throws_ok($$ select public.set_notification_preference('quotes', false) $$, 'unknown notification setting', 'a resident key is refused for a worker');
 select tests.back();
 insert into public.notifications (user_id, type) values ('00000000-0000-0000-0000-0000000000b1', 'new_job'), ('00000000-0000-0000-0000-0000000000b1', 'quote_accepted');
-select is((select push_sent_at is not null from public.notifications where user_id = '00000000-0000-0000-0000-0000000000b1' and type = 'new_job'), true, 'the worker switch still stops the push');
+select is((select count(*) from public.notifications where user_id = '00000000-0000-0000-0000-0000000000b1' and type = 'new_job'), 0::bigint, 'the worker switch still works (since 0092 the notice is not created at all)');
 select is((select push_sent_at is null from public.notifications where user_id = '00000000-0000-0000-0000-0000000000b1' and type = 'quote_accepted'), true, 'and the other kinds still push');
 
 -- The dues notices are never switchable for a worker (added in 0071; the first draft of this migration lost them)

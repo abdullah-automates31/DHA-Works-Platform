@@ -419,3 +419,12 @@ A scheduled job whose agreed time passed used to stay "Scheduled" for ever (staf
 - **Left as it was:** a customer's "ask for a window" must still end on the same day, at or before `visit_last_hour:00` (23:00). The customer app (Shariq's repository) may still limit its own time picker to daytime: to check with Shariq.
 - **Worker app:** half-hour times now run 12 AM to 11:30 PM; a typed time is checked the same way; texts no longer mention 8 AM and 9 PM. When the day is nearly over (after about 23:10) no time is left and the worker sees that message.
 - **Status:** tested on the hosted TEST project (pgTAP quote_time_flow and six related files); applying to DEV needs the owner's go.
+
+## 2 Dec 2026: every worker switch really switches the feature off (migration 0092)
+
+- **Owner:** he switched "Available today" off and still received a job. Rule: off = the feature does not work for that worker; on (the default) = it does.
+- **Available today:** it was only stored. Now `worker_feed` is empty for a worker who is not available, and no `new_job` notice is created for them. Switching it on shows the open jobs at once and new notices arrive again. It only hides NEW work: jobs already quoted or accepted stay in My jobs. The Open jobs screen explains why it is empty and links to Profile.
+- **Notification switches (this reverses the 19 Nov rule "the notice always appears in the list"):** a switched-off kind is no longer created at all: no push and no entry in the Notifications list (new jobs, job updates, report updates, announcements, job reminders). Never switchable: verification decided, suspended/reactivated, report warning, busy-estimate notices.
+- **Trade-off to know:** with Job updates off the worker will not see "quote accepted" or "cancelled" notices; the job itself still shows in My jobs.
+- **How:** the BEFORE INSERT trigger on notifications returns NULL for a switched-off kind. Tests: `worker_available_switch.test.sql`, `worker_notification_preferences.test.sql`.
+- **Not changed:** the customer app and its notification switches (Shariq's repository).

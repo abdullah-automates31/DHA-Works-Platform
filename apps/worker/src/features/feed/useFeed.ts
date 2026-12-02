@@ -20,7 +20,7 @@ export type FeedJob = {
   photoCount: number;
 };
 
-type FeedState = { jobs: FeedJob[]; trades: string[]; hasMore: boolean; consumed: number };
+type FeedState = { jobs: FeedJob[]; trades: string[]; hasMore: boolean; consumed: number; available: boolean };
 export type FeedData = Paged<FeedState>;
 
 export const PAGE = 20;
@@ -78,11 +78,17 @@ async function fetchTrades(): Promise<string[] | null> {
   return (data ?? []).map((c) => c.name);
 }
 
-/** The first `count` rows plus the worker's trades, fetched side by side. */
+/** Whether the worker has "Available today" on (the feed is empty while it is off, migration 0092). Defaults to on. */
+async function fetchAvailable(): Promise<boolean> {
+  const { data } = await supabase.from('worker_details').select('available_today').maybeSingle();
+  return data?.available_today !== false;
+}
+
+/** The first `count` rows plus the worker's trades and availability, fetched side by side. */
 async function fetchFirst(count: number): Promise<FeedState | null> {
-  const [page, trades] = await Promise.all([fetchPage(0, count), fetchTrades()]);
+  const [page, trades, available] = await Promise.all([fetchPage(0, count), fetchTrades(), fetchAvailable()]);
   if (!page || !trades) return null;
-  return { jobs: page.jobs, trades, hasMore: page.hasMore, consumed: page.consumed };
+  return { jobs: page.jobs, trades, hasMore: page.hasMore, consumed: page.consumed, available };
 }
 
 async function fetchMore(current: FeedState): Promise<FeedState | null> {
