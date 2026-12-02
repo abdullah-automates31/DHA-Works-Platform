@@ -115,7 +115,7 @@ Verdict: not ready for production; no confirmed crash bug. Remaining non-product
 - [x] Worker app error screen with Restart (code done 3 Dec, dev affdf59; waiting for EAS build e0b89703 to see it on a phone). **Claude**
 - [ ] Crash logging (own Supabase table or a service: owner decides, OPEN-QUESTIONS 39). **Owner**
 - [x] Worker app missing-config screen instead of a silent failure (3 Dec, affdf59). **Claude**
-- [ ] Explain the slow pgTAP `lifecycle_edges` (987 s). **Claude**
+- [x] Explain the slow pgTAP `lifecycle_edges` (987 s): not reproduced on 3 Dec (alone 7 s, all 61 files pass); a one-off stall. **Claude**
 - [ ] Customer PRs #19, #20 (security), #25, #26 (database already ahead), #21 to #24 reviewed and merged. **Shariq**
 - [ ] Amount and text limits confirmed. **Shariq**
 - [ ] Customer time picker hours and `bill_attached` display (OPEN-QUESTIONS 36, 37). **Shariq**

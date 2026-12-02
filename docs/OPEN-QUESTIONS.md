@@ -290,4 +290,4 @@ Plan and bug log: [DEMO-SCRIPT.md](DEMO-SCRIPT.md). Decisions: DECISIONS.md 21 N
 | 37 | Customer app: how does it show the new `bill_attached` notice (0093, 2 Dec: the worker attached or replaced the material bill)? It should open the job and show the bill on the quote | Shariq |
 | 38 | Arrival on the NEXT day when it is too late on the customer's day (option B, not built): today the worker must ask the customer to post again | Owner, Shariq |
 | 39 | Crash logging (production-readiness audit, 3 Dec): log crashes into our own Supabase table, or use a service such as Sentry (third-party rule)? The error screen itself is built | Owner |
-| 40 | pgTAP `lifecycle_edges` took 987 s on hosted TEST (others 6 to 8 s): not investigated yet | Claude |
+| 40 | pgTAP `lifecycle_edges` took 987 s on hosted TEST (others 6 to 8 s). **Checked 3 Dec: not reproduced** (alone 7 s; full run of 61 files all passed in under 10 minutes). Most likely a one-off network or CLI stall on the hosted call, not a slow query. Closed unless it happens again | Claude (closed) |
