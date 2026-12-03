@@ -9,6 +9,7 @@ import {
   activityHref,
   agoText,
   attentionHref,
+  feeRows,
   barPercent,
   dateLine,
   KIND_CHIP,
@@ -20,11 +21,15 @@ import {
   rangeTitle,
   STAGE_ROWS,
   stageHref,
+  upcomingHref,
 } from '@/features/dashboard/rules';
 import { requireSession } from '@/lib/auth';
+import { dateTime, rupees } from '@/lib/format';
 
 export const metadata = { title: 'Dashboard' };
 
+const FEE_TONE = { green: 'c-ok', red: 'c-red', amber: 'c-wait', gray: 'c-gray' } as const;
+const MINI = { border: '1px solid var(--line)', borderRadius: 12, padding: '14px' } as const;
 const BAR = { green: '#0F4F31', red: '#C0392B', gray: '#8A9A90' } as const;
 
 /**
@@ -41,6 +46,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const residentsOldest = oldestText(d.residents.count, d.residents.oldestSince);
   const period = rangeTitle(range);
   const p = d.period;
+  const ops = d.todayOps;
+  const fees = d.fees;
   const summary = [
     { n: p.workersRegistered, label: p.workersRegistered === 1 ? 'new worker' : 'new workers' },
     { n: p.residentsRegistered, label: p.residentsRegistered === 1 ? 'new resident' : 'new residents' },
@@ -89,7 +96,80 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       </div>
 
       <div className="split" style={{ gridTemplateColumns: 'minmax(0,1.5fr) minmax(0,1fr)', alignItems: 'start' }}>
-        <div className="card col" style={{ gap: 4, padding: '20px 20px 8px' }}>
+        <div className="card col" style={{ gap: 14 }}>
+          <div className="row sb wrap">
+            <h2 className="h2">Today&apos;s operations</h2>
+            <span className="mut b" style={{ fontSize: 13 }}>Karachi time, today only</span>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 12 }}>
+            <Link className="stat" href="/jobs?stage=scheduled" style={MINI}>
+              <span>Scheduled today</span>
+              <b>{ops.scheduledToday}</b>
+            </Link>
+            <Link className="stat" href="/jobs?status=in_progress" style={MINI}>
+              <span>In progress now</span>
+              <b>{ops.inProgress}</b>
+            </Link>
+            <div className="stat" style={MINI}>
+              <span>Completed today</span>
+              <b>{ops.completedToday}</b>
+            </div>
+            <a className="stat" href="#attention" style={MINI}>
+              <span>Overdue visits</span>
+              <b style={ops.overdue > 0 ? { color: '#99191A' } : undefined}>{ops.overdue}</b>
+            </a>
+          </div>
+          <div className="col" style={{ gap: 0 }}>
+            <div className="row sb wrap" style={{ marginBottom: 6 }}>
+              <h3 className="xb" style={{ fontSize: 14, margin: 0 }}>Upcoming schedule</h3>
+              <span className="mut b" style={{ fontSize: 13 }}>Next visits, earliest first</span>
+            </div>
+            {ops.upcoming.length === 0 ? (
+              <div className="mut" style={{ padding: '14px 0 6px', borderTop: '1px solid var(--line)' }}>No visits are scheduled from now on.</div>
+            ) : null}
+            {ops.upcoming.map((u) => (
+              <Link key={u.id} className="row" href={upcomingHref(u)} style={{ textDecoration: 'none', color: 'inherit', padding: '11px 0', borderTop: '1px solid var(--line)', alignItems: 'flex-start' }}>
+                <div className="fx" style={{ minWidth: 0 }}>
+                  <div className="xb">{u.code}{u.category ? ` · ${u.category}` : ''}</div>
+                  <div className="mut" style={{ fontSize: 13 }}>{[u.workerName || 'No worker', u.residentName ? `for ${u.residentName}` : ''].filter(Boolean).join(' · ')}</div>
+                </div>
+                <div className="col" style={{ gap: 4, alignItems: 'flex-end', flex: 'none' }}>
+                  <span className="b">{dateTime(u.start)}</span>
+                  <Chip tone="blue">Scheduled</Chip>
+                </div>
+              </Link>
+            ))}
+            {ops.upcomingTotal > ops.upcoming.length ? (
+              <div className="mut b" style={{ fontSize: 13, padding: '10px 0 0', borderTop: '1px solid var(--line)' }}>
+                Showing the next {ops.upcoming.length} of {ops.upcomingTotal}. The rest are in <Link href="/jobs?stage=scheduled">Jobs</Link>.
+              </div>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="card col" style={{ gap: 12 }}>
+          <div className="row sb wrap">
+            <h2 className="h2">DHA fees</h2>
+            <Link className="b" href="/dues" style={{ fontSize: 13 }}>Open Dues</Link>
+          </div>
+          {feeRows(fees).map((f) => (
+            <div key={f.key} className="row sb" style={{ gap: 12, alignItems: 'flex-start' }}>
+              <div className="col" style={{ gap: 2, minWidth: 0 }}>
+                <span className="row g8"><span className={`chip ${FEE_TONE[f.tone]}`}>{f.label}</span></span>
+                <span className="mut" style={{ fontSize: 13 }}>{f.note}</span>
+              </div>
+              <b style={{ fontSize: 20, fontVariantNumeric: 'tabular-nums', flex: 'none' }}>{rupees(f.amount)}</b>
+            </div>
+          ))}
+          {fees.credit > 0 ? <div className="mut" style={{ fontSize: 13 }}>Workers also hold {rupees(fees.credit)} in credit (paid more than they owed).</div> : null}
+          <div className="mut" style={{ fontSize: 12.5, borderTop: '1px solid var(--line)', paddingTop: 10 }}>
+            The DHA fee only. Cash a worker collects from a resident is the worker&apos;s money and is not counted here.
+          </div>
+        </div>
+      </div>
+
+      <div className="split" style={{ gridTemplateColumns: 'minmax(0,1.5fr) minmax(0,1fr)', alignItems: 'start' }}>
+        <div id="attention" className="card col" style={{ gap: 4, padding: '20px 20px 8px' }}>
           <div className="row sb wrap" style={{ marginBottom: 8 }}>
             <h2 className="h2">Needs attention{d.attentionTotal > 0 ? ` (${d.attentionTotal})` : ''}</h2>
             <span className="mut b" style={{ fontSize: 13 }}>Most urgent first, then oldest</span>

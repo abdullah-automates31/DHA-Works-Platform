@@ -1,4 +1,4 @@
-// Turns the JSON from admin_dashboard(p_range) (migrations 0040 and 0063) into typed values. A reply that does not look
+// Turns the JSON from admin_dashboard(p_range) (migrations 0040, 0063 and 0094) into typed values. A reply that does not look
 // right becomes zeros and empty lists, so the dashboard can never crash or show unchecked data.
 type Obj = Record<string, unknown>;
 const obj = (v: unknown): Obj => (v !== null && typeof v === 'object' && !Array.isArray(v) ? (v as Obj) : {});
@@ -10,8 +10,8 @@ const date = (v: unknown): string | null => {
 };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export type AttentionKind = 'unsafe' | 'report' | 'worker' | 'resident' | 'cancellation' | 'stuck' | 'suspended_active';
-const KINDS: AttentionKind[] = ['unsafe', 'report', 'worker', 'resident', 'cancellation', 'stuck', 'suspended_active'];
+export type AttentionKind = 'unsafe' | 'report' | 'worker' | 'resident' | 'cancellation' | 'stuck' | 'suspended_active' | 'overdue';
+const KINDS: AttentionKind[] = ['unsafe', 'report', 'worker', 'resident', 'cancellation', 'stuck', 'suspended_active', 'overdue'];
 export type Priority = 'urgent' | 'high' | 'normal' | 'low';
 const PRIORITIES: Priority[] = ['urgent', 'high', 'normal', 'low'];
 
@@ -51,6 +51,23 @@ export type Period = {
   reportsFiled: number;
   reportsResolved: number;
 };
+/** One scheduled visit in the upcoming list (names and codes only: never a phone number). */
+export type Upcoming = { id: string; code: string; title: string; category: string; workerName: string; residentName: string; start: string };
+/** Today's operations (migration 0094): the Karachi calendar day, never the chosen period. */
+export type TodayOps = { scheduledToday: number; inProgress: number; completedToday: number; overdue: number; upcomingTotal: number; upcoming: Upcoming[] };
+/** DHA fee snapshot (migration 0094), whole rupees. generated - waived = (collected - credit) + awaiting + outstanding. Worker cash is never in it. */
+export type Fees = {
+  generated: number;
+  waived: number;
+  waivedCount: number;
+  collected: number;
+  collectedToday: number;
+  collectedMonth: number;
+  credit: number;
+  awaiting: number;
+  awaitingCount: number;
+  outstanding: number;
+};
 export type Dashboard = {
   workers: { count: number; oldestSince: string | null };
   residents: { count: number; oldestSince: string | null };
@@ -58,12 +75,15 @@ export type Dashboard = {
   jobsToday: { count: number; inProgress: number };
   stages: Stages;
   period: Period;
+  todayOps: TodayOps;
+  fees: Fees;
   attention: Attention[];
   attentionTotal: number;
   activity: Activity[];
 };
 
 export const ATTENTION_MAX = 15;
+export const UPCOMING_MAX = 8;
 export const ACTIVITY_MAX = 20;
 
 /** Older replies (0040) have no priority: unsafe was first, everything else equal. */
@@ -82,6 +102,8 @@ export function parseDashboard(json: unknown): Dashboard {
   const jt = obj(o.jobs_today);
   const st = obj(o.stages);
   const pe = obj(o.period);
+  const to = obj(o.today_ops);
+  const fe = obj(o.fees);
 
   const attention: Attention[] = [];
   for (const raw of Array.isArray(o.attention) ? (o.attention as unknown[]) : []) {
@@ -107,6 +129,16 @@ export function parseDashboard(json: unknown): Dashboard {
     activity.push({ kind, link, linkId, text: t, ref: text(a.ref) ?? '', at });
   }
 
+  const upcoming: Upcoming[] = [];
+  for (const raw of Array.isArray(to.upcoming) ? (to.upcoming as unknown[]) : []) {
+    const u = obj(raw);
+    const id = text(u.id);
+    const code = text(u.code);
+    const start = date(u.start);
+    if (!id || !code || !start) continue;
+    upcoming.push({ id, code, title: text(u.title) ?? '', category: text(u.category) ?? '', workerName: text(u.worker_name) ?? '', residentName: text(u.resident_name) ?? '', start });
+  }
+
   const shown = attention.slice(0, ATTENTION_MAX);
   return {
     workers: { count: int(w.count), oldestSince: date(w.oldest_since) },
@@ -130,6 +162,26 @@ export function parseDashboard(json: unknown): Dashboard {
       residentsRegistered: int(pe.residents_registered),
       reportsFiled: int(pe.reports_filed),
       reportsResolved: int(pe.reports_resolved),
+    },
+    todayOps: {
+      scheduledToday: int(to.scheduled_today),
+      inProgress: int(to.in_progress),
+      completedToday: int(to.completed_today),
+      overdue: int(to.overdue),
+      upcomingTotal: int(to.upcoming_total),
+      upcoming: upcoming.slice(0, UPCOMING_MAX),
+    },
+    fees: {
+      generated: int(fe.generated),
+      waived: int(fe.waived),
+      waivedCount: int(fe.waived_count),
+      collected: int(fe.collected),
+      collectedToday: int(fe.collected_today),
+      collectedMonth: int(fe.collected_month),
+      credit: int(fe.credit),
+      awaiting: int(fe.awaiting),
+      awaitingCount: int(fe.awaiting_count),
+      outstanding: int(fe.outstanding),
     },
     attention: shown,
     attentionTotal: Math.max(int(o.attention_total), shown.length),

@@ -1,5 +1,5 @@
 // Display rules for the dashboard: labels, bar widths, where an item opens, and the date line. Pure and unit tested.
-import { isUuidText, type Activity, type ActivityKind, type Attention, type AttentionKind, type Priority, type Stages } from './parse.ts';
+import { isUuidText, type Activity, type ActivityKind, type Attention, type AttentionKind, type Fees, type Priority, type Stages, type Upcoming } from './parse.ts';
 
 export const STAGE_ROWS: { key: keyof Stages; label: string; tone: 'green' | 'red' | 'gray' }[] = [
   { key: 'open', label: 'Open', tone: 'green' },
@@ -78,6 +78,7 @@ export const KIND_CHIP: Record<AttentionKind, { label: string; tone: 'red' | 'wa
   cancellation: { label: 'Cancel', tone: 'pur' },
   stuck: { label: 'Stuck', tone: 'wait' },
   suspended_active: { label: 'Suspended', tone: 'red' },
+  overdue: { label: 'Overdue', tone: 'red' },
 };
 
 /** Where an attention item opens: an application its review screen, a report its case, a stuck job its page, a cancellation request the requests list. */
@@ -86,10 +87,28 @@ export function attentionHref(a: Pick<Attention, 'id' | 'kind'>): string {
   if (a.kind === 'resident' && isUuidText(a.id)) return `/residents/${a.id}`;
   if ((a.kind === 'unsafe' || a.kind === 'report') && isUuidText(a.id)) return `/reports/${a.id}`;
   if (a.kind === 'unsafe' || a.kind === 'report') return '/reports';
-  if ((a.kind === 'stuck' || a.kind === 'suspended_active') && isUuidText(a.id)) return `/jobs/${a.id}`;
+  if ((a.kind === 'stuck' || a.kind === 'suspended_active' || a.kind === 'overdue') && isUuidText(a.id)) return `/jobs/${a.id}`;
   if (a.kind === 'cancellation') return '/jobs/cancellations';
   return '/jobs';
 }
+
+/** Where an upcoming visit opens. An odd id never builds a link. */
+export function upcomingHref(u: Pick<Upcoming, 'id'>): string {
+  return isUuidText(u.id) ? `/jobs/${u.id}` : '/jobs';
+}
+
+/** The fee snapshot as rows, in the order the owner reads them. The four parts never overlap (see the Fees type). */
+export function feeRows(f: Fees): { key: 'collected' | 'outstanding' | 'awaiting' | 'waived'; label: string; amount: number; note: string; tone: 'green' | 'red' | 'amber' | 'gray' }[] {
+  return [
+    { key: 'collected', label: 'Collected', amount: f.collected, note: f.collectedToday > 0 || f.collectedMonth > 0 ? `${rs(f.collectedToday)} today · ${rs(f.collectedMonth)} this month` : 'Confirmed by staff', tone: 'green' },
+    { key: 'outstanding', label: 'Outstanding', amount: f.outstanding, note: 'Still owed, nothing sent yet', tone: 'red' },
+    { key: 'awaiting', label: 'Awaiting confirmation', amount: f.awaiting, note: f.awaitingCount === 1 ? '1 payment to check' : `${f.awaitingCount} payments to check`, tone: 'amber' },
+    { key: 'waived', label: 'Waived', amount: f.waived, note: f.waivedCount === 1 ? '1 due waived by staff' : `${f.waivedCount} dues waived by staff`, tone: 'gray' },
+  ];
+}
+
+/** "Rs 1,250". */
+export const rs = (n: number): string => `Rs ${Math.round(n).toLocaleString('en-US')}`;
 
 /** "12 min ago", "3 h ago", "2 d ago". */
 export function agoText(sinceIso: string | null, now: Date = new Date()): string {

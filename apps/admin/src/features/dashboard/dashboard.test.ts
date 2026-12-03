@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parseDashboard } from './parse.ts';
-import { activityHref, agoText, attentionHref, barPercent, dateLine, maxStage, oldestText, parseRange, rangeTitle, STAGE_ROWS, stageHref } from './rules.ts';
+import { activityHref, agoText, attentionHref, barPercent, dateLine, feeRows, KIND_CHIP, maxStage, oldestText, parseRange, rangeTitle, rs, STAGE_ROWS, stageHref, upcomingHref } from './rules.ts';
 
 const ID = '00000000-0000-4000-8000-0000000000b1';
 const now = new Date('2026-11-07T12:00:00Z');
@@ -162,4 +162,72 @@ test('Show more: 12 first, 12 more each click, never past the total', async () =
   assert.equal(nextShown(24, 30), 30);
   assert.equal(nextShown(30, 30), 30);
   assert.equal(nextShown(0, 5), 5);
+});
+
+// ---- Migration 0094: overdue visits, Today's operations, DHA fee snapshot --------------------------------------------------------
+const fees = { generated: 410, waived: 50, waived_count: 1, collected: 250, collected_today: 220, collected_month: 220, credit: 40, awaiting: 80, awaiting_count: 2, outstanding: 70 };
+const visit = (n: number, extra: Record<string, unknown> = {}) => ({ id: ID, code: `DW-${n}`, title: 'Tap', category: 'Plumbing', worker_name: 'Ali Raza', resident_name: 'Rida', start: ago(-60 * n), status: 'scheduled', ...extra });
+
+test('an overdue attention item is accepted, opens the job and has its own chip', () => {
+  const d = parseDashboard({ attention: [{ id: ID, kind: 'overdue', title: 'DW-1 is overdue', detail: 'Tap', since: ago(30), priority: 'normal', person: 'Ali · for Rida', status: 'Scheduled' }] });
+  assert.equal(d.attention.length, 1);
+  assert.equal(d.attention[0]?.kind, 'overdue');
+  assert.equal(attentionHref({ id: ID, kind: 'overdue' }), `/jobs/${ID}`);
+  assert.equal(attentionHref({ id: 'not-a-uuid', kind: 'overdue' }), '/jobs', 'an odd id never builds a link');
+  assert.deepEqual(KIND_CHIP.overdue, { label: 'Overdue', tone: 'red' });
+});
+
+test('today\'s operations are parsed, the upcoming list keeps only good rows and at most 8', () => {
+  const d = parseDashboard({
+    today_ops: {
+      scheduled_today: 5, in_progress: 2, completed_today: 3, overdue: 1, upcoming_total: 30,
+      upcoming: [visit(1), { ...visit(2), id: '' }, { ...visit(3), code: null }, { ...visit(4), start: 'soon' }, null, 'x', ...Array.from({ length: 12 }, (_, i) => visit(5 + i))],
+    },
+  });
+  assert.deepEqual([d.todayOps.scheduledToday, d.todayOps.inProgress, d.todayOps.completedToday, d.todayOps.overdue, d.todayOps.upcomingTotal], [5, 2, 3, 1, 30]);
+  assert.equal(d.todayOps.upcoming.length, 8);
+  assert.equal(d.todayOps.upcoming[0]?.code, 'DW-1');
+  assert.equal(d.todayOps.upcoming[0]?.workerName, 'Ali Raza');
+  assert.equal(d.todayOps.upcoming[0]?.residentName, 'Rida');
+  assert.equal(upcomingHref({ id: ID }), `/jobs/${ID}`);
+  assert.equal(upcomingHref({ id: 'x' }), '/jobs');
+});
+
+test('a reply from before migration 0094 gives zero operations and zero fees (the page still renders)', () => {
+  const d = parseDashboard({ stages: { open: 1 } });
+  assert.deepEqual(d.todayOps, { scheduledToday: 0, inProgress: 0, completedToday: 0, overdue: 0, upcomingTotal: 0, upcoming: [] });
+  assert.equal(d.fees.collected, 0);
+  assert.equal(d.fees.outstanding, 0);
+  for (const bad of [null, 'x', { today_ops: 'no', fees: [] }, { today_ops: { scheduled_today: -4, upcoming: 'no' }, fees: { collected: 'lots', awaiting: -1 } }]) {
+    const x = parseDashboard(bad);
+    assert.equal(x.todayOps.scheduledToday, 0);
+    assert.deepEqual(x.todayOps.upcoming, []);
+    assert.equal(x.fees.collected, 0);
+    assert.equal(x.fees.awaiting, 0);
+  }
+});
+
+test('the fee snapshot is parsed and shown as four separate rows that add up', () => {
+  const f = parseDashboard({ fees }).fees;
+  assert.equal(f.collected, 250);
+  assert.equal(f.credit, 40);
+  assert.equal(f.awaitingCount, 2);
+  const rows = feeRows(f);
+  assert.deepEqual(rows.map((r) => r.key), ['collected', 'outstanding', 'awaiting', 'waived']);
+  assert.deepEqual(rows.map((r) => r.amount), [250, 70, 80, 50]);
+  assert.equal(rows[0]?.note, 'Rs 220 today · Rs 220 this month');
+  assert.equal(rows[2]?.note, '2 payments to check');
+  assert.equal(rows[3]?.note, '1 due waived by staff');
+  // generated - waived = (collected - credit) + awaiting + outstanding
+  assert.equal(f.generated - f.waived, f.collected - f.credit + f.awaiting + f.outstanding);
+});
+
+test('fee notes read well for zero and singular cases, and rupees get a thousands separator', () => {
+  const none = feeRows(parseDashboard({}).fees);
+  assert.equal(none[0]?.note, 'Confirmed by staff');
+  assert.equal(none[2]?.note, '0 payments to check');
+  assert.equal(feeRows(parseDashboard({ fees: { ...fees, awaiting_count: 1, waived_count: 3 } }).fees)[2]?.note, '1 payment to check');
+  assert.equal(feeRows(parseDashboard({ fees: { ...fees, waived_count: 3 } }).fees)[3]?.note, '3 dues waived by staff');
+  assert.equal(rs(1250), 'Rs 1,250');
+  assert.equal(rs(0), 'Rs 0');
 });
