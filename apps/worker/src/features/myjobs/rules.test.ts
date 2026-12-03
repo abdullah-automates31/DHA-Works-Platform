@@ -263,3 +263,10 @@ test('a scheduled visit is overdue two hours after its agreed time, and nothing 
   assert.equal(isOverdue('scheduled', 'not a date', at(9)), false);
   assert.equal(overdueChip().label, 'Overdue');
 });
+
+test('Home cards use the same Overdue rule as My jobs and the status screen (3 Dec: Home said Scheduled while the job screen said Overdue)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const home = readFileSync(new URL('../../app/(app)/(tabs)/home.tsx', import.meta.url), 'utf8');
+  assert.ok(home.includes('isOverdue('), 'Home calls isOverdue');
+  assert.ok(home.includes('<StatusChip'), 'Home uses the shared StatusChip');
+});

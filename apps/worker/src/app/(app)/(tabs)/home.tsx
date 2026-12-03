@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ArrowRightIcon, BellIcon, ClockSmallIcon } from '@/components/icons';
 import { JobCardSkeleton, SkeletonGroup } from '@/components/Skeleton';
-import { ProgressBar } from '@/components/MyJobParts';
+import { ProgressBar, StatusChip } from '@/components/MyJobParts';
 import { ProfilePhoto } from '@/components/ProfilePhoto';
 import {
   firstName,
@@ -19,7 +19,7 @@ import {
 } from '@/features/home/format';
 import { useHome, type TodayJob } from '@/features/home/useHome';
 import { statusHref } from '@/features/job/routes';
-import { jobKind } from '@/features/myjobs/rules';
+import { isOverdue, jobKind } from '@/features/myjobs/rules';
 import { t } from '@/i18n';
 import { useMyProfile } from '@/lib/profile';
 import { colors, fontFamily } from '@/theme';
@@ -111,7 +111,7 @@ export default function HomeScreen() {
                 <Text style={styles.emptyText}>{t('home.noneToday')}</Text>
               </View>
             ) : (
-              data.today.map((job, index) => <JobCard key={job.id} job={job} tint={index % 2 === 0 ? 'y' : 'b'} onPress={() => router.push(statusHref(job.id))} />)
+              data.today.map((job, index) => <JobCard key={job.id} job={job} now={now} tint={index % 2 === 0 ? 'y' : 'b'} onPress={() => router.push(statusHref(job.id))} />)
             )}
           </>
         ) : null}
@@ -120,9 +120,9 @@ export default function HomeScreen() {
   );
 }
 
-function JobCard({ job, tint, onPress }: { job: TodayJob; tint: 'y' | 'b'; onPress: () => void }) {
-  const chip = job.status === 'in_progress' ? colors.chip.inProgress : colors.chip.scheduled;
-  const label = job.status === 'in_progress' ? t('home.inProgress') : t('home.scheduled');
+function JobCard({ job, now, tint, onPress }: { job: TodayJob; now: Date; tint: 'y' | 'b'; onPress: () => void }) {
+  // The same Overdue rule as My jobs and the status screen (2 hours after the agreed time), so the card and the screen it opens agree.
+  const kind = jobKind({ status: job.status, isMine: true, myQuoteStatus: 'accepted' });
   const place = t('home.where', { phase: job.phase, lane: job.lane });
   const who = job.residentName ? `${shortName(job.residentName)} · ${place}` : place;
   const avatar = tint === 'y' ? { bg: '#F6E7B4', fg: '#5C4300' } : { bg: '#D6E6F7', fg: '#17406B' };
@@ -133,9 +133,7 @@ function JobCard({ job, tint, onPress }: { job: TodayJob; tint: 'y' | 'b'; onPre
           <ClockSmallIcon size={18} color={colors.muted} />
           <Text style={styles.timeText}>{timeWindow(job.scheduledStart, job.scheduledEnd)}</Text>
         </View>
-        <View style={[styles.chip, { backgroundColor: chip.bg }]}>
-          <Text style={[styles.chipText, { color: chip.fg }]}>{label}</Text>
-        </View>
+        <StatusChip kind={kind} overdue={isOverdue(kind, job.scheduledStart, now)} />
       </View>
       <Text style={styles.jobTitle}>{job.title}</Text>
       <View style={styles.who}>
@@ -147,7 +145,7 @@ function JobCard({ job, tint, onPress }: { job: TodayJob; tint: 'y' | 'b'; onPre
         </Text>
         <Text style={styles.price}>{formatRupees(job.total)}</Text>
       </View>
-      <ProgressBar kind={jobKind({ status: job.status, isMine: true, myQuoteStatus: 'accepted' })} />
+      <ProgressBar kind={kind} />
     </Pressable>
   );
 }
