@@ -247,5 +247,5 @@ The customer now picks only the day. On the quote form (`app/(app)/job/[id]/quot
 ## Ratings & reviews, profile strength and "Close my account" (1 Dec 2026, migration 0090)
 
 - **Profile > Ratings and reviews** (`app/(app)/reviews.tsx`, `features/reviews/`): the overall rating, the three category scores, the hire-again percentage and a paged list of reviews (month and year, broad trade, stars). Stars only: no customer name, phone, address, job or comment, and the parser (`parseMyReviews`) copies only the known fields as a second wall. Reads `my_reviews()`.
-- **Profile strength** (`features/profile/strength.ts`): a percentage and a progress bar on Profile; the open optional improvements (About you, experience, voice introduction) link to Introduction or Professional details. Display only.
+- **Profile strength: REMOVED on 3 Dec 2026 (owner: "remove this completely").** The card, `features/profile/strength.ts`, its tests and its texts are gone; Profile no longer shows a completeness bar.
 - **Settings > Close my account** (`app/(app)/settings/close-account.tsx`, `features/settings/closure.ts`): the request, the waiting state with Withdraw, and DHA's decline reason. When staff approve, the account shows `ClosedScreen` ("Your account is closed", call or email DHA to reopen it) instead of the Suspended screen.

@@ -441,3 +441,7 @@ A scheduled job whose agreed time passed used to stay "Scheduled" for ever (staf
 - A hidden crash test exists only in development builds (Settings, tap Version 7 times quickly) so the owner can see the screen on a phone. Production builds never have it.
 - Not covered: errors in button handlers or server calls (the app shows its own messages), and crashes in Android's own code. Crash logging is a separate decision (OPEN-QUESTIONS 39).
 - The owner set production and Apple Store items aside for now (3 Dec).
+
+## 3 Dec 2026: Profile strength removed (owner)
+
+- The "Profile strength" card (percentage, bar and hints, added 1 Dec with 0090) is removed from the worker Profile completely: code, tests and texts. Nothing else read it (it was display only). Worker tests 417.

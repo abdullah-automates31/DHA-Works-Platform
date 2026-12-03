@@ -109,7 +109,7 @@ Monthly: about $30 lean (Rs 8,400) or $50 comfortable (Rs 14,000). Year one, exc
 Verdict: not ready for production; no confirmed crash bug. Remaining non-production items:
 
 - [ ] Full job cycle on both phones (post, quote, accept, start, bill, complete, cash, review). **Owner + Claude** (needs the Moto connected)
-- [ ] New worker screens (Worker ID, Ratings and reviews, Profile strength, Close my account) and the 2 Dec changes seen on a phone. **Owner + Claude**
+- [ ] New worker screens (Worker ID, Ratings and reviews, Close my account; Profile strength was removed 3 Dec) and the 2 Dec changes seen on a phone. **Owner + Claude**
 - [ ] Customer push delivery, incl. `bill_attached`. **Owner + Claude**
 - [ ] Hard cases: denied camera/microphone/notification permission, flight mode, slow network, expired session in use, app killed mid-upload, large text. **Owner + Claude**
 - [x] Worker app error screen with Restart (code done 3 Dec, dev affdf59; waiting for EAS build e0b89703 to see it on a phone). **Claude**

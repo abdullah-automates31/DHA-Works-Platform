@@ -1254,13 +1254,6 @@ export const en = {
   profile: {
     noAreas: 'No areas yet',
     reviewsRow: 'Ratings and reviews',
-    strengthTitle: 'Profile strength',
-    strengthPercent: '{percent}% complete',
-    strengthHint: 'This only shows how complete your profile is. It does not change the jobs you see, your ranking or your verification.',
-    strengthRequiredMissing: 'Some required details are missing. DHA staff may ask you for them.',
-    strengthAbout: 'Add your About you text',
-    strengthExperience: 'Add your years of experience',
-    strengthVoice: 'Record a voice introduction',
     noTrade: 'No trade yet',
     verified: 'Verified worker',
     workerId: 'Worker ID {id}',
