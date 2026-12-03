@@ -2,7 +2,11 @@
 
 Read this first in a new session. It is the detailed record of where the work stands. Section 0 and the update blocks after it are current (newest: 29 to 30 Nov 2026, the first block of section 0); the rest is the 5 Nov record, so nothing from earlier sessions is lost. The product rules are in [DECISIONS.md](DECISIONS.md); the database design is in [DB-API-DESIGN.md](DB-API-DESIGN.md).
 
-## 0. Latest state (3 Dec 2026) - read this before section 1
+## 0. Latest state (4 Dec 2026) - read this before section 1
+
+- **4 Dec 2026 (NEWEST):** admin dashboard v3, **migration 0094 applied on DEV** (owner said "do all" in chat), monorepo `dev` `45b6afd`, standalone portal `main` `beeab7a` (live on Vercel and seen working). **Next free migration: 0095.** Overdue visits in Needs attention, Today's operations with an upcoming schedule, DHA fees card; full description in docs/ADMIN-PORTAL.md "Dashboard v3". Tests: 62 pgTAP files pass on TEST (new `admin_dashboard_v3.test.sql`), admin 159, standalone 142. Left from the dashboard blueprint: worker/resident count blocks, quality snapshot, category table, last-refreshed time. The 3 Dec block below is still accurate for everything else (worker build 4a9f9042 is now on the Moto and the emulator).
+
+## 3 Dec 2026 (kept)
 
 - **1 to 3 Dec 2026 (NEWEST, full record in memory `project-session-2026-12-01-03-features-and-audit`):**
   - **Migrations on DEV: 0089 to 0093** (each applied after the owner's yes). **Next free migration: 0094.** 0089 person codes (W-2001 / R-2001); 0090 Ratings & Reviews (stars only), profile strength, voluntary account closure; **0091** arrival time at any hour of the customer's chosen day (settings `visit_first_hour` 0, `visit_last_hour` 23; still at least 30 minutes from now and on that day); **0092** every worker switch really works (Available today hides the feed and new-job notices; a switched-off notice kind is not created at all, not only its push); **0093** the material bill can be attached from Scheduled (not only In progress) and the customer gets a `bill_attached` notice. All pgTAP files pass on hosted TEST (60 files on 2 Dec).

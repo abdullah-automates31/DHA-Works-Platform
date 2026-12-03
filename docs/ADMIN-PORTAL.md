@@ -113,7 +113,7 @@ Owner content requirements (18 Nov). `admin_dashboard(p_range)` replaces `admin_
 - Quick-access tiles were left out on purpose (owner choice): the sidebar already links every area with its waiting count.
 - Tests: `supabase/tests/admin_dashboard.test.sql` (periods, ordering, suspended worker with a job, activity, stage filter, wrong callers); unit tests in `features/dashboard/dashboard.test.ts`. Deploy order: `supabase db push` first, then the portal (the new portal calls `p_range` and `p_stage`; the old portal keeps working on the new database).
 
-## Dashboard v3 (4 Dec, migration 0094; LOCAL ONLY, not applied on DEV, standalone portal not updated)
+## Dashboard v3 (4 Dec, migration 0094; applied on DEV and live on the portal, 4 Dec)
 
 Owner request 4 Dec (items 1 to 3 of the dashboard blueprint). `admin_dashboard(p_range)` keeps its signature and every old key and gains two keys and one attention kind. Read-only; no table, rule or grant changes.
 
