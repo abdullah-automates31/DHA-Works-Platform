@@ -270,3 +270,13 @@ test('Home cards use the same Overdue rule as My jobs and the status screen (3 D
   assert.ok(home.includes('isOverdue('), 'Home calls isOverdue');
   assert.ok(home.includes('<StatusChip'), 'Home uses the shared StatusChip');
 });
+
+test('every list shows 20 cards, then Show more only when a 21st exists (owner, 3 Dec)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
+  assert.match(read('./useMyJobs.ts'), /export const PAGE = 20;/);
+  assert.match(read('./useMyJobs.ts'), /export const TAB_PAGE = 20;/);
+  assert.match(read('../feed/useFeed.ts'), /export const PAGE = 20;/);
+  assert.match(read('../notifications/useNotifications.ts'), /export const PAGE = 20;/);
+  assert.match(read('../myreports/useMyReports.ts'), /export const PAGE = 20;/);
+});

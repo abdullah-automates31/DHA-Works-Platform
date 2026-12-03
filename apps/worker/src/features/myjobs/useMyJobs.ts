@@ -55,10 +55,10 @@ export function toMyJob(r: Row): MyJob {
   };
 }
 
-/** The Report screen's list (everything, 30 at a time). */
-export const PAGE = 30;
-/** My jobs shows ten cards, then "Show more" (owner, 28 Nov). */
-export const TAB_PAGE = 10;
+/** The All tab: 20 cards, then "Show more" (owner, 3 Dec). */
+export const PAGE = 20;
+/** My jobs shows 20 cards; "Show more" appears only when there is a 21st (owner, 3 Dec; it was ten). */
+export const TAB_PAGE = 20;
 
 // The worker's own jobs that are still moving. They are always loaded in full, however old, so a job scheduled for
 // next month never falls off the list. This set is small by nature (a worker has only a few at a time).
@@ -168,7 +168,7 @@ async function fetchMore(view: MyJobsView, current: MyJobsState): Promise<MyJobs
 
 /**
  * Loads when the screen opens and each time it is shown again; keeps the list on screen if a reload fails. Each tab pages its OWN
- * list, ten cards at a time, so "Show more" appears only when that tab really has more (the Active tab used to show it because
+ * list, 20 cards at a time, so "Show more" appears only when that tab really has more (the Active tab used to show it because
  * the unfiltered list had more rows). Changing the tab loads that tab from the start.
  */
 export function useMyJobs(view: MyJobsView = 'everything') {

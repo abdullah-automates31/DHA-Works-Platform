@@ -25,7 +25,7 @@ export default function MyJobsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState<MyJobsTab>('active');
-  // Each tab loads and pages its own list, ten cards at a time ("Show more" only when that tab has more).
+  // Each tab loads and pages its own list, 20 cards at a time ("Show more" only when that tab has more).
   const { data, refresh, refreshing, loadMore, loadingMore, moreFailed } = useMyJobs(tab);
   // Stable between renders so the memoised cards are not redrawn when a page loads or the tab changes back.
   // `data` is only the trigger (a new load means a new "now"), it is not read inside
@@ -41,7 +41,7 @@ export default function MyJobsScreen() {
         <Text style={styles.title}>{t('myjobs.title')}</Text>
       </View>
 
-      {/* No automatic loading near the end: ten cards, then the worker taps "Show more" (owner, 28 Nov). */}
+      {/* No automatic loading near the end: 20 cards, then the worker taps "Show more" (owner, 28 Nov). */}
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={colors.green} />}

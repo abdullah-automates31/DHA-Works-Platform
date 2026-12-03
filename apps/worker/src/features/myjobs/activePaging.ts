@@ -1,6 +1,6 @@
 // The Active tab holds every job that still needs the worker or is waiting. It is small by nature (a worker has a few at a
 // time; open, interested and quoted jobs expire within a day), so it is loaded whole and sorted most urgent first, then shown
-// ten cards at a time. "Show more" appears only when cards are really left, never because some OTHER tab has more rows.
+// 20 cards at a time. "Show more" appears only when cards are really left, never because some OTHER tab has more rows.
 
 export type ActivePage<T> = { jobs: T[]; rest: T[]; hasMore: boolean; consumed: number };
 

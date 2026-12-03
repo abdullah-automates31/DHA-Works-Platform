@@ -10,7 +10,7 @@ import type { Notice } from './rules';
 type NoticesState = { notices: Notice[]; hasMore: boolean; consumed: number };
 export type NoticesData = Paged<NoticesState>;
 
-export const PAGE = 30;
+export const PAGE = 20;
 
 type Page = { notices: Notice[]; hasMore: boolean; consumed: number };
 

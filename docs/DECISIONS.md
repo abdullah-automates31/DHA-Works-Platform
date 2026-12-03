@@ -445,3 +445,7 @@ A scheduled job whose agreed time passed used to stay "Scheduled" for ever (staf
 ## 3 Dec 2026: Profile strength removed (owner)
 
 - The "Profile strength" card (percentage, bar and hints, added 1 Dec with 0090) is removed from the worker Profile completely: code, tests and texts. Nothing else read it (it was display only). Worker tests 417.
+
+## 3 Dec 2026: 20 cards per page (owner)
+
+- Every card list shows 20 cards; the Show more button appears only when a 21st exists, each tap reveals 20 more. Worker app: all lists. Customer app: My jobs (Active, Completed, All), PR #27 stacked on #22. Customer notifications (50) and My reports were not changed.
