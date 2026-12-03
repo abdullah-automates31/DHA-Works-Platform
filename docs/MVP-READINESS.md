@@ -108,7 +108,7 @@ Monthly: about $30 lean (Rs 8,400) or $50 comfortable (Rs 14,000). Year one, exc
 
 Verdict: not ready for production; no confirmed crash bug. Remaining non-production items:
 
-- [ ] Full job cycle on both phones (post, quote, accept, start, bill, complete, cash, review). **Owner + Claude** (needs the Moto connected)
+- [ ] Full job cycle on both phones (post, quote, accept, start, bill, complete, cash, review). **Owner + Claude** (needs the Moto connected). **Step-by-step script written 3 Dec: docs/E2E-TEST-CHECKLIST.md** (both apps plus the admin portal, 9 parts)
 - [ ] New worker screens (Worker ID, Ratings and reviews, Close my account; Profile strength was removed 3 Dec) and the 2 Dec changes seen on a phone. **Owner + Claude**
 - [ ] Customer push delivery, incl. `bill_attached`. **Owner + Claude**
 - [ ] Hard cases: denied camera/microphone/notification permission, flight mode, slow network, expired session in use, app killed mid-upload, large text. **Owner + Claude**
