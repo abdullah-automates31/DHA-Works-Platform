@@ -42,6 +42,25 @@ test('literal and placeholder Twilio credentials fail', () => {
   assert.deepEqual(codes(bad).sort(), ['LITERAL_CREDENTIAL', 'PLACEHOLDER_CREDENTIAL']);
 });
 
+test('admin-2fa with verify_jwt = true and public functions that state their choice pass', () => {
+  const ok = `${SAFE}\n[functions.admin-2fa]\nverify_jwt = true\n[functions.send-push]\nverify_jwt = false\n[functions.admin-password-reset]\nverify_jwt = false\n`;
+  assert.deepEqual(codes(ok), []);
+});
+
+test('switching verify_jwt off for admin-2fa fails', () => {
+  assert.deepEqual(codes(`${SAFE}\n[functions.admin-2fa]\nverify_jwt = false\n`), ['JWT_OFF']);
+});
+
+test('a function that does not state verify_jwt fails', () => {
+  assert.deepEqual(codes(`${SAFE}\n[functions.send-push]\nenabled = true\n`), ['JWT_UNSET']);
+});
+
+test('the real tracked config passes the function rules', async () => {
+  const { readFileSync } = await import('node:fs');
+  const real = readFileSync(new URL('../supabase/config.toml', import.meta.url), 'utf8');
+  assert.deepEqual(codes(real).filter((c) => c.startsWith('JWT_')), []);
+});
+
 test('an enabled Twilio table with an empty credential fails', () => {
   const bad = SAFE.replace('enabled = false', 'enabled = true').replace('env(SUPABASE_AUTH_SMS_TWILIO_AUTH_TOKEN)', '');
   assert.deepEqual(codes(bad), ['MISSING_CREDENTIAL']);

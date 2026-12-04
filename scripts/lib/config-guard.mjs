@@ -5,6 +5,7 @@ const PLACEHOLDER = /^(placeholder|changeme|change-me|todo|xxx+|your[-_ ].*|dumm
 const ENV_REF = /^env\([A-Za-z_][A-Za-z0-9_]*\)$/;
 const TWILIO_TABLES = ['auth.sms.twilio', 'auth.sms.twilio_verify'];
 const TWILIO_KEYS = ['account_sid', 'message_service_sid', 'auth_token'];
+const JWT_REQUIRED_FUNCTION = 'admin-2fa';
 // A phone-number key with a short numeric code is a static test OTP wherever it appears in a TOML file.
 const TEST_OTP_LINE = /^\s*"?\+?\d{10,15}"?\s*=\s*"\d{4,8}"/;
 
@@ -44,6 +45,19 @@ export function checkSharedConfig(text) {
     issues.push({ code: 'TEST_OTP', message: `[auth.sms.test_otp] has ${Object.keys(otp).length} static test OTP(s); they belong only in the generated .supabase-local config` });
   } else if (text.split(/\r?\n/).some((line) => TEST_OTP_LINE.test(line))) {
     issues.push({ code: 'TEST_OTP', message: 'a phone number mapped to a static OTP code is present in the shared config' });
+  }
+
+  // Edge Functions: the gateway's token check (verify_jwt) must never be switched off by accident. admin-2fa reads the user
+  // from the token without checking its signature itself, so it depends on verify_jwt = true. The two public functions
+  // (send-push with its own secret, admin-password-reset with Turnstile) must still state the choice explicitly.
+  for (const [name, table] of Object.entries(tables)) {
+    if (!name.startsWith('functions.')) continue;
+    const fn = name.slice('functions.'.length);
+    if (table.verify_jwt === undefined) {
+      issues.push({ code: 'JWT_UNSET', message: `[${name}] does not set verify_jwt; state it explicitly (true unless the function checks its own secret)` });
+    } else if (fn === JWT_REQUIRED_FUNCTION && table.verify_jwt !== 'true') {
+      issues.push({ code: 'JWT_OFF', message: `[${name}] must keep verify_jwt = true: the function trusts the token's contents and relies on the gateway to check the signature` });
+    }
   }
 
   for (const name of TWILIO_TABLES) {
