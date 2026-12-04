@@ -98,11 +98,33 @@ select tests.act('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-000
 select is(public.is_admin(), true, 'a verification 5 hours old still counts');
 select is(public.admin_step_up_status(), 'fresh', 'and it counts as fresh (0060)');
 select tests.back();
+-- 0095 (5 Dec 2026): a verification no longer lives forever; it ends 12 hours after the emailed code.
+update public.admin_verified_sessions set verified_at = now() - interval '11 hours 50 minutes', fresh_at = now() - interval '11 hours 50 minutes'
+  where session_id = '00000000-0000-0000-0000-00000000a104';
+select tests.act('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000a104');
+select is(public.is_admin(), true, 'a verification just under 12 hours old still counts (0095)');
+select lives_ok($$select public.admin_save_settings('1092', true, 7, 7)$$, 'and can still save settings');
+select tests.back();
+update public.admin_verified_sessions set verified_at = now() - interval '12 hours 10 minutes', fresh_at = now() - interval '12 hours 10 minutes'
+  where session_id = '00000000-0000-0000-0000-00000000a104';
+select tests.act('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000a104');
+select is(public.is_admin(), false, 'a verification over 12 hours old no longer counts (0095)');
+select is(public.admin_session_status(), 'needs_code', 'the portal is told to ask for a new emailed code');
+select throws_ok($$select public.admin_save_settings('1092', true, 7, 7)$$, '42501', 'not available', 'and an admin function refuses the expired session');
+select tests.back();
+-- private.admin_fresh() is not callable by app roles, so check it as the owner with the same token claims set.
+select set_config('request.jwt.claims',
+  json_build_object('sub', '00000000-0000-0000-0000-0000000000a1', 'role', 'authenticated', 'session_id', '00000000-0000-0000-0000-00000000a104')::text, true);
+select is(private.admin_fresh(), false, 'the freshness helper also refuses a session over 12 hours old (0095)');
+select set_config('request.jwt.claims', '', true);
+update public.admin_verified_sessions set verified_at = now(), fresh_at = now()
+  where session_id = '00000000-0000-0000-0000-00000000a104';
+select tests.act('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000a104');
+select is(public.is_admin(), true, 'a new code (verified_at renewed) makes the same session work again');
+select tests.back();
 update public.admin_verified_sessions set verified_at = now() - interval '400 days', fresh_at = now() - interval '400 days'
   where session_id = '00000000-0000-0000-0000-00000000a104';
 select tests.act('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000a104');
-select is(public.is_admin(), true, 'a verification 400 days old still counts');
-select lives_ok($$select public.admin_save_settings('1092', true, 7, 7)$$, 'and can still save settings');
 
 -- 5. A verified session cannot touch its own verification row, and a guessed code changes nothing ----------------
 select throws_ok($$insert into public.admin_verified_sessions (session_id, user_id) values (gen_random_uuid(), auth.uid())$$, '42501', null, 'cannot write a verification row');

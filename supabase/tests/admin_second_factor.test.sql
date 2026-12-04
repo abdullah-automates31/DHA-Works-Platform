@@ -102,9 +102,14 @@ select is((select count(*) from public.audit_log where action = 'admin_signed_in
 select tests.act('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000a102');
 select is(public.is_admin(), false, 'the second session of the same admin is still not verified');
 select tests.back();
+update public.admin_verified_sessions set verified_at = now() - interval '11 hours';
+select tests.act('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000a101');
+select is(public.is_admin(), true, 'a verification 11 hours old still counts (0095: the limit is 12 hours)');
+select tests.back();
 update public.admin_verified_sessions set verified_at = now() - interval '13 hours';
 select tests.act('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000a101');
-select is(public.is_admin(), true, 'a verification does not run out with time (no expiry, 14 Nov decision)');
+select is(public.is_admin(), false, 'a verification 13 hours old no longer counts (0095, replaces the 14 Nov no-expiry rule)');
+select is(public.admin_session_status(), 'needs_code', 'and the portal is told to ask for a new code');
 select tests.back();
 update public.admin_verified_sessions set verified_at = now();
 delete from auth.sessions where id = '00000000-0000-0000-0000-00000000a101';

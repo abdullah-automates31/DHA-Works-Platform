@@ -32,6 +32,7 @@ export const requireAdmin = cache(async function requireAdmin() {
   if (failure === 'unavailable') throw new Error('The session check could not be completed');
   const s = parseStatus(status);
   if (s === 'not_admin') redirect('/signin?e=notadmin');
-  if (s === 'needs_code') redirect('/signin/code');
+  // A verified session ends 12 hours after the emailed code (migration 0095); no code has been sent yet, so say so on the page.
+  if (s === 'needs_code') redirect('/signin/code?s=renew');
   return session;
 });

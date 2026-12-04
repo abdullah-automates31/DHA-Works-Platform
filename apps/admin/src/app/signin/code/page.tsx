@@ -15,7 +15,7 @@ export default async function CodePage({ searchParams }: { searchParams: Promise
   const { s: flag } = await searchParams;
   return (
     <SignInShell>
-      <CodeForm notSent={flag === 'notsent'} />
+      <CodeForm notSent={flag === 'notsent'} renew={flag === 'renew'} />
     </SignInShell>
   );
 }
