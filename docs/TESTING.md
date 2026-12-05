@@ -54,3 +54,10 @@ Docker Desktop and the local Supabase stack are retired (owner decision, 20 Nov 
 - Attack drills (all pass with `--hosted`): admin reset 71 checks (parts A to D plus hosted Part C against the deployed functions), admin sign-in session 46, busy worker 71.
 - Deno: `admin-password-reset` 17 tests, `admin-2fa` 15. Portal: `features/auth/reset.test.ts` plus the existing suite.
 - Lessons: `supabase db reset --linked` breaks a hosted project (use `--reset`); hosted OTPs are 8 digits; test a client-side navigation path, not only a fresh page load, after changing anything that loads a third-party script (the Turnstile crash).
+
+## Tenant isolation test (5 Dec 2026)
+
+- pgTAP is now **63 files, all passing on the hosted TEST project** (5 Dec). `supabase/tests/tenant_isolation.test.sql` is the cross-user guard: three strangers (a resident, an approved worker in the same category and phase, an approved worker in another phase) read 33 places holding another user's data and run 64 attacks each (direct writes, deletes, profile self-promotion, every id-taking RPC); the data must be identical afterwards and every `admin_*` function must refuse. It runs as the app roles, never as `postgres`.
+- It was proved able to fail with six deliberate sabotages (open policies, a broken `is_job_owner`, an open storage policy, an unguarded `admin_*` function). Method and rules for adding to it: docs/SECURITY.md section 22.
+- Live probe: `node scripts/audit/anon-probe.cjs apps/worker/.env` shows what an anonymous caller sees on the hosted project (expected: "No findings").
+- Run: `node scripts/test-db-hosted.cjs --only tenant_isolation` (7 s).

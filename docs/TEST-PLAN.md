@@ -103,7 +103,7 @@ CI is read-only (no secrets, no deploys). It does not replace sections 4 and 5.
 - No service-role key, Brevo key, FCM key or Expo token appears in any app bundle, repo file or chat.
 - Credentials exposed earlier (Brevo key, Expo token) must be **rotated before the admin portal is deployed**.
 - Step-up: with a session whose last code is older than 15 minutes, flip a category switch in Settings: you land on "Confirm it is you", get a code, and return to Settings; the next change saves without asking. Same for invite staff, suspend, cancel a job.
-- Idle logout: leave the portal untouched for 30 minutes (or run with `IDLE_LIMIT_SECONDS=60`): the next click returns to the sign-in page with the idle message.
+- Idle logout is OFF in production (`IDLE_LIMIT_MS = Infinity`, owner 14 Nov). To test only the mechanism, run with `IDLE_LIMIT_SECONDS=60`: after a minute without a request the next click returns to the sign-in page with the idle message. The real session limit is 12 hours after the emailed code (0095, see "Added 5 Dec" at the end).
 - Turnstile: the sign-in page shows the check; with the secret set, a sign-in without a passed check is refused; with Cloudflare unreachable it is refused (fails closed).
 - Worker build: `expo prebuild` manifest has no `SYSTEM_ALERT_WINDOW` and no `WRITE_EXTERNAL_STORAGE`, `usesCleartextTraffic=false`, `allowBackup=false`; sign-in, photo pick, voice note, push and bill upload still work on the release-style build.
 - CI: the gitleaks job is green; no secret appears in the history.
@@ -203,3 +203,11 @@ Run on 26 Nov 2026 by Claude Code; results:
 | Customer app on the emulator | the dev build installs and opens at the sign-in screen; **the Worker details screen itself has not been looked at yet** (the owner signs in) |
 
 **Not done:** the phone checks of the worker changes (crest, Email Support, Back to Home, menus, Help, payment details); the screenshot of the new customer screen for the PR.
+
+## Added 5 Dec: security audit and tenant isolation
+
+- [ ] After every migration that adds a table, view, storage bucket, policy, grant or id-taking function: add it to `tests.visible()` or `tests.attack()` in `supabase/tests/tenant_isolation.test.sql` and run `node scripts/test-db-hosted.cjs --only tenant_isolation`. A new `admin_*` function is covered automatically.
+- [ ] Before a release: `node scripts/audit/anon-probe.cjs apps/worker/.env` must print "No findings" (0 tables, 0 functions, empty buckets for an anonymous caller).
+- [ ] `npm audit` (0 advisories), `npm run safety:supabase`, and the gitleaks job in CI stay green. `npm run safety:prod-ready` still lists three production blockers (CAPTCHA, Twilio Verify, session limits).
+- [ ] After deploying `admin-2fa` and `admin-password-reset` (supabase-js 2.118.0): sign in once with the emailed code and run Forgot password once.
+- [ ] Admin session limit (0095): a verified session ends 12 hours after the emailed code; the admin is sent to `/signin/code?s=renew` and one new code renews the same session. Covered by pgTAP `admin_step_up` and `admin_second_factor`; a browser check needs a session older than 12 hours (or a test project where `private.admin_session_max_age()` is shortened).

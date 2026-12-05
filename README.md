@@ -63,7 +63,7 @@ DHA-WORKS/
   supabase/
     migrations/    SQL (schema, RLS, functions): 99 files, 0001 to 0096
     functions/     Edge Functions: admin-2fa, admin-password-reset, send-push
-    tests/         pgTAP tests: 62 files
+    tests/         pgTAP tests: 63 files
     dev/           fake-data scripts for hosted DEV (read the header of each first)
   services/
     screenshot-reader/   dues screenshot reader (built, OFF by decision)
