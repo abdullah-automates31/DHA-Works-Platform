@@ -55,7 +55,9 @@ export default function MyJobsScreen() {
               onPress={() => setTab(key)}
               style={[styles.segButton, tab === key && styles.segOn]}
             >
-              <Text style={[styles.segText, tab === key && { color: '#fff' }]}>{t(label)}</Text>
+              <Text style={[styles.segText, tab === key && { color: '#fff' }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+                {t(label)}
+              </Text>
             </Pressable>
           ))}
         </View>
@@ -102,9 +104,10 @@ const styles = StyleSheet.create({
   title: { fontFamily: fontFamily.extrabold, fontSize: 28, lineHeight: 34, letterSpacing: -0.28, color: colors.ink },
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24, gap: 12 },
   seg: { flexDirection: 'row', backgroundColor: '#fff', borderRadius: 14, padding: 4, gap: 4 },
-  segButton: { flex: 1, height: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  // Four tabs share the row evenly; the label shrinks a little rather than wrapping ("Complet / ed") on large-text phones.
+  segButton: { flex: 1, minHeight: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   segOn: { backgroundColor: colors.green },
-  segText: { fontFamily: fontFamily.bold, fontSize: 13, color: colors.muted },
+  segText: { fontFamily: fontFamily.bold, fontSize: 13, color: colors.muted, textAlign: 'center' },
   message: { backgroundColor: colors.mint, borderRadius: 18, padding: 16, gap: 8, marginTop: 4 },
   messageTitle: { fontFamily: fontFamily.extrabold, fontSize: 15, color: colors.greenDark },
   messageBody: { fontFamily: fontFamily.semibold, fontSize: 13, lineHeight: 19, color: colors.muted },

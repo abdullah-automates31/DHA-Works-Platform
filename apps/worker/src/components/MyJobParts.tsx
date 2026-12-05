@@ -179,9 +179,10 @@ const styles = StyleSheet.create({
   who: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   whoText: { flex: 1, fontFamily: fontFamily.bold, fontSize: 13, color: colors.ink },
   price: { fontFamily: fontFamily.extrabold, fontSize: 14, color: colors.green },
-  visit: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  visitText: { fontFamily: fontFamily.bold, fontSize: 13, color: colors.muted },
-  overdueText: { fontFamily: fontFamily.extrabold, fontSize: 13, color: '#99191A' },
+  // Wraps: on a large-text phone "Overdue by 5 days" drops to its own line instead of running off the card.
+  visit: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 2 },
+  visitText: { flexShrink: 1, fontFamily: fontFamily.bold, fontSize: 13, color: colors.muted },
+  overdueText: { flexShrink: 1, fontFamily: fontFamily.extrabold, fontSize: 13, color: '#99191A' },
   due: { flex: 1, fontFamily: fontFamily.bold, fontSize: 13, color: colors.muted },
   timeline: { backgroundColor: '#fff', borderRadius: 20, paddingVertical: 14, paddingHorizontal: 16 },
   step: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
