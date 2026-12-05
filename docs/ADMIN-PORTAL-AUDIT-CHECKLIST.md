@@ -17,6 +17,37 @@ Legend: **Done** = built. **Partial** = built in part (what is missing is listed
 | 9: customer must never see the DHA fee | Migration 0072. | Any new screen or export must keep it staff and worker only. |
 | 7: no GPS | Out of scope for the MVP. | Keep out. |
 
+## Corrections and decision status after the capability audit (5 Dec 2026, later)
+
+Source: `docs/ADMIN-PORTAL-CAPABILITY-AUDIT.md` (read-only audit: code inspection plus live reads of the portal). Documentation only; no code, migration, test or database was changed for these corrections. Rows below that this block contradicts were written earlier the same day and are fixed inline where the cell was clearly stale.
+
+**Verified facts that correct or refine this checklist**
+
+- **Readable person codes exist:** workers `W-2001...`, residents `R-2001...` (migration 0089, decided 1 Dec, applied on DEV). The formats `DW-W-0001` / `DW-R-0001` from the outside blueprint do not exist and were never decided.
+- **Residents can be suspended and reactivated by staff**, with the same function as workers (`admin_set_account_status`). It is manual only; no automatic resident suspension exists.
+- **Dues search** matches the worker's name and phone only. Searching by payment transaction ID is not possible anywhere (the ID is visible in the worker's payment history).
+- **Time-change events** (`time_change_requested / accepted / countered / declined`) are recorded and appear in the job's Full timeline by name, with date and actor. The timeline does **not** show the times asked for, proposed or answered, or the reason.
+- **Suspending a worker flags only** jobs in `scheduled` or `in_progress` that have that worker's accepted quote (`under_review_reason = 'worker_suspended'`). Quoted or interested jobs are not flagged. Nothing is cancelled.
+- **Reactivating a worker does not clear those flags.** Staff clear each job individually with Resume (a note is required). A timed suspension that ends by itself behaves the same way.
+- **The job page has no Overdue badge.** The dashboard shows overdue visits; the job page shows only the "looks stuck" notice. Overdue (computed, two hours after the agreed time) and Stuck (a stored flag) are different things.
+- **Waivers are all-or-nothing per due**: the reason is required, there is no partial amount.
+- **Automatic suspension for unpaid dues is not implemented.** Only a daily reminder runs; suspension stays manual (decision of 22 Nov).
+- **Quote revisions exist in the worker app** (`revise_quote`, `quotes.price_revisions`, event `quote_revised`). Whether they belong in the MVP is **undecided and needs Shariq**. `revise_quote` is not removed or disabled.
+- **The pre-suspend list of live jobs and the DHA fee with all quotes on the job page are built** (migration 0102, on DEV, live on the portal); items 1 and 3 of "Verified findings" below and the Suspend and job-page rows were true when written and are now fixed.
+- **Dashboard date filters:** migration 0103 is applied on DEV, but the live portal still shows only Today, 7, 30 and 90 days. The portal change is not deployed (uncommitted in the standalone portal folder; a push waits for the owner).
+
+**Decision status (nothing here is implemented)**
+
+| Item | Status |
+|---|---|
+| Reactivation clears `worker_suspended` flags, for the manual button and for the automatic end of a timed suspension | **Agreed direction. BUILT ON THE TEST PROJECT ONLY (migration 0104), not applied on DEV, not deployed.** `report_*` flags stay untouched; a job with an open report also keeps its flag. Applying on DEV needs the owner's yes |
+| Overdue badge on the job page (the existing two-hour rule) and time-change details (requested, proposed, answered, final time) | **Approved in principle. BUILT ON THE TEST PROJECT ONLY (migration 0105 and the portal), not applied on DEV, not deployed** |
+| Quote revisions in the MVP | **Undecided, pending Shariq** |
+| Dashboard date filters on the live portal | Built in the database and the monorepo; **not deployed** |
+| Partial waivers, second waiver approver, receipt numbers, report stages, announcements, notification monitoring, analytics scope, staff roles | Undecided (see the owner-decision list at the end of this file) |
+
+**Live-verification gaps (not seen on the live portal, so not claimed as verified):** the payment-decision screen (no pending payment on DEV), an open report case (all five DEV reports were resolved), the cancellation queue page, an expired job's closure details, a resident's detail page, a job with several quotes, and the paid, waived and overdue fee states on the job page.
+
 ## 1. Navigation
 
 | Item | Status | Note |
@@ -40,7 +71,7 @@ Legend: **Done** = built. **Partial** = built in part (what is missing is listed
 | Needs attention: assigned admin, sort options, "Take action" | Missing | Items open their record; no sort control |
 | Jobs by stage (clickable) | Done | Eight stages |
 | Today's operations, upcoming schedule, overdue, DHA fees | Done | Dashboard v3 (0094) |
-| Date filters | Partial | Today, 7, 30, 90 days. Missing: Yesterday, this month, previous month, custom range |
+| Date filters | Partial | Live portal: Today, 7, 30, 90 days only. Yesterday, this month, previous month and a custom range exist in the database (0103, applied on DEV) but the portal change is not deployed (see Corrections) |
 | Trend charts (jobs over time, cancellations, fee collection) | Missing | Numbers only |
 | Performance | Done | One RPC (`admin_dashboard`). The browser's 30+ requests are link prefetches, not data (5 Dec measurement; DOM ready about 560 ms) |
 
@@ -51,7 +82,7 @@ Legend: **Done** = built. **Partial** = built in part (what is missing is listed
 | One box, grouped results (workers, residents, jobs, reports) | Done | Five rows per group, "See all" |
 | Search by name, phone, job code | Done | |
 | CNIC | Done (Verified) | Searching "42101" in the global search finds workers and residents; the results show name, ID, phone, category and phase but no CNIC. The person page shows the CNIC masked (`42101-*******-7`) |
-| Payments (transaction ID), applications | Missing | Worker and resident IDs (W-2001, R-2002) are shown in results; whether typing an ID finds it: not tested |
+| Payments (transaction ID), applications | Missing | Worker and resident IDs (W-2001, R-2002) are shown in results; whether typing an ID finds it: not tested live (the person-code search is covered by pgTAP `person_codes`). Payment transaction IDs are not searchable anywhere: the dues search matches worker name and phone only |
 | Recent searches, suggestions | Missing | |
 
 ## 4. Workers
@@ -63,7 +94,7 @@ Legend: **Done** = built. **Partial** = built in part (what is missing is listed
 | Detail tabs: Overview, Reviews, Dues | Done | `/users/[id]` |
 | Detail tabs: Verification | Done | `/workers/[id]` review page (Approve, Visit HQ, Ask for changes, Reject, reopen rejected) |
 | Detail tabs: Jobs, Reports, Activity | Missing (Verified) | The person page has exactly three tabs: Overview, Reviews, Dues. Overview holds: profile facts, open-report count, past suspensions count, DHA dues summary, **Recent jobs** (with "See all jobs"), Documents (links last 5 minutes, opening is audited), Account (Suspend, Send a message), Staff notes. No list of the reports themselves on the person page, no activity history |
-| Suspend with reason and optional days, reactivate | Done (Verified) | Form: reason, days (1 to 365, empty = until reactivated). **No warning about active jobs before suspending**: the page only says "Their live jobs are flagged for staff" (the flag appears afterwards on the dashboard as "suspended but still has"). Needs a pre-suspend check |
+| Suspend with reason and optional days, reactivate | Done (Verified) | Form: reason, days (1 to 365, empty = until reactivated). **No warning about active jobs before suspending**: the page only says "Their live jobs are flagged for staff" (the flag appears afterwards on the dashboard as "suspended but still has"). Needs a pre-suspend check (built later the same day, see Corrections) |
 | Internal notes | Done | `admin_add_staff_note` |
 | Export workers | Missing | No CSV anywhere in the portal |
 | Request replacement documents | Done | Worker requests |
@@ -83,7 +114,7 @@ Legend: **Done** = built. **Partial** = built in part (what is missing is listed
 | List with stage and status filters, code search | Done | |
 | Separate quote, payment, report and cancellation indicators | Partial (Verified) | List columns: Job, Service, Resident, Worker, Area, Quote, Status, Updated, Flag. The Flag shows "Cancel request"; a "Cancellation requests (2)" tab exists. No payment or report indicator. Filters: ten status tabs, phase, category, "Posted today", search. Not there: date range, worker, resident, visit date, DHA fee status |
 | Job page: progress, reports on the job, cancellation request, staff actions | Done | Four sections in `JobView.tsx` |
-| Job page: quotes, fee, payments, rescheduling | Partial (Verified) | Seen on a scheduled and a cash-collected job: Quote breakdown (labour, materials with item names, total, accepted time) for the **accepted quote only**; Cash (agreed versus recorded by worker, flagged if different); Progress stepper; Full timeline (posted, quote sent, accepted, scheduled, started, completed, cash collected, stuck); Reports on this job; Staff actions. A stuck notice shows. **Not on the job page:** other (rejected) quotes, the DHA fee and its calculation, the job's due and payments (they are on the worker's Dues tab), rescheduling or time-request history, expiry or closure reason for expired jobs (not checked on an expired job) |
+| Job page: quotes, fee, payments, rescheduling | Partial (Verified; the fee and all quotes were added later the same day, see Corrections. Time-change events show by name only) | Seen on a scheduled and a cash-collected job: Quote breakdown (labour, materials with item names, total, accepted time) for the **accepted quote only**; Cash (agreed versus recorded by worker, flagged if different); Progress stepper; Full timeline (posted, quote sent, accepted, scheduled, started, completed, cash collected, stuck); Reports on this job; Staff actions. A stuck notice shows. **Not on the job page:** other (rejected) quotes, the DHA fee and its calculation, the job's due and payments (they are on the worker's Dues tab), rescheduling or time-request history, expiry or closure reason for expired jobs (not checked on an expired job) |
 | Close job, replace worker, resume, cancel by staff | Done | `admin_cancel_job`, `admin_job_replace_worker`, `admin_job_resume` |
 | Reopen job | Do not build | Not in the lifecycle rules (a closed job cannot be re-quoted) |
 | Arbitrary status change | Do not build | Blueprint agrees |
@@ -110,7 +141,7 @@ Legend: **Done** = built. **Partial** = built in part (what is missing is listed
 | Payment verification with screenshot, reasons, typed-versus-screenshot numbers | Done | Screenshot reader itself is OFF (Shariq, 26 Nov); staff approve by hand |
 | Approve, reject with reason, worker is notified | Done | `admin_dues_payment_decide` |
 | Office cash payment | Done (Verified) | Worker's Dues tab: "Cash at the office" with amount, method, reference and note; "Record payment". No generated receipt and no receiving-staff field (the history table shows "Checked by") |
-| Waive with reason | Done | `admin_dues_waive`; second approver: Missing (owner decision) |
+| Waive with reason | Done | `admin_dues_waive`; waives a whole due only (no partial amount); second approver: Missing (owner decision) |
 | Allocation across several dues, no double counting | Done | Oldest-first ledger, `my_payment_detail` on the worker side; covered by pgTAP |
 | Warn a worker | Done | `admin_dues_warn` |
 | Financial reports and CSV | Missing | |
@@ -154,9 +185,9 @@ Legend: **Done** = built. **Partial** = built in part (what is missing is listed
 
 ## Verified findings that change the plan (5 Dec 2026, live DEV portal)
 
-1. **The job page does not show the DHA fee** or the job's due, and shows only the accepted quote. That is the biggest gap for "worker disputes the fee": staff must open the worker's Dues tab and find the job there.
+1. **(Fixed later on 5 Dec by migration 0102.) The job page did not show the DHA fee** or the job's due, and shows only the accepted quote. That is the biggest gap for "worker disputes the fee": staff must open the worker's Dues tab and find the job there.
 2. **The person page has three tabs only** (Overview, Reviews, Dues); there is no Jobs, Reports or Activity tab. The Overview does include recent jobs and a link to all jobs.
-3. **Suspending does not warn about active jobs.** The jobs are flagged afterwards.
+3. **(Fixed later on 5 Dec by migration 0102: the Suspend box lists the live jobs.) Suspending did not warn about active jobs.** The jobs are flagged afterwards, and only scheduled and in-progress jobs with that worker's accepted quote.
 4. **CNIC search already works in global search and the results do not print it.** The earlier "Partial" was wrong.
 5. **Reports already have assignment**, a progress strip and a timeline. Nothing to build there except an assignee filter if wanted.
 6. **The Jobs list cannot filter by date, worker or resident**, and cannot show payment or report indicators.
