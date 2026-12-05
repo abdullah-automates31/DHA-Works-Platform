@@ -451,3 +451,10 @@ A scheduled job whose agreed time passed used to stay "Scheduled" for ever (staf
 ## 3 Dec 2026: 20 cards per page (owner)
 
 - Every card list shows 20 cards; the Show more button appears only when a 21st exists, each tap reveals 20 more. Worker app: all lists. Customer app: My jobs (Active, Completed, All), PR #27 stacked on #22. Customer notifications (50) and My reports were not changed.
+
+## 5 Dec 2026: what a worker sees about a closed job and a complaint, and the overdue push (owner; migrations 0098 and 0099)
+
+- **Closed jobs:** the assigned worker sees when and why a cancelled, expired or auto-closed job closed. For a job cancelled by DHA staff the worker sees the reason staff typed, the date and time and "Cancelled by DHA staff", never the staff member's name. The customer's name, phone, plot, floor, lane, description and voice note stay hidden once a job is cancelled. Staff write the reason knowing the worker will read it.
+- **Complaints about a worker:** the worker sees a complaint only once staff have opened it (Under review) or closed it (resolved: no action, warning, suspended). Never who complained, what they wrote, photos or staff notes; the staff message is shown only for a warning or a suspension. There is no worker reply workflow, so "action required" text is informational.
+- **Overdue push:** one push per job, 2 hours after the agreed time, with the job code and the Karachi time; skipped when the job has a pending cancellation request, an open report, a suspended worker, or the visit is more than 3 days past. Overdue is still not expired and never closes a job by itself (auto-close stays `visit_auto_close_days` = 0).
+- **Reminders:** a worker with interest or a sent quote on an open job gets one `job_expiring` notice 20 hours in (setting `job_expiry_reminder_hours`); the resident reminder is unchanged.
