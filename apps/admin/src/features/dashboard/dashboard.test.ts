@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parseDashboard } from './parse.ts';
-import { activityHref, agoText, attentionHref, barPercent, dateLine, feeRows, KIND_CHIP, maxStage, oldestText, parseRange, rangeTitle, rs, STAGE_ROWS, stageHref, upcomingHref } from './rules.ts';
+import { activityHref, agoText, attentionHref, barPercent, dateLine, feeRows, KIND_CHIP, maxStage, oldestText, parseCustomRange, parseRange, RANGES, rangeTitle, dayNumber, dayText, rs, STAGE_ROWS, stageHref, upcomingHref } from './rules.ts';
 
 const ID = '00000000-0000-4000-8000-0000000000b1';
 const now = new Date('2026-11-07T12:00:00Z');
@@ -236,4 +236,59 @@ test('fee notes read well for zero and singular cases, and rupees get a thousand
   assert.equal(feeRows(parseDashboard({ fees: { ...fees, waived_count: 3 } }).fees)[3]?.note, '3 dues waived by staff');
   assert.equal(rs(1250), 'Rs 1,250');
   assert.equal(rs(0), 'Rs 0');
+});
+
+test('the new periods are known and the old ones are unchanged (migration 0103)', () => {
+  assert.equal(parseRange('yesterday'), 'yesterday');
+  assert.equal(parseRange('this_month'), 'this_month');
+  assert.equal(parseRange('prev_month'), 'prev_month');
+  assert.equal(parseRange('custom'), 'today', 'custom is not a preset: it needs dates');
+  assert.equal(parseRange('Yesterday'), 'today');
+  assert.deepEqual(RANGES.map((r) => r.key), ['today', 'yesterday', '7d', '30d', '90d', 'this_month', 'prev_month']);
+  assert.equal(rangeTitle('yesterday'), 'yesterday');
+  assert.equal(rangeTitle('prev_month'), 'last month');
+  const jobs = Object.fromEntries(RANGES.map((r) => [r.key, r.jobs]));
+  assert.equal(jobs['today'], 'Jobs today');
+  assert.equal(jobs['7d'], 'Jobs posted, last 7 days', 'the wording of the old periods did not change');
+  assert.equal(RANGES.find((r) => r.key === '90d')?.activity, 'Last 90 days');
+});
+
+test('real calendar dates only', () => {
+  assert.equal(dayNumber('2026-12-05'), 20792);
+  assert.equal(dayNumber('2026-02-30'), null);
+  assert.equal(dayNumber('2026-13-01'), null);
+  assert.equal(dayNumber('2024-02-29') !== null, true, 'a leap day is real');
+  assert.equal(dayNumber('2025-02-29'), null, 'and only in a leap year');
+  assert.equal(dayNumber('5/12/2026'), null);
+  assert.equal(dayNumber(''), null);
+  assert.equal(dayNumber(undefined), null);
+  assert.equal(dayNumber(['2026-12-05']), null);
+  assert.equal(dayText('2026-12-05'), '5 Dec 2026');
+  assert.equal(dayText('2026-01-01'), '1 Jan 2026');
+});
+
+test('the custom range builds the period the database expects, and refuses bad input with a hint', () => {
+  const ok = parseCustomRange('2026-12-01', '2026-12-05');
+  assert.equal(ok.ok, true);
+  if (ok.ok) {
+    assert.equal(ok.rpc, 'custom:2026-12-01:2026-12-05');
+    assert.equal(ok.title, 'from 1 Dec 2026 to 5 Dec 2026');
+    assert.equal(ok.label, '1 Dec 2026 to 5 Dec 2026');
+  }
+  const one = parseCustomRange('2026-12-05', '2026-12-05');
+  assert.equal(one.ok && one.title, 'on 5 Dec 2026', 'one day reads as one day');
+  assert.equal(parseCustomRange('2025-01-01', '2025-12-31').ok, true, 'a whole year is allowed');
+  const bad: [unknown, unknown, RegExp][] = [
+    [undefined, undefined, /Choose a start date/],
+    ['2026-12-01', '', /Choose a start date/],
+    ['2026-02-30', '2026-03-01', /Choose a start date/],
+    ['2026-12-05', '2026-12-01', /after the end date/],
+    ['2019-12-01', '2019-12-31', /start from 1 Jan 2020/],
+    ['2024-01-01', '2025-01-01', /at most one year/],
+  ];
+  for (const [f, t, hint] of bad) {
+    const r = parseCustomRange(f, t);
+    assert.equal(r.ok, false);
+    if (!r.ok) assert.match(r.hint, hint);
+  }
 });

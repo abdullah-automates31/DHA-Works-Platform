@@ -18,6 +18,9 @@ import { addStaffNoteAction, sendMessageAction, setAccountStatusAction } from '.
 import { loadUserDetail, userDocUrls } from './queries';
 import { ACCOUNT_LABEL, ACCOUNT_TONE, accountKind } from './rules';
 
+/** How many live jobs the Suspend box lists before "and N more" (the rest open with a click). */
+const LIVE_JOBS_SHOWN = 8;
+
 /** One person (A13): details, numbers, recent jobs, documents, reviews, staff notes and the account controls. */
 export async function UserView({ id, params }: { id: string; params: { tab?: string; page?: string } }) {
   const { supabase, user } = await requireSession();
@@ -172,11 +175,21 @@ export async function UserView({ id, params }: { id: string; params: { tab?: str
                   : (
                     <div className="note y" role="status" style={{ marginBottom: 10, flexDirection: 'column', alignItems: 'stretch', gap: 6 }}>
                       <span><b>{liveJobs.length} live job{liveJobs.length === 1 ? '' : 's'} will be flagged for staff</b> (they are not cancelled). Decide on each one afterwards: resume, replace the worker or cancel.</span>
-                      {liveJobs.map((lj) => (
+                      {liveJobs.slice(0, LIVE_JOBS_SHOWN).map((lj) => (
                         <span key={lj.id} style={{ fontSize: 13 }}>
                           <Link href={`/jobs/${lj.id}`} className="xb" style={{ color: 'var(--g)', textDecoration: 'none' }}>{lj.code}</Link> {lj.title} · {jobStatus(lj.status).label} · {lj.status === 'scheduled' ? (lj.scheduledStart ? `visit ${dateTime(lj.scheduledStart)}` : 'no visit time') : `started ${dateTime(lj.startedAt)}`} · {lj.residentName}{lj.overdue ? ' · overdue' : ''}{lj.alreadyFlagged ? ' · already flagged' : ''}
                         </span>
                       ))}
+                      {liveJobs.length > LIVE_JOBS_SHOWN ? (
+                        <details>
+                          <summary style={{ cursor: 'pointer', fontSize: 13, fontWeight: 700 }}>and {liveJobs.length - LIVE_JOBS_SHOWN} more</summary>
+                          <div className="col" style={{ gap: 6, marginTop: 6 }}>{liveJobs.slice(LIVE_JOBS_SHOWN).map((lj) => (
+                        <span key={lj.id} style={{ fontSize: 13 }}>
+                          <Link href={`/jobs/${lj.id}`} className="xb" style={{ color: 'var(--g)', textDecoration: 'none' }}>{lj.code}</Link> {lj.title} · {jobStatus(lj.status).label} · {lj.status === 'scheduled' ? (lj.scheduledStart ? `visit ${dateTime(lj.scheduledStart)}` : 'no visit time') : `started ${dateTime(lj.startedAt)}`} · {lj.residentName}{lj.overdue ? ' · overdue' : ''}{lj.alreadyFlagged ? ' · already flagged' : ''}
+                        </span>
+                      ))}</div>
+                        </details>
+                      ) : null}
                     </div>
                   )
                 ) : null}

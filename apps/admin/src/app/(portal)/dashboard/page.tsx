@@ -15,6 +15,7 @@ import {
   KIND_CHIP,
   maxStage,
   oldestText,
+  parseCustomRange,
   parseRange,
   PRIORITY_CHIP,
   RANGES,
@@ -36,15 +37,24 @@ const BAR = { green: '#0F4F31', red: '#C0392B', gray: '#8A9A90' } as const;
  * A02. Current state first (applications, reports, jobs, what needs attention), then what happened in the chosen period.
  * The period pills change only the period figures and the activity list, never the waiting counts or the stages.
  */
-export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ range?: string }> }) {
-  const range = parseRange((await searchParams).range);
+export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ range?: string; from?: string; to?: string }> }) {
+  const sp = await searchParams;
+  // A custom range needs two valid dates; until then the figures are for today and the form says what is missing (migration 0103).
+  const wantsCustom = sp.range === 'custom';
+  const custom = wantsCustom ? parseCustomRange(sp.from, sp.to) : null;
+  const customOk = custom && custom.ok ? custom : null;
+  const range = wantsCustom ? 'today' : parseRange(sp.range);
   const { supabase, user } = await requireSession();
-  const { data, error } = await supabase.rpc('admin_dashboard', { p_range: range });
+  const { data, error } = await supabase.rpc('admin_dashboard', { p_range: customOk ? customOk.rpc : range });
   const d = parseDashboard(error ? null : data);
   const max = maxStage(d.stages);
   const workersOldest = oldestText(d.workers.count, d.workers.oldestSince);
   const residentsOldest = oldestText(d.residents.count, d.residents.oldestSince);
-  const period = rangeTitle(range);
+  const preset = RANGES.find((r) => r.key === range) ?? RANGES[0];
+  const period = customOk ? customOk.title : rangeTitle(range);
+  const jobsLabel = customOk ? `Jobs posted ${customOk.title}` : preset.jobs;
+  const activityLabel = customOk ? customOk.label : preset.activity;
+  const isToday = !customOk && range === 'today';
   const p = d.period;
   const ops = d.todayOps;
   const fees = d.fees;
@@ -64,8 +74,17 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       active="/dashboard"
       title="Dashboard"
       sub={dateLine()}
-      right={<PillRow active={range} pills={RANGES.map((r) => ({ key: r.key, label: r.label, href: r.key === 'today' ? '/dashboard' : `/dashboard?range=${r.key}` }))} />}
+      right={<PillRow active={wantsCustom ? 'custom' : range} pills={[...RANGES.map((r) => ({ key: r.key as string, label: r.label as string, href: r.key === 'today' ? '/dashboard' : `/dashboard?range=${r.key}` })), { key: 'custom', label: 'Custom', href: '/dashboard?range=custom' }]} />}
     >
+      {wantsCustom ? (
+        <form method="get" action="/dashboard" className="card row wrap g8" style={{ alignItems: 'flex-end' }}>
+          <input type="hidden" name="range" value="custom" />
+          <label className="col" style={{ gap: 4 }}><span className="mut b" style={{ fontSize: 13 }}>From (included)</span><input className="inp" type="date" name="from" min="2020-01-01" defaultValue={customOk?.from ?? sp.from ?? ''} required /></label>
+          <label className="col" style={{ gap: 4 }}><span className="mut b" style={{ fontSize: 13 }}>To (included)</span><input className="inp" type="date" name="to" min="2020-01-01" defaultValue={customOk?.to ?? sp.to ?? ''} required /></label>
+          <button className="btn" type="submit">Show</button>
+          <span className="mut" style={{ fontSize: 13 }}>{customOk ? 'Whole Karachi days, both dates included. At most one year.' : custom && !custom.ok && (sp.from || sp.to) ? `${custom.hint} Until then the figures are for today.` : 'Choose two dates. Until then the figures are for today.'}</span>
+        </form>
+      ) : null}
       {error ? <div className="note red" role="alert">The numbers could not be loaded. Reload the page. If it keeps happening, sign out and in again.</div> : null}
 
       <div className="grid4">
@@ -88,8 +107,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             {d.reports.unsafe === 0 && d.reports.high === 0 ? <span className="chip c-ok">No unsafe cases</span> : null}
           </span>
         </Link>
-        <Link className="card stat" href={range === 'today' ? '/jobs?today=1' : '/jobs'}>
-          <span>{range === 'today' ? 'Jobs today' : `Jobs posted, last ${range.replace('d', '')} days`}</span>
+        <Link className="card stat" href={isToday ? '/jobs?today=1' : '/jobs'}>
+          <span>{jobsLabel}</span>
           <b>{p.jobsPosted}</b>
           <span className="chip c-ok" style={{ alignSelf: 'flex-start' }}>{d.jobsToday.inProgress} in progress now</span>
         </Link>
@@ -228,7 +247,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       <div className="card col" style={{ gap: 4, padding: '20px 20px 8px' }}>
         <div className="row sb wrap" style={{ marginBottom: 4 }}>
           <h2 className="h2">Recent activity</h2>
-          <span className="mut b" style={{ fontSize: 13 }}>{range === 'today' ? 'Today' : `Last ${range.replace('d', '')} days`}, newest first</span>
+          <span className="mut b" style={{ fontSize: 13 }}>{activityLabel}, newest first</span>
         </div>
         <div className="row wrap" style={{ gap: '6px 18px', padding: '4px 0 12px' }}>
           {summary.map((s) => (

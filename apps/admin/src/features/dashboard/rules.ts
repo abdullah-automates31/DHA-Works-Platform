@@ -19,10 +19,13 @@ export function stageHref(key: keyof Stages): string {
 }
 
 export const RANGES = [
-  { key: 'today', label: 'Today', title: 'today' },
-  { key: '7d', label: '7 days', title: 'in the last 7 days' },
-  { key: '30d', label: '30 days', title: 'in the last 30 days' },
-  { key: '90d', label: '90 days', title: 'in the last 90 days' },
+  { key: 'today', label: 'Today', title: 'today', jobs: 'Jobs today', activity: 'Today' },
+  { key: 'yesterday', label: 'Yesterday', title: 'yesterday', jobs: 'Jobs posted yesterday', activity: 'Yesterday' },
+  { key: '7d', label: '7 days', title: 'in the last 7 days', jobs: 'Jobs posted, last 7 days', activity: 'Last 7 days' },
+  { key: '30d', label: '30 days', title: 'in the last 30 days', jobs: 'Jobs posted, last 30 days', activity: 'Last 30 days' },
+  { key: '90d', label: '90 days', title: 'in the last 90 days', jobs: 'Jobs posted, last 90 days', activity: 'Last 90 days' },
+  { key: 'this_month', label: 'This month', title: 'this month', jobs: 'Jobs posted this month', activity: 'This month' },
+  { key: 'prev_month', label: 'Last month', title: 'last month', jobs: 'Jobs posted last month', activity: 'Last month' },
 ] as const;
 export type Range = (typeof RANGES)[number]['key'];
 
@@ -32,6 +35,45 @@ export function parseRange(v: unknown): Range {
 
 export function rangeTitle(r: Range): string {
   return RANGES.find((x) => x.key === r)?.title ?? 'today';
+}
+
+// ---- Custom range (migration 0103): two whole Karachi days, both included -------------------------------------------------------
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export const CUSTOM_MIN = '2020-01-01';
+export const CUSTOM_MAX_DAYS = 365;
+
+/** A real calendar date written 2026-12-05 (not 2026-02-30, not 5/12/2026). Returns its day number (days since 1970), or null. */
+export function dayNumber(v: unknown): number | null {
+  if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return null;
+  const [y, m, d] = v.split('-').map(Number) as [number, number, number];
+  const t = Date.UTC(y, m - 1, d);
+  const back = new Date(t);
+  if (back.getUTCFullYear() !== y || back.getUTCMonth() !== m - 1 || back.getUTCDate() !== d) return null;
+  return t / 86_400_000;
+}
+
+/** "5 Dec 2026". */
+export function dayText(v: string): string {
+  const [y, m, d] = v.split('-').map(Number) as [number, number, number];
+  return `${d} ${MONTHS[m - 1] ?? ''} ${y}`;
+}
+
+export type CustomRange =
+  | { ok: true; from: string; to: string; rpc: string; title: string; label: string }
+  | { ok: false; hint: string };
+
+/** The two dates of the custom form. The database checks again; this only gives a friendly message and builds the period text. */
+export function parseCustomRange(from: unknown, to: unknown): CustomRange {
+  const f = dayNumber(from);
+  const t = dayNumber(to);
+  if (f === null || t === null) return { ok: false, hint: 'Choose a start date and an end date.' };
+  if (f > t) return { ok: false, hint: 'The start date is after the end date.' };
+  if (f < (dayNumber(CUSTOM_MIN) as number)) return { ok: false, hint: `Dates start from ${dayText(CUSTOM_MIN)}.` };
+  if (t - f > CUSTOM_MAX_DAYS) return { ok: false, hint: 'Choose at most one year.' };
+  const fs = from as string;
+  const ts = to as string;
+  const label = f === t ? dayText(fs) : `${dayText(fs)} to ${dayText(ts)}`;
+  return { ok: true, from: fs, to: ts, rpc: `custom:${fs}:${ts}`, title: f === t ? `on ${dayText(fs)}` : `from ${dayText(fs)} to ${dayText(ts)}`, label };
 }
 
 export const PRIORITY_CHIP: Record<Priority, { label: string; tone: 'red' | 'wait' | 'blue' | 'gray' }> = {

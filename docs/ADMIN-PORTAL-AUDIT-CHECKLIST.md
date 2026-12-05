@@ -162,13 +162,13 @@ Legend: **Done** = built. **Partial** = built in part (what is missing is listed
 6. **The Jobs list cannot filter by date, worker or resident**, and cannot show payment or report indicators.
 7. **Rule changes in Settings carry no reason box.**
 
-## Recommended implementation order (items 1 and 2 BUILT 5 Dec, local only; the rest not started)
+## Recommended implementation order (items 1 to 3 BUILT 5 Dec; the rest not started)
 
 Small, read-only or low-risk first; none conflicts with an owner rule.
 
 1. **(BUILT 5 Dec, not committed, not on DEV: migration 0102 `admin_job_money`; job page cards "DHA fee and dues" and "All quotes"; pgTAP `admin_job_money` green on TEST, proved able to fail.)** **Job page: DHA fee, due and payment status, and every quote.** Read-only; reuses the dues data; staff and worker only, never customer-visible. Answers "worker disputes the fee" in one screen.
 2. **(BUILT 5 Dec, same state: `admin_worker_live_jobs`, list inside the Suspend box.)** **Pre-suspend check:** show the worker's live jobs (count and codes) in the Suspend box before the button; no change to the suspend rule.
-3. **Dashboard date filters** (Yesterday, this month, previous month, custom).
+3. **(BUILT 5 Dec: migration 0103 `admin_dashboard` accepts yesterday, this_month, prev_month and `custom:YYYY-MM-DD:YYYY-MM-DD`; applied on DEV after pgTAP `admin_dashboard_ranges` passed on TEST and was proved able to fail with four sabotages; portal pills Yesterday, This month, Last month, Custom with a date form; portal push waits for the owner.)** **Dashboard date filters** (Yesterday, this month, previous month, custom).
 4. **Jobs list filters:** date range, worker, resident, plus a report and a payment indicator.
 5. **Person page tabs:** Jobs and Reports (data exists in `admin_user_detail` and the lists).
 6. **CSV export** for Workers, Jobs, Dues and the audit log (staff only; no CNIC).
