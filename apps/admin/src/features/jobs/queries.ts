@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@dha/supabase';
 import { PAGE_SIZE, type JobFilter, type JobStage } from '../../lib/format.ts';
 import { safePath } from '../../lib/json.ts';
-import { parseCancellations, parseJobCounts, parseJobDetail, parseJobMoney, parseJobs, parseLiveJobs, type JobDetail, type JobMoney, type LiveJob } from './parse.ts';
+import { parseCancellations, parseJobCounts, parseJobDetail, parseJobMoney, parseJobSchedule, parseJobs, parseLiveJobs, type JobDetail, type JobMoney, type JobSchedule, type LiveJob } from './parse.ts';
 
 type Client = SupabaseClient<Database>;
 
@@ -28,6 +28,12 @@ export async function loadJobDetail(supabase: Client, id: string): Promise<JobDe
 export async function loadJobMoney(supabase: Client, id: string): Promise<JobMoney | null> {
   const { data, error } = await supabase.rpc('admin_job_money', { p_job: id });
   return error ? null : parseJobMoney(data);
+}
+
+/** The visit time history and the overdue state of a job (migration 0105). Staff only; null if the call fails. */
+export async function loadJobSchedule(supabase: Client, id: string): Promise<JobSchedule | null> {
+  const { data, error } = await supabase.rpc('admin_job_schedule', { p_job: id });
+  return error ? null : parseJobSchedule(data);
 }
 
 /** The jobs that suspending this worker would flag (migration 0102). */

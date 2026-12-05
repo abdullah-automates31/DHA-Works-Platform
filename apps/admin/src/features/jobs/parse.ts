@@ -1,5 +1,5 @@
 // Jobs, job detail and cancellation requests (migration 0041).
-import { rupees } from '../../lib/format.ts';
+import { dateOnly, dateTime, rupees, timeOnly } from '../../lib/format.ts';
 import { arr, bool, int, isUuid, num, obj, page, str, strs } from '../../lib/json.ts';
 
 export type JobRow = {
@@ -167,4 +167,80 @@ export function parseCancellations(json: unknown) {
       jobCode: str(r.job_code) ?? '', jobTitle: str(r.job_title) ?? '', jobStatus: str(r.job_status) ?? '', phase: int(r.phase),
     };
   });
+}
+
+/** Migration 0105, admin_job_schedule: what the customer asked for, the time each worker proposed, every request for another time and its answer, the agreed time and the overdue state. Staff only. */
+export type ScheduleRequest = {
+  round: number; from: string | null; to: string | null; status: 'pending' | 'accepted' | 'countered' | 'declined';
+  responseTime: string | null; askedAt: string | null; answeredAt: string | null;
+};
+export type ScheduleQuote = {
+  id: string; workerName: string; status: string; accepted: boolean; proposedStart: string | null; visitStart: string | null;
+  revision: number; requests: ScheduleRequest[];
+};
+export type JobSchedule = {
+  preferredDate: string | null; windowFrom: string | null; windowTo: string | null; urgency: string | null; agreedStart: string | null;
+  overdue: { since: string | null; minutes: number } | null; quotes: ScheduleQuote[];
+};
+
+const REQUEST_STATUSES = ['pending', 'accepted', 'countered', 'declined'] as const;
+
+export function parseJobSchedule(json: unknown): JobSchedule | null {
+  const o = obj(json);
+  if (!o) return null;
+  const req = obj(o.requested);
+  const agreed = obj(o.agreed);
+  const od = obj(o.overdue);
+  return {
+    preferredDate: str(req?.preferred_date), windowFrom: str(req?.window_from), windowTo: str(req?.window_to), urgency: str(req?.urgency),
+    agreedStart: str(agreed?.start),
+    overdue: od ? { since: str(od.since), minutes: int(od.minutes) } : null,
+    quotes: arr(o.quotes).flatMap((raw) => {
+      const q = obj(raw);
+      if (!q || !isUuid(q.id) || !str(q.status)) return [];
+      const requests = arr(q.requests).flatMap((rr) => {
+        const r = obj(rr);
+        const status = r ? REQUEST_STATUSES.find((s) => s === r.status) : undefined;
+        if (!r || !status) return [];
+        return [{ round: int(r.round), from: str(r.from), to: str(r.to), status, responseTime: str(r.response_time), askedAt: str(r.asked_at), answeredAt: str(r.answered_at) }];
+      });
+      return [{
+        id: q.id, workerName: str(q.worker_name) ?? 'Unknown', status: q.status as string, accepted: bool(q.accepted),
+        proposedStart: str(q.proposed_start), visitStart: str(q.visit_start), revision: int(q.revision), requests,
+      }];
+    }),
+  };
+}
+
+/** "Overdue by 3 hours" or "Overdue by 1 day": counted from the agreed start, like the worker app. */
+export function overdueByText(minutes: number): string {
+  const hours = Math.floor(Math.max(minutes, 0) / 60);
+  if (hours >= 24) {
+    const days = Math.floor(hours / 24);
+    return `Overdue by ${days} day${days === 1 ? '' : 's'}`;
+  }
+  return `Overdue by ${hours} hour${hours === 1 ? '' : 's'}`;
+}
+
+/** What the customer asked for. Since 0085 the customer picks only the day; an old job may carry a time or no day at all. */
+export function requestedVisitText(s: Pick<JobSchedule, 'preferredDate' | 'windowFrom' | 'windowTo'>): string {
+  if (!s.preferredDate) return 'No day chosen';
+  const day = dateOnly(s.preferredDate);
+  if (!s.windowFrom) return `${day} (day only, the worker proposes the time)`;
+  return `${day}, ${s.windowFrom.slice(0, 5)}${s.windowTo ? ` to ${s.windowTo.slice(0, 5)}` : ''}`;
+}
+
+/** The time or window the customer asked the worker for. */
+export function timeAskText(r: Pick<ScheduleRequest, 'from' | 'to'>): string {
+  if (!r.from) return '-';
+  return r.to ? `${dateTime(r.from)} to ${timeOnly(r.to)}` : dateTime(r.from);
+}
+
+/** The worker's answer to a request for another time. */
+export function timeAnswerText(r: Pick<ScheduleRequest, 'status' | 'responseTime' | 'answeredAt'>): string {
+  const when = r.answeredAt ? ` (${dateTime(r.answeredAt)})` : '';
+  if (r.status === 'pending') return 'Waiting for the worker to answer';
+  if (r.status === 'accepted') return `The worker accepted${r.responseTime ? ` ${dateTime(r.responseTime)}` : ''}${when}`;
+  if (r.status === 'countered') return `The worker suggested ${r.responseTime ? dateTime(r.responseTime) : 'another time'}${when}`;
+  return `The worker declined, so the quote was withdrawn${when}`;
 }

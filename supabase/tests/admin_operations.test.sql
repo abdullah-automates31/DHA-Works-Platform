@@ -328,8 +328,13 @@ select throws_ok(format($$select public.admin_job_resume(%L, 'Looks fine')$$, (s
                  'the worker is suspended: reactivate the worker first, or replace the worker, or cancel the job', 'a job cannot resume with a suspended worker');
 select throws_ok(format($$select public.admin_job_resume(%L, 'Looks fine')$$, (select j_open from t)), 'P0001', 'this job is not under review', 'a job that is not flagged is refused');
 select public.admin_set_account_status('00000000-0000-0000-0000-0000000000b2', false, 'Cleared');
-select public.admin_job_resume((select j_susp from t), 'Worker cleared, carry on');
-select is((select under_review_reason from public.jobs where id = (select j_susp from t)), null, 'the flag is cleared once the worker is active again');
+-- Migration 0104: reactivating the worker clears the suspension flag itself; Resume is still there for a job flagged for another reason.
+select is((select under_review_reason from public.jobs where id = (select j_susp from t)), null, 'the flag is cleared once the worker is active again (by the reactivation, since 0104)');
+select tests.back();
+update public.jobs set under_review_reason = 'report_unsafe' where id = (select j_susp from t);
+select tests.act('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000a101');
+select public.admin_job_resume((select j_susp from t), 'Report looked at, carry on');
+select is((select under_review_reason from public.jobs where id = (select j_susp from t)), null, 'staff can still resume a job by hand');
 
 select throws_ok(format($$select public.admin_job_replace_worker(%L, 'Worker unavailable')$$, (select j_susp from t)), 'P0001',
                  'the worker can only be replaced before the work starts', 'only a scheduled job can change worker');

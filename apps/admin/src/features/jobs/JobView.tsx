@@ -10,8 +10,8 @@ import { CANCEL_REASON_TEXT, ago, dateOnly, dateTime, jobStatus, phoneText, PROG
 import { isUuid } from '@/lib/json';
 import { initials } from '../verification/rules';
 import { cancelJobAction, decideCancellationAction, replaceWorkerAction, resumeJobAction } from './actions';
-import { quoteStatusText, dueSummaryText } from './parse';
-import { jobMediaUrls, loadJobDetail, loadJobMoney } from './queries';
+import { quoteStatusText, dueSummaryText, overdueByText, requestedVisitText, timeAnswerText, timeAskText } from './parse';
+import { jobMediaUrls, loadJobDetail, loadJobMoney, loadJobSchedule } from './queries';
 
 const CANCELLABLE = ['open', 'interested', 'quoted', 'scheduled', 'in_progress', 'completed', 'disputed'];
 
@@ -27,10 +27,11 @@ export async function JobView({ id }: { id: string }) {
   const d = await loadJobDetail(supabase, id);
   if (!d) notFound();
   const j = d.job;
-  const [avatars, urls, money] = await Promise.all([
+  const [avatars, urls, money, schedule] = await Promise.all([
     loadAvatarSrcs(supabase, [d.resident?.id, d.worker?.id]),
     jobMediaUrls(supabase, [...d.photos, ...(d.job.voicePath ? [d.job.voicePath] : [])]),
     loadJobMoney(supabase, id),
+    loadJobSchedule(supabase, id),
   ]);
   const st = jobStatus(j.status);
   const done = progressDone(j.status);
@@ -58,10 +59,11 @@ export async function JobView({ id }: { id: string }) {
       title={`Job ${j.code}`}
       sub={`Posted ${dateTime(j.postedAt ?? j.createdAt)} · Phase ${j.phase}, ${j.lane}${j.plotNo ? `, House ${j.plotNo}` : ''}`}
       back={{ href: '/jobs', label: 'Jobs' }}
-      right={<div className="row g8">{openReports.length > 0 ? <Chip tone="red">{openReports.length} open report{openReports.length === 1 ? '' : 's'}</Chip> : null}{pending ? <Chip tone="pur">Cancel requested</Chip> : null}<Chip tone={st.tone}>{st.label}</Chip></div>}
+      right={<div className="row g8">{openReports.length > 0 ? <Chip tone="red">{openReports.length} open report{openReports.length === 1 ? '' : 's'}</Chip> : null}{schedule?.overdue ? <Chip tone="red">{overdueByText(schedule.overdue.minutes)}</Chip> : null}{pending ? <Chip tone="pur">Cancel requested</Chip> : null}<Chip tone={st.tone}>{st.label}</Chip></div>}
     >
       {review ? <div className="note y" role="status"><Icon>{ICONS.info}</Icon><span><b>Under review: {review}.</b> Use the staff actions on the right to resume, replace the worker or cancel the job.</span></div> : null}
       {j.stuckSince ? <div className="note y" role="status"><Icon>{ICONS.info}</Icon><span><b>This job looks stuck</b> ({j.stuckReason ?? 'no update'}) since {ago(j.stuckSince)}.</span></div> : null}
+      {schedule?.overdue ? <div className="note y" role="status"><Icon>{ICONS.info}</Icon><span><b>This visit is overdue.</b> The agreed time was {dateOnly(schedule.agreedStart)}, {timeOnly(schedule.agreedStart)}; more than two hours have passed. See Visit time below for what was agreed.</span></div> : null}
       {dead ? <div className="note g"><Icon>{ICONS.info}</Icon><span><b>This job is {j.status}.</b>{j.cancelReason ? ` Reason: ${j.cancelReason}.` : ''}{j.cancelledByName ? ` By ${j.cancelledByName}.` : ''}</span></div> : null}
 
       <div className="split">
@@ -168,6 +170,28 @@ export async function JobView({ id }: { id: string }) {
               </div>
             </>
           ) : <div className="note y" role="status"><Icon>{ICONS.info}</Icon><span>The DHA fee and the list of quotes could not be loaded. Reload the page to try again.</span></div>}
+          {schedule ? (
+            <div className="card col">
+              <div className="row sb"><div className="h3">Visit time</div><span className="mut" style={{ fontSize: 12.5 }}>Only the start is shown; nobody decides an end time.</span></div>
+              <div className="row sb"><span className="mut b">Customer asked for</span><b>{requestedVisitText(schedule)}</b></div>
+              <div className="row sb"><span className="mut b">Agreed visit</span><b>{schedule.agreedStart ? `${dateOnly(schedule.agreedStart)}, ${timeOnly(schedule.agreedStart)}` : 'Not agreed yet'}</b></div>
+              {schedule.overdue ? <div className="row sb"><span className="mut b">Overdue</span><b style={{ color: 'var(--red, #c0392b)' }}>{overdueByText(schedule.overdue.minutes)} (the visit time passed {ago(schedule.agreedStart)})</b></div> : null}
+              {schedule.quotes.length === 0 ? <span className="mut">No worker has proposed a time yet.</span> : null}
+              {schedule.quotes.map((x) => (
+                <div key={x.id} className="col g4" style={{ borderTop: '1px solid var(--line, #e6e6e6)', paddingTop: 10 }}>
+                  <div className="row sb"><b>{x.workerName}</b>{x.accepted ? <Chip tone="ok">Accepted</Chip> : <span className="mut">{quoteStatusText({ status: x.status, held: false })}</span>}</div>
+                  <div className="row sb" style={{ fontSize: 13 }}><span className="mut b">First proposed</span><span>{x.proposedStart ? dateTime(x.proposedStart) : 'Not recorded'}</span></div>
+                  {x.visitStart && x.visitStart !== x.proposedStart ? <div className="row sb" style={{ fontSize: 13 }}><span className="mut b">Time on the quote now</span><span>{dateTime(x.visitStart)}</span></div> : null}
+                  {x.requests.length === 0 ? <span className="mut" style={{ fontSize: 13 }}>No request for another time.</span> : x.requests.map((r) => (
+                    <div key={r.round} className="col g4" style={{ fontSize: 13 }}>
+                      <div><b>Request {r.round}:</b> the customer asked for {timeAskText(r)} <span className="mut">({dateTime(r.askedAt)})</span></div>
+                      <div className="mut">{timeAnswerText(r)}</div>
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          ) : <div className="note y" role="status"><Icon>{ICONS.info}</Icon><span>The visit time history could not be loaded. Reload the page to try again.</span></div>}
         </div>
 
         <div className="col" style={{ gap: 16 }}>
