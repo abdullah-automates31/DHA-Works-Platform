@@ -1,5 +1,7 @@
-// Idle logout: a signed-in staff member who does nothing for 30 minutes is signed out (Supabase's own session
-// timebox needs a paid plan). Pure rules here; src/proxy.ts applies them with an HttpOnly cookie.
+// Idle logout (OFF by default, see IDLE_LIMIT_MS): when a finite limit is set, a signed-in staff member who does nothing
+// for that long is signed out. Pure rules here; src/proxy.ts applies them with an HttpOnly cookie. This is only a
+// convenience: a thief who copies the cookies copies this one too. The real limit is server-side: a verified admin
+// session ends 12 hours after the emailed code (migration 0095, private.admin_session_max_age()).
 
 /** No idle logout (user decision, 14 Nov 2026): staff stay signed in until they sign out. A finite IDLE_LIMIT_SECONDS (5 or more) turns it back on for tests. */
 export const IDLE_LIMIT_MS = Number.POSITIVE_INFINITY;

@@ -79,6 +79,15 @@ select is(tests.try_upload('report-media', '00000000-0000-0000-0000-0000000000b2
 select is(tests.try_upload('worker-media', '00000000-0000-0000-0000-0000000000b2/ok.jpg'), true, 'the cap is per bucket');
 select tests.back();
 
+-- 0096: a file name that walks out of the owner's folder is refused in any bucket; a normal name still works
+select tests.act('00000000-0000-0000-0000-0000000000a1');
+select is(tests.try_upload('job-media', '00000000-0000-0000-0000-0000000000a1/guard-ok.jpg'), true, 'a normal file name is accepted');
+select is(tests.try_upload('job-media', '00000000-0000-0000-0000-0000000000a1/../00000000-0000-0000-0000-0000000000a2/x.jpg'), false, 'a name with a ".." folder is refused (0096)');
+select is(tests.try_upload('job-media', '00000000-0000-0000-0000-0000000000a1//x.jpg'), false, 'an empty folder (double slash) is refused');
+select is(tests.try_upload('job-media', '/00000000-0000-0000-0000-0000000000a1/x.jpg'), false, 'a leading slash is refused');
+select is(tests.try_upload('job-media', '00000000-0000-0000-0000-0000000000a1/photo..jpg'), true, 'dots inside a file name are fine');
+select tests.back();
+
 -- ---------------------------------------------------------------- B. who reads worker-media
 insert into storage.objects (bucket_id, name, owner_id) values
   ('worker-media', '00000000-0000-0000-0000-0000000000b1/voice.m4a', '00000000-0000-0000-0000-0000000000b1');
