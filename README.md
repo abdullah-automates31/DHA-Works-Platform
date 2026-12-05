@@ -2,7 +2,7 @@
 
 A home-services marketplace for DHA Karachi. A verified resident posts a repair job with photos, several **verified** workers send **itemised quotes**, the resident accepts one, the work is done, and the customer pays **cash**. DHA staff verify every worker and resident and handle reports.
 
-> Status (5 Dec 2026): **the database (migrations 0001 to 0096), the Worker app and the admin portal are built, tested and running on the hosted DEV project; the admin portal is live on Vercel; the customer app is Shariq Bhai's separate Kotlin repository, to which we send pull requests.** Not production-ready (3 Dec audit): see [docs/MVP-READINESS.md](docs/MVP-READINESS.md). Start with [docs/PROJECT-OVERVIEW.md](docs/PROJECT-OVERVIEW.md) (one page for everything) and [docs/HANDOVER.md](docs/HANDOVER.md) section 0 (newest facts and next steps); release tags are in [docs/RELEASES.md](docs/RELEASES.md).
+> Status (5 Dec 2026): **the database (migrations 0001 to 0097), the Worker app and the admin portal are built, tested and running on the hosted DEV project; the admin portal is live on Vercel; the customer app is Shariq Bhai's separate Kotlin repository, to which we send pull requests.** Not production-ready (3 Dec audit): see [docs/MVP-READINESS.md](docs/MVP-READINESS.md). Start with [docs/PROJECT-OVERVIEW.md](docs/PROJECT-OVERVIEW.md) (one page for everything) and [docs/HANDOVER.md](docs/HANDOVER.md) section 0 (newest facts and next steps); release tags are in [docs/RELEASES.md](docs/RELEASES.md).
 
 ## The three products
 
@@ -61,7 +61,7 @@ DHA-WORKS/
   packages/
     supabase/      generated database types (never hand-edit)
   supabase/
-    migrations/    SQL (schema, RLS, functions): 99 files, 0001 to 0096
+    migrations/    SQL (schema, RLS, functions): 100 files, 0001 to 0097
     functions/     Edge Functions: admin-2fa, admin-password-reset, send-push
     tests/         pgTAP tests: 63 files
     dev/           fake-data scripts for hosted DEV (read the header of each first)
