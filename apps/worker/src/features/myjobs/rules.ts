@@ -23,6 +23,12 @@ export type MyJob = {
   floor: string | null;
   cancellationPending: boolean;
   cashRecorded?: boolean; // the worker has already entered the cash amount (since worker-only cash the job is then cash_collected; kept as a guard)
+  // Why and when a closed job closed (migration 0099); all empty for a job that is not closed.
+  closureKind?: 'cancelled' | 'expired' | 'closed_no_visit' | null;
+  closedAt?: string | null;
+  closureReason?: string | null; // what DHA staff wrote; only the worker the job was assigned to receives it
+  closedByStaff?: boolean;
+  closureDetail?: number | null; // hours an open job was live, or the days set for closing a job nobody visited
 };
 
 export type JobKind =
@@ -65,7 +71,7 @@ export function jobKind(job: Pick<MyJob, 'status' | 'isMine' | 'myQuoteStatus'>)
 }
 
 // ---------------------------------------------------------------- tabs
-export type MyJobsTab = 'active' | 'completed' | 'all';
+export type MyJobsTab = 'active' | 'completed' | 'all' | 'overdue';
 
 const ACTIVE: JobKind[] = ['interested', 'quoted', 'scheduled', 'in_progress', 'completed', 'disputed'];
 const FINISHED: JobKind[] = ['cash_collected', 'reviewed'];
@@ -77,7 +83,16 @@ const FINISHED: JobKind[] = ['cash_collected', 'reviewed'];
  */
 export function inTab(kind: JobKind, tab: MyJobsTab): boolean {
   if (tab === 'all') return true;
+  // Overdue needs the visit time as well as the kind: use inTabJob. By kind alone only a scheduled job can be overdue.
+  if (tab === 'overdue') return kind === 'scheduled';
   return (tab === 'active' ? ACTIVE : FINISHED).includes(kind);
+}
+
+/** The same as inTab, but for the Overdue tab it also checks the agreed time (the fixed two-hour rule). */
+export function inTabJob(job: Pick<MyJob, 'status' | 'isMine' | 'myQuoteStatus' | 'scheduledStart'>, tab: MyJobsTab, now: Date = new Date()): boolean {
+  const kind = jobKind(job);
+  if (tab === 'overdue') return isOverdue(kind, job.scheduledStart, now);
+  return inTab(kind, tab);
 }
 
 const ORDER: JobKind[] = ['in_progress', 'scheduled', 'completed', 'disputed', 'quoted', 'interested', 'cash_collected', 'reviewed', 'not_chosen', 'cancelled', 'expired'];
@@ -173,6 +188,54 @@ export function isOverdue(kind: JobKind, start: string | null | undefined, now: 
 /** The chip shown instead of "Scheduled" while a visit is overdue. */
 export function overdueChip(): ChipStyle {
   return { label: t('myjobs.chip.overdue'), bg: '#FADCDA', fg: '#99191A' };
+}
+
+/**
+ * How long a visit has been overdue, counted from the agreed time: whole hours up to a day ("2 hours", "23 hours"), then whole days
+ * ("1 day", "3 days"). Null when the time is missing or not yet overdue. It is worked out from `now`, so it grows while the screen stays open.
+ */
+export function overdueDuration(start: string | null | undefined, now: Date = new Date()): { unit: 'hour' | 'day'; n: number } | null {
+  if (!start) return null;
+  const at = new Date(start).getTime();
+  if (Number.isNaN(at) || now.getTime() <= at + OVERDUE_HOURS * 3_600_000) return null;
+  const hours = Math.floor((now.getTime() - at) / 3_600_000);
+  return hours >= 24 ? { unit: 'day', n: Math.floor(hours / 24) } : { unit: 'hour', n: hours };
+}
+
+/** "Overdue by 5 hours" or "Overdue by 1 day"; empty when the visit is not overdue. */
+export function overdueByText(start: string | null | undefined, now: Date = new Date()): string {
+  const d = overdueDuration(start, now);
+  if (!d) return '';
+  const key = d.unit === 'hour' ? (d.n === 1 ? 'myjobs.overdueByHour' : 'myjobs.overdueByHours') : d.n === 1 ? 'myjobs.overdueByDay' : 'myjobs.overdueByDays';
+  return t(key, { n: String(d.n) });
+}
+
+// ---------------------------------------------------------------- closed jobs (migration 0099)
+export type ClosureView = { title: string; lines: string[] };
+
+/**
+ * What the job screen says about a job that is cancelled or expired: what happened, when, and why where the database knows.
+ * The staff member is never named. A missing reason or time is handled in words, never left blank or invented.
+ */
+export function closureView(job: Pick<MyJob, 'closureKind' | 'closedAt' | 'closureReason' | 'closedByStaff' | 'closureDetail'>): ClosureView | null {
+  const kind = job.closureKind;
+  if (!kind) return null;
+  const lines: string[] = [];
+  const when = job.closedAt ? stamp(job.closedAt) : '';
+  if (when) lines.push(t('myjobs.closure.closedAt', { when }));
+  if (kind === 'cancelled') {
+    if (job.closedByStaff) lines.push(t('myjobs.closure.byStaff'));
+    const reason = (job.closureReason ?? '').trim();
+    lines.push(reason ? t('myjobs.closure.reason', { reason }) : t('myjobs.closure.noReason'));
+    return { title: t('myjobs.closure.cancelledTitle'), lines };
+  }
+  const n = typeof job.closureDetail === 'number' && Number.isFinite(job.closureDetail) ? job.closureDetail : null;
+  if (kind === 'expired') {
+    if (n !== null) lines.push(t('myjobs.closure.expiredBody', { n: String(n) }));
+    return { title: t('myjobs.closure.expiredTitle'), lines };
+  }
+  lines.push(t('myjobs.closure.closedNoVisitBody', { n: String(n ?? 0) }));
+  return { title: t('myjobs.closure.closedNoVisitTitle'), lines };
 }
 
 // ---------------------------------------------------------------- what the main button does
@@ -380,6 +443,11 @@ export function noteFor(job: MyJob, kind: JobKind, now: Date = new Date(), canCh
       const day = dayWord(job.scheduledStart, now);
       const when = day ? t('myjobs.note.visit', { day, window: windowText(job.scheduledStart, job.scheduledEnd) }) : t('myjobs.note.visitTbc');
       const place = [t('myjobs.note.placePhase', { phase: job.phase }), job.lane, job.plotNo ? t('myjobs.note.placeHouse', { plot: job.plotNo }) : '', job.floor ? t('myjobs.note.placeFloor', { floor: job.floor }) : ''].filter(Boolean).join(', ');
+      // An overdue visit is in the past: the upcoming-visit wording ("Visit today", "Running late? ... when you arrive") would be wrong
+      // and would contradict the red overdue box under it, so the headline and body say it has passed (audit item 1).
+      if (day && isOverdue('scheduled', job.scheduledStart, now)) {
+        return { headline: t('myjobs.note.visitPast', { day, window: windowText(job.scheduledStart, job.scheduledEnd) }), body: t('myjobs.note.scheduledOverdueBody', { place }) };
+      }
       // The customer chose the time; the worker cannot change it. A delay is handled by phone, not in the app.
       const guide = day ? t('myjobs.note.guideFixed') : t('myjobs.note.guideOpen');
       return { headline: when, body: t('myjobs.note.scheduledBody', { place, guide }) };

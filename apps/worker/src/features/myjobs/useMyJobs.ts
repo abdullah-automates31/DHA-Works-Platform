@@ -4,10 +4,10 @@ import { supabase } from '@/lib/supabase';
 import { usePaged, type Paged } from '@/lib/usePaged';
 
 import { firstActivePage, nextActivePage } from './activePaging';
-import { sortJobs, type MyJob, type MyJobsTab } from './rules';
+import { isOverdue, jobKind, OVERDUE_HOURS, sortJobs, type MyJob, type MyJobsTab } from './rules';
 
 export const MY_JOB_COLUMNS =
-  'id, code, status, title, phase, lane, scheduled_start, scheduled_end, started_at, completed_at, is_mine, my_quote_status, my_quote_total, resident_name, resident_phone, plot_no, floor, cancellation_pending, cash_recorded';
+  'id, code, status, title, phase, lane, scheduled_start, scheduled_end, started_at, completed_at, is_mine, my_quote_status, my_quote_total, resident_name, resident_phone, plot_no, floor, cancellation_pending, cash_recorded, closure_kind, closed_at, closure_reason, closed_by_staff, closure_detail';
 
 type Row = {
   id: string | null;
@@ -29,6 +29,11 @@ type Row = {
   floor: string | null;
   cancellation_pending: boolean | null;
   cash_recorded: boolean | null;
+  closure_kind: string | null;
+  closed_at: string | null;
+  closure_reason: string | null;
+  closed_by_staff: boolean | null;
+  closure_detail: number | null;
 };
 
 export function toMyJob(r: Row): MyJob {
@@ -52,6 +57,11 @@ export function toMyJob(r: Row): MyJob {
     floor: r.floor,
     cancellationPending: r.cancellation_pending === true,
     cashRecorded: r.cash_recorded === true,
+    closureKind: r.closure_kind === 'cancelled' || r.closure_kind === 'expired' || r.closure_kind === 'closed_no_visit' ? r.closure_kind : null,
+    closedAt: r.closed_at ?? null,
+    closureReason: r.closure_reason ?? null,
+    closedByStaff: r.closed_by_staff === true,
+    closureDetail: typeof r.closure_detail === 'number' ? r.closure_detail : null,
   };
 }
 
@@ -154,13 +164,32 @@ async function fetchPagedMore(view: 'completed' | 'all', current: MyJobsState): 
   return { jobs: mergeById(current.jobs, page.jobs), hasMore: page.hasMore, consumed: current.consumed + page.consumed };
 }
 
+// Overdue tab: the worker's own scheduled jobs whose agreed time passed more than two hours ago, the longest overdue first. A job stays here until its
+// status really changes (started, cancelled, closed): overdue never expires a job. The list is small by nature, so there is no paging.
+async function fetchOverdue(): Promise<MyJobsState | null> {
+  const cutoff = new Date(Date.now() - OVERDUE_HOURS * 3_600_000).toISOString();
+  const { data, error } = await supabase
+    .from('worker_jobs')
+    .select(MY_JOB_COLUMNS)
+    .eq('is_mine', true)
+    .eq('status', 'scheduled')
+    .lt('scheduled_start', cutoff)
+    .order('scheduled_start', { ascending: true })
+    .limit(100);
+  if (error) return null;
+  const jobs = (data ?? []).map((r) => toMyJob(r as Row)).filter((j) => isOverdue(jobKind(j), j.scheduledStart));
+  return { jobs, hasMore: false, consumed: jobs.length };
+}
+
 function fetchFirst(view: MyJobsView, count: number): Promise<MyJobsState | null> {
+  if (view === 'overdue') return fetchOverdue();
   if (view === 'everything') return fetchEverythingFirst(count);
   if (view === 'active') return fetchActiveFirst(count);
   return fetchPagedFirst(view, count);
 }
 
 async function fetchMore(view: MyJobsView, current: MyJobsState): Promise<MyJobsState | null> {
+  if (view === 'overdue') return current;
   if (view === 'everything') return fetchEverythingMore(current);
   if (view === 'active') return nextActivePage({ jobs: current.jobs, rest: current.rest ?? [] }, TAB_PAGE);
   return fetchPagedMore(view, current);

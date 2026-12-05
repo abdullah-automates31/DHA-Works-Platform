@@ -16,11 +16,12 @@ import { cancelHref, cashHref, changeQuoteHref, jobDetailsHref, quoteHref, repor
 import { visitText } from '@/features/quote/visit';
 import { pickImage } from '@/features/documents/pick';
 import { attachBill, buildBillPath, completeJob, startJob, type ActionClient, type Bill } from '@/features/myjobs/actions';
-import { canCall, canReport, canRequestCancellation, dialable, isOverdue, jobKind, noteFor, primaryAction, timeline, type JobKind } from '@/features/myjobs/rules';
+import { canCall, canReport, canRequestCancellation, closureView, dialable, isOverdue, jobKind, noteFor, overdueByText, primaryAction, timeline, type JobKind } from '@/features/myjobs/rules';
 import { useJobStatus } from '@/features/myjobs/useJobStatus';
 import { useJobInProgress } from '@/features/feed/useJobInProgress';
 import { t } from '@/i18n';
 import { callPhone } from '@/lib/call';
+import { useNow } from '@/lib/useNow';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { colors, fontFamily } from '@/theme';
@@ -135,11 +136,14 @@ export default function JobStatusScreen() {
   const kind: JobKind | null = job ? jobKind(job) : null;
   const canChangeQuote = kind === 'quoted' && ready?.extras.quoteStatus === 'sent' && ready.extras.quoteRevision === 0 && !ready.extras.timeRequest;
   const action = kind && job ? primaryAction(kind, job.cashRecorded === true, canChangeQuote) : null;
-  const now = new Date();
+  // Refreshed every minute, so the overdue state and "Overdue by 5 hours" stay right while the screen stays open.
+  const now = useNow();
   const visitLine = ready && (kind === 'quoted' || kind === 'scheduled') ? visitText(ready.extras.visitStart, ready.extras.visitEnd, now) : '';
   const phone = job && kind && canCall(kind) ? dialable(job.residentPhone) : null;
   // The agreed time passed two hours ago and the job was never started (migration 0088): ask what happened.
   const overdue = Boolean(kind) && isOverdue(kind as JobKind, ready?.extras.visitStart, now);
+  // A cancelled, expired or closed job says why and when it closed (migration 0099); the staff member is never named.
+  const closure = job ? closureView(job) : null;
 
   function confirmWithdraw(requestId: string) {
     Alert.alert(t('myjobs.withdrawConfirmTitle'), t('myjobs.withdrawConfirmBody'), [
@@ -281,17 +285,29 @@ export default function JobStatusScreen() {
             <View style={[styles.note, (kind === 'cancelled' || kind === 'disputed' || kind === 'expired') && { backgroundColor: colors.chip.declined.bg }]}>
               <Text style={styles.noteHead}>{noteFor(job, kind, now, canChangeQuote).headline}</Text>
               <Text style={styles.noteBody}>{noteFor(job, kind, now, canChangeQuote).body}</Text>
-              {visitLine ? <Text style={styles.noteHead}>{t('visit.yours', { when: visitLine })}</Text> : null}
+              {visitLine && !overdue ? <Text style={styles.noteHead}>{t('visit.yours', { when: visitLine })}</Text> : null}
               {kind === 'in_progress' && ready.extras.materials > 0 && !ready.extras.billAttached ? <Text style={styles.noteBody}>{t('myjobs.billNeeded')}</Text> : null}
             </View>
 
             {overdue ? (
               <View style={[styles.note, { backgroundColor: colors.chip.declined.bg }]} accessibilityRole="alert">
                 <Text style={styles.noteHead}>{t('myjobs.overdueTitle')}</Text>
+                <Text style={styles.noteHead}>{overdueByText(ready?.extras.visitStart, now)}</Text>
                 <Text style={styles.noteBody}>{t('myjobs.overdueBody')}</Text>
                 <Pressable accessibilityRole="button" onPress={() => router.push(cancelHref(job.id))} style={[styles.reportBtn, styles.outline]}>
                   <Text style={[styles.reportText, { color: colors.green }]}>{t('myjobs.overdueCouldNot')}</Text>
                 </Pressable>
+              </View>
+            ) : null}
+
+            {closure ? (
+              <View style={[styles.note, { backgroundColor: colors.chip.declined.bg }]} accessibilityRole="alert">
+                <Text style={styles.noteHead}>{closure.title}</Text>
+                {closure.lines.map((line) => (
+                  <Text key={line} style={styles.noteBody}>
+                    {line}
+                  </Text>
+                ))}
               </View>
             ) : null}
 

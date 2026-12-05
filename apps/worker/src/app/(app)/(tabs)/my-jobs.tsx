@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -8,13 +8,15 @@ import { LoadMoreFooter } from '@/components/LoadMoreFooter';
 import { JobCardSkeleton, SkeletonGroup } from '@/components/Skeleton';
 import { MyJobCard } from '@/components/MyJobParts';
 import { statusHref } from '@/features/job/routes';
-import { inTab, jobKind, type MyJobsTab } from '@/features/myjobs/rules';
+import { inTabJob, type MyJobsTab } from '@/features/myjobs/rules';
 import { useMyJobs } from '@/features/myjobs/useMyJobs';
 import { t } from '@/i18n';
+import { useNow } from '@/lib/useNow';
 import { colors, fontFamily } from '@/theme';
 
-const TABS: { key: MyJobsTab; label: 'myjobs.tabActive' | 'myjobs.tabCompleted' | 'myjobs.tabAll' }[] = [
+const TABS: { key: MyJobsTab; label: 'myjobs.tabActive' | 'myjobs.tabCompleted' | 'myjobs.tabOverdue' | 'myjobs.tabAll' }[] = [
   { key: 'active', label: 'myjobs.tabActive' },
+  { key: 'overdue', label: 'myjobs.tabOverdue' },
   { key: 'completed', label: 'myjobs.tabCompleted' },
   { key: 'all', label: 'myjobs.tabAll' },
 ];
@@ -27,13 +29,11 @@ export default function MyJobsScreen() {
   const [tab, setTab] = useState<MyJobsTab>('active');
   // Each tab loads and pages its own list, 20 cards at a time ("Show more" only when that tab has more).
   const { data, refresh, refreshing, loadMore, loadingMore, moreFailed } = useMyJobs(tab);
-  // Stable between renders so the memoised cards are not redrawn when a page loads or the tab changes back.
-  // `data` is only the trigger (a new load means a new "now"), it is not read inside
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const now = useMemo(() => new Date(), [data]);
+  // Refreshed every minute, so the Overdue chip, the Overdue tab and "Overdue by 5 hours" stay right on a screen left open.
+  const now = useNow();
   const openJob = useCallback((id: string) => router.push(statusHref(id)), [router]);
 
-  const jobs = data.status === 'ready' ? data.jobs.filter((j) => inTab(jobKind(j), tab)) : [];
+  const jobs = data.status === 'ready' ? data.jobs.filter((j) => inTabJob(j, tab, now)) : [];
 
   return (
     <View style={styles.root}>
@@ -78,8 +78,8 @@ export default function MyJobsScreen() {
 
         {data.status === 'ready' && jobs.length === 0 ? (
           <View style={styles.message}>
-            <Text style={styles.messageTitle}>{t(tab === 'completed' ? 'myjobs.emptyCompletedTitle' : 'myjobs.emptyTitle')}</Text>
-            <Text style={styles.messageBody}>{t(tab === 'completed' ? 'myjobs.emptyCompletedBody' : 'myjobs.emptyBody')}</Text>
+            <Text style={styles.messageTitle}>{t(tab === 'completed' ? 'myjobs.emptyCompletedTitle' : tab === 'overdue' ? 'myjobs.emptyOverdueTitle' : 'myjobs.emptyTitle')}</Text>
+            <Text style={styles.messageBody}>{t(tab === 'completed' ? 'myjobs.emptyCompletedBody' : tab === 'overdue' ? 'myjobs.emptyOverdueBody' : 'myjobs.emptyBody')}</Text>
           </View>
         ) : null}
 

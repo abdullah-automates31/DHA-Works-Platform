@@ -14,6 +14,7 @@ import {
   type MyJob,
   type TimelineStep,
   isOverdue,
+  overdueByText,
   overdueChip,
 } from '@/features/myjobs/rules';
 import { formatRupees } from '@/features/home/format';
@@ -119,6 +120,7 @@ export const MyJobCard = memo(function MyJobCard({
       {kind === 'scheduled' && visit ? (
         <View style={styles.visit}>
           <Text style={styles.visitText}>{visit}</Text>
+          {isOverdue(kind, job.scheduledStart, now) ? <Text style={styles.overdueText}>{overdueByText(job.scheduledStart, now)}</Text> : null}
         </View>
       ) : null}
 
@@ -179,6 +181,7 @@ const styles = StyleSheet.create({
   price: { fontFamily: fontFamily.extrabold, fontSize: 14, color: colors.green },
   visit: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   visitText: { fontFamily: fontFamily.bold, fontSize: 13, color: colors.muted },
+  overdueText: { fontFamily: fontFamily.extrabold, fontSize: 13, color: '#99191A' },
   due: { flex: 1, fontFamily: fontFamily.bold, fontSize: 13, color: colors.muted },
   timeline: { backgroundColor: '#fff', borderRadius: 20, paddingVertical: 14, paddingHorizontal: 16 },
   step: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },

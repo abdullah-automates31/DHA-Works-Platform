@@ -26,6 +26,10 @@ export interface PushContext {
   amount?: number | null;
   /** For a payment DHA decided: confirmed or rejected. */
   status?: string | null;
+  /** The job code ("DW-2807") when the notice carries it (expiry and overdue notices, 0098). */
+  code?: string | null;
+  /** The agreed visit time (ISO text) of an overdue job (0098). */
+  start?: string | null;
 }
 
 export interface PushText {
@@ -36,6 +40,24 @@ export interface PushText {
 type Template = (c: PushContext) => PushText;
 
 const rupees = (n: number) => `${n.toLocaleString("en-US")} Rs`;
+
+/** "DW-2807 (Fix the tap)" when the notice carries the job code, otherwise just the job title. */
+const named = (c: PushContext) => (c.code ? `${c.code} (${c.job})` : c.job);
+
+/** An agreed visit time in DHA's time zone, for example "Sat, Dec 5, 10:00 AM"; empty when it is missing or unreadable. */
+function karachiTime(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleString("en-US", {
+    timeZone: "Asia/Karachi",
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
 
 const resident: Record<string, Template> = {
   job_accepted: (c) => ({
@@ -179,7 +201,29 @@ const worker: Record<string, Template> = {
     title: "Cancellation declined",
     body: `Your request to cancel ${c.job} was declined.`,
   }),
-  job_expired: (c) => ({ title: "Job expired", body: `${c.job} expired.` }),
+  job_expired: (c) => ({ title: "Job expired", body: `${named(c)} expired.` }),
+  // The worker side of the 20-hour reminder (0098): sent to a worker who showed interest in, or quoted, a job that is about to expire.
+  job_expiring: (c) => ({
+    title: "Job expires soon",
+    body: `${named(c)} expires soon. Send or check your quote before it closes.`,
+  }),
+  // A scheduled visit became overdue (0098): sent once, to the assigned worker only. Overdue never closes the job.
+  job_overdue: (c) => {
+    const when = karachiTime(c.start);
+    return {
+      title: "Visit overdue",
+      body: `${named(c)} was booked for ${when || "an earlier time"} and has not been started. Open it to start the job, or tell DHA if you could not come.`,
+    };
+  },
+  // A complaint about the worker (0099). Nothing about who complained or what was said is ever put in the push.
+  report_about_review: () => ({
+    title: "A complaint is being reviewed",
+    body: "DHA is reviewing a complaint about one of your jobs. Open Reports to see its status.",
+  }),
+  report_about_closed: () => ({
+    title: "Complaint closed",
+    body: "DHA closed a complaint about one of your jobs with no action. Open Reports for details.",
+  }),
   job_stuck: (c) => ({
     title: "Job needs attention",
     body: `${c.job} needs an update.`,

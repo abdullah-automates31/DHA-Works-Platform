@@ -30,6 +30,12 @@ function jobName(n: Notice): string {
   return text(n.payload?.title) || t('notices.yourJob');
 }
 
+/** "DW-2807 (Fix the tap)" when the notice carries the job code (expiry and overdue notices, 0098), otherwise the plain name. */
+function jobRef(n: Notice): string {
+  const code = text(n.payload?.code);
+  return code ? `${code} (${jobName(n)})` : jobName(n);
+}
+
 export function describe(n: Notice, now: Date = new Date()): NoticeView {
   const job = jobName(n);
   switch (n.type) {
@@ -68,9 +74,23 @@ export function describe(n: Notice, now: Date = new Date()): NoticeView {
     case 'quote_rejected':
       return { title: t('notices.removedTitle'), body: t('notices.removedBody'), icon: 'alert', opensJob: false };
     case 'job_cancelled':
-      return { title: t('notices.jobCancelledTitle'), body: t('notices.jobCancelledBody'), icon: 'alert', opensJob: false };
+      // The assigned worker can open a cancelled job again (0099): the job screen says why it closed.
+      return { title: t('notices.jobCancelledTitle'), body: t('notices.jobCancelledBody'), icon: 'alert', opensJob: n.jobId !== null };
     case 'job_expired':
-      return { title: t('notices.jobExpiredTitle'), body: t('notices.jobExpiredBody', { job: capitalize(job) }), icon: 'info', opensJob: true };
+      return { title: t('notices.jobExpiredTitle'), body: t('notices.jobExpiredBody', { job: capitalize(jobRef(n)) }), icon: 'info', opensJob: true };
+    case 'job_expiring':
+      // The worker side of the 20-hour reminder (0098): the job is still open, so it opens the job screen.
+      return { title: t('notices.jobExpiringTitle'), body: t('notices.jobExpiringBody', { job: capitalize(jobRef(n)) }), icon: 'alert', opensJob: true };
+    case 'job_overdue': {
+      // A scheduled visit became overdue (0098): the job screen has the Start job and I could not come buttons.
+      const start = text(n.payload?.start);
+      const when = start ? `${dayWord(start, now)}, ${windowText(start, null)}` : t('notices.earlierTime');
+      return { title: t('notices.jobOverdueTitle'), body: t('notices.jobOverdueBody', { job: capitalize(jobRef(n)), when }), icon: 'alert', opensJob: true };
+    }
+    case 'report_about_review':
+      return { title: t('notices.reportAboutReviewTitle'), body: t('notices.reportAboutReviewBody'), icon: 'info', opensJob: false, opensReports: true };
+    case 'report_about_closed':
+      return { title: t('notices.reportAboutClosedTitle'), body: t('notices.reportAboutClosedBody'), icon: 'info', opensJob: false, opensReports: true };
     case 'cash_collected':
       return { title: t('notices.cashCollectedTitle'), body: t('notices.cashCollectedBody', { job }), icon: 'check', opensJob: true };
     case 'cash_disputed':

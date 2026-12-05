@@ -280,3 +280,89 @@ test('every list shows 20 cards, then Show more only when a 21st exists (owner, 
   assert.match(read('../notifications/useNotifications.ts'), /export const PAGE = 20;/);
   assert.match(read('../myreports/useMyReports.ts'), /export const PAGE = 20;/);
 });
+
+// ---- audit items 1 to 3: overdue duration and tab, closure information, the overdue wording of the green card -------------------------
+test('how long a visit has been overdue counts from the agreed time: hours, then days (audit item 1)', async () => {
+  const { overdueDuration, overdueByText } = await import('./rules.ts');
+  const start = new Date(2026, 9, 24, 10, 0).toISOString();
+  const later = (hours: number) => new Date(new Date(start).getTime() + hours * 3_600_000);
+  assert.equal(overdueDuration(start, later(1.9)), null, 'not overdue yet');
+  assert.equal(overdueDuration(start, later(2)), null, 'exactly two hours is not yet overdue (it is more than two hours)');
+  assert.deepEqual(overdueDuration(start, later(2.1)), { unit: 'hour', n: 2 });
+  assert.deepEqual(overdueDuration(start, later(5.9)), { unit: 'hour', n: 5 });
+  assert.deepEqual(overdueDuration(start, later(23.9)), { unit: 'hour', n: 23 });
+  assert.deepEqual(overdueDuration(start, later(24)), { unit: 'day', n: 1 });
+  assert.deepEqual(overdueDuration(start, later(71)), { unit: 'day', n: 2 });
+  assert.equal(overdueDuration(null, later(9)), null);
+  assert.equal(overdueDuration('not a date', later(9)), null);
+  assert.equal(overdueByText(start, later(2.5)), 'Overdue by 2 hours');
+  assert.equal(overdueByText(start, later(5.5)), 'Overdue by 5 hours');
+  assert.equal(overdueByText(start, later(30)), 'Overdue by 1 day');
+  assert.equal(overdueByText(start, later(80)), 'Overdue by 3 days');
+  assert.equal(overdueByText(start, later(1)), '', 'nothing is said while the visit is not overdue');
+});
+
+test('the duration grows while the screen stays open (it is worked out from the clock, not stored)', async () => {
+  const { overdueByText } = await import('./rules.ts');
+  const start = new Date(2026, 9, 24, 10, 0).toISOString();
+  assert.equal(overdueByText(start, new Date(2026, 9, 24, 12, 30)), 'Overdue by 2 hours');
+  assert.equal(overdueByText(start, new Date(2026, 9, 24, 13, 30)), 'Overdue by 3 hours');
+});
+
+test('the Overdue tab lists only scheduled visits more than two hours late, and a started or finished job drops out (audit item 1)', async () => {
+  const { inTabJob } = await import('./rules.ts');
+  const clock = new Date(2026, 9, 24, 14, 0);
+  const late = j({ status: 'scheduled', scheduledStart: at(24, 10) });
+  assert.equal(inTabJob(late, 'overdue', clock), true);
+  assert.equal(inTabJob(j({ status: 'scheduled', scheduledStart: at(24, 12, 30) }), 'overdue', clock), false, '1.5 hours late is not overdue');
+  assert.equal(inTabJob(j({ status: 'scheduled', scheduledStart: at(24, 18) }), 'overdue', clock), false, 'a future visit');
+  assert.equal(inTabJob(j({ status: 'in_progress', scheduledStart: at(24, 10) }), 'overdue', clock), false, 'started');
+  assert.equal(inTabJob(j({ status: 'completed', scheduledStart: at(24, 10) }), 'overdue', clock), false, 'completed');
+  assert.equal(inTabJob(j({ status: 'cash_collected', scheduledStart: at(24, 10) }), 'overdue', clock), false, 'cash collected');
+  assert.equal(inTabJob(j({ status: 'cancelled', scheduledStart: at(24, 10) }), 'overdue', clock), false, 'cancelled');
+  assert.equal(inTabJob(j({ status: 'expired', scheduledStart: at(24, 10) }), 'overdue', clock), false, 'expired');
+  assert.equal(inTabJob(late, 'active', clock), true, 'an overdue job is still in Active: overdue never hides or expires it');
+  assert.equal(inTabJob(late, 'all', clock), true);
+  assert.equal(inTabJob(late, 'completed', clock), false);
+});
+
+test('an overdue visit does not say "Visit today ... when you arrive": the green card says the time has passed (audit item 1)', () => {
+  const clock = new Date(2026, 9, 24, 14, 0);
+  const overdue = noteFor(j({ scheduledStart: at(24, 10), scheduledEnd: at(24, 11) }), 'scheduled', clock);
+  assert.equal(overdue.headline, 'Visit was today, 10 AM');
+  assert.doesNotMatch(overdue.body, /Running late|when you arrive/);
+  assert.match(overdue.body, /The agreed time has passed/);
+  // a visit that is not overdue keeps the upcoming wording exactly as before
+  const upcoming = noteFor(j({ scheduledStart: at(24, 16), scheduledEnd: at(24, 17) }), 'scheduled', clock);
+  assert.equal(upcoming.headline, 'Visit today, 4 PM');
+  assert.match(upcoming.body, /Running late\? Call the customer/);
+  // late by less than two hours is still "upcoming" wording: nothing is overdue yet
+  const slightlyLate = noteFor(j({ scheduledStart: at(24, 12, 30), scheduledEnd: at(24, 13, 30) }), 'scheduled', clock);
+  assert.equal(slightlyLate.headline, 'Visit today, 12:30 PM');
+});
+
+test('a closed job says what happened, when and why; a missing reason or time is handled in words (audit items 2 and 3)', async () => {
+  const { closureView } = await import('./rules.ts');
+  assert.equal(closureView({}), null, 'a job that is not closed has nothing to say');
+  const cancelled = closureView({ closureKind: 'cancelled', closedAt: at(23, 15, 30), closureReason: 'Customer moved away', closedByStaff: true });
+  assert.equal(cancelled?.title, 'This job was cancelled');
+  assert.deepEqual(cancelled?.lines, ['Closed on Fri 23 Oct, 3:30 PM', 'Cancelled by DHA staff.', 'Reason: Customer moved away']);
+  const noReason = closureView({ closureKind: 'cancelled', closedAt: null, closureReason: '   ', closedByStaff: false });
+  assert.deepEqual(noReason?.lines, ['No reason was recorded.'], 'no time and no reason: nothing is invented');
+  const expired = closureView({ closureKind: 'expired', closedAt: at(23, 9), closureDetail: 24 });
+  assert.equal(expired?.title, 'This job expired');
+  assert.deepEqual(expired?.lines, ['Closed on Fri 23 Oct, 9:00 AM', 'It was open for 24 hours and no quotation was accepted.']);
+  assert.deepEqual(closureView({ closureKind: 'expired', closedAt: null, closureDetail: null })?.lines, [], 'an expired job without details still gets its title');
+  const noVisit = closureView({ closureKind: 'closed_no_visit', closedAt: at(22, 8), closureDetail: 3 });
+  assert.equal(noVisit?.title, 'This job was closed');
+  assert.match(noVisit?.lines[1] ?? '', /No visit was recorded within 3 day\(s\)/);
+  // the staff member is never named
+  assert.doesNotMatch(JSON.stringify([cancelled, expired, noVisit]), /Staff A|admin@|uuid/i);
+});
+
+test('cancelled and expired jobs appear under All and never under Active or Overdue', () => {
+  assert.equal(inTab('cancelled', 'all'), true);
+  assert.equal(inTab('expired', 'all'), true);
+  assert.equal(inTab('cancelled', 'active'), false);
+  assert.equal(inTab('expired', 'overdue'), false);
+});

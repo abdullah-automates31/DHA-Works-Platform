@@ -307,3 +307,47 @@ Deno.test("a job closed with no visit is explained to both people", () => {
   assertEquals(render("job_closed_no_visit", "resident", ctx)?.title, "Your job was closed");
   assertEquals(render("job_closed_no_visit", "worker", ctx)?.title, "Job closed: no visit recorded");
 });
+
+Deno.test("a worker is warned before an open job expires; the resident reminder is unchanged (0098)", () => {
+  const withCode = { ...ctx, code: "DW-2807" };
+  assertEquals(render("job_expiring", "worker", withCode), {
+    title: "Job expires soon",
+    body: "DW-2807 (Fix AC) expires soon. Send or check your quote before it closes.",
+  });
+  assertEquals(render("job_expiring", "worker", ctx)?.body, "Fix AC expires soon. Send or check your quote before it closes.");
+  // the resident wording is exactly what it was before the worker reminder existed
+  assertEquals(render("job_expiring", "resident", withCode), {
+    title: "Your job expires soon",
+    body: "No worker has taken Fix AC yet.",
+  });
+});
+
+Deno.test("an expired job names its code for the worker when the notice has one; without it the wording is unchanged", () => {
+  assertEquals(render("job_expired", "worker", ctx), { title: "Job expired", body: "Fix AC expired." });
+  assertEquals(render("job_expired", "worker", { ...ctx, code: "DW-2807" })?.body, "DW-2807 (Fix AC) expired.");
+});
+
+Deno.test("an overdue visit is pushed to the worker only, with the job code and the agreed time in DHA's time zone (0098)", () => {
+  // 05:00 UTC is 10:00 AM in Karachi (UTC+5)
+  const overdue = { ...ctx, code: "DW-2807", start: "2026-12-05T05:00:00.000Z" };
+  const out = render("job_overdue", "worker", overdue);
+  assertEquals(out?.title, "Visit overdue");
+  assertEquals(out?.body.includes("DW-2807 (Fix AC)"), true);
+  assertEquals(out?.body.includes("10:00 AM"), true);
+  assertEquals(out?.body.includes("tell DHA if you could not come"), true);
+  assertEquals(render("job_overdue", "resident", overdue), null);
+  // a missing or unreadable time still reads well
+  assertEquals(render("job_overdue", "worker", { ...ctx, start: "not a date" })?.body.includes("an earlier time"), true);
+  assertEquals(render("job_overdue", "worker", ctx)?.body.includes("an earlier time"), true);
+});
+
+Deno.test("complaint notices go to the worker only and never say who complained or what was said (0099)", () => {
+  const secret = { ...ctx, message: "SECRET customer text" };
+  for (const type of ["report_about_review", "report_about_closed"]) {
+    const out = render(type, "worker", secret);
+    assertEquals(out !== null, true);
+    assertEquals(JSON.stringify(out).includes("SECRET"), false);
+    assertEquals(JSON.stringify(out).includes("Ahmed"), false);
+    assertEquals(render(type, "resident", secret), null);
+  }
+});

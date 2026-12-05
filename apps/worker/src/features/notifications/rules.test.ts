@@ -21,10 +21,11 @@ test('each worker-facing type has its own words', () => {
   assert.equal(title('busy_eta_expired'), 'Your quote was withdrawn');
   assert.equal(title('quote_rejected'), 'You are off this job');
   assert.equal(title('job_cancelled'), 'Job cancelled');
-  // A cancelled job is invisible to the worker, so its notice says so plainly and opens nothing.
+  // The assigned worker can open a cancelled job again (0099) and read why it closed; a notice with no job opens nothing.
   const cancelled = describe(n({ type: 'job_cancelled' }), now);
   assert.equal(cancelled.body, "This job has been cancelled. Do not travel to the customer's address.");
-  assert.equal(cancelled.opensJob, false);
+  assert.equal(cancelled.opensJob, true);
+  assert.equal(describe(n({ type: 'job_cancelled', jobId: null }), now).opensJob, false);
   assert.equal(describe(n({ type: 'quote_rejected' }), now).opensJob, false);
   assert.equal(describe(n({ type: 'quote_not_selected' }), now).opensJob, false);
   assert.equal(describe(n({ type: 'busy_eta_needed' }), now).opensJob, true);
@@ -165,4 +166,39 @@ test('a job closed because nobody visited it is explained and does not open a jo
   assert.equal(view.title, 'Job closed: no visit recorded');
   assert.match(view.body, /Bathroom flush tank leak was closed because no visit was recorded\. If you did the work, contact DHA support\./);
   assert.equal(view.opensJob, false);
+});
+
+// ---- audit items 6 to 8 and 4 to 5: the new notices ---------------------------------------------------------------------------------
+test('the 20-hour warning names the job and opens it (worker side, 0098)', () => {
+  const v = describe(n({ type: 'job_expiring', payload: { title: 'Kitchen sink leakage', code: 'DW-2807' } }), now);
+  assert.equal(v.title, 'Job expires soon');
+  assert.equal(v.body, 'DW-2807 (Kitchen sink leakage) expires soon. Send or check your quote before it closes.');
+  assert.equal(v.opensJob, true);
+  assert.equal(describe(n({ type: 'job_expiring', payload: { title: 'Kitchen sink leakage' } }), now).body, 'Kitchen sink leakage expires soon. Send or check your quote before it closes.', 'without a code it still reads well');
+});
+
+test('an expired job names its code when the notice has one', () => {
+  assert.equal(describe(n({ type: 'job_expired', payload: { title: 'Kitchen sink leakage', code: 'DW-2807' } }), now).body, 'DW-2807 (Kitchen sink leakage) expired before a worker was chosen.');
+  assert.equal(describe(n({ type: 'job_expired', payload: { title: 'Kitchen sink leakage' } }), now).body, 'Kitchen sink leakage expired before a worker was chosen.');
+  assert.equal(describe(n({ type: 'job_expired' }), now).opensJob, true);
+});
+
+test('an overdue visit notice names the job and the agreed time and opens the job (0098)', () => {
+  const v = describe(n({ type: 'job_overdue', payload: { title: 'Kitchen sink leakage', code: 'DW-2807', start: new Date(2026, 9, 30, 10, 0).toISOString() } }), now);
+  assert.equal(v.title, 'Visit overdue');
+  assert.equal(v.body, 'DW-2807 (Kitchen sink leakage) was booked for today, 10 AM and has not been started. Open it to start the job, or tell DHA if you could not come.');
+  assert.equal(v.opensJob, true);
+  assert.equal(v.icon, 'alert');
+  assert.match(describe(n({ type: 'job_overdue', payload: { title: 'Kitchen sink leakage' } }), now).body, /booked for an earlier time/, 'a notice with no time still reads well');
+});
+
+test('complaint notices open My reports and never say who complained or what was said (0099)', () => {
+  for (const type of ['report_about_review', 'report_about_closed']) {
+    const v = describe(n({ type, jobId: null, payload: { code: 'RP-0007', message: 'SECRET customer text' } }), now);
+    assert.equal(v.opensReports, true);
+    assert.equal(v.opensJob, false);
+    assert.doesNotMatch(`${v.title} ${v.body}`, /SECRET|RP-0007/);
+  }
+  assert.equal(describe(n({ type: 'report_about_review', jobId: null }), now).title, 'A complaint is being reviewed');
+  assert.equal(describe(n({ type: 'report_about_closed', jobId: null }), now).title, 'Complaint closed');
 });

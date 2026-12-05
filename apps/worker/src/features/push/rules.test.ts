@@ -14,8 +14,11 @@ test('a push about the worker’s own job opens its status screen', () => {
   assert.equal(pushHref({ type: 'cash_collected', job_id: job }), `/job/${job}/status`);
 });
 
+test('a cancelled job opens its job screen, where the reason is shown (0099)', () => {
+  assert.equal(pushHref({ type: 'job_cancelled', job_id: job }), `/job/${job}/status`);
+});
+
 test('a job the worker can no longer see opens the notification list, like W15', () => {
-  assert.equal(pushHref({ type: 'job_cancelled', job_id: job }), '/notifications');
   assert.equal(pushHref({ type: 'quote_rejected', job_id: job }), '/notifications');
   assert.equal(pushHref({ type: 'quote_not_selected', job_id: job }), '/notifications');
 });
@@ -38,4 +41,13 @@ test('a dues push opens My Dues', () => {
   assert.equal(pushHref({ type: 'dues_reminder' }), '/dues');
   assert.equal(pushHref({ type: 'dues_payment_decided' }), '/dues');
   assert.equal(pushHref({ type: 'dues_warning' }), '/dues');
+});
+
+test('the new worker notices open the right screen (0098 and 0099)', () => {
+  // an overdue visit and the 20-hour reminder open the job; a complaint about the worker opens My reports, never a job
+  assert.equal(pushHref({ type: 'job_overdue', job_id: job }), `/job/${job}/status`);
+  assert.equal(pushHref({ type: 'job_expiring', job_id: job }), `/job/${job}/status`);
+  assert.equal(pushHref({ type: 'job_expired', job_id: job }), `/job/${job}/status`);
+  assert.equal(pushHref({ type: 'report_about_review' }), '/my-reports');
+  assert.equal(pushHref({ type: 'report_about_closed', job_id: job }), '/my-reports');
 });

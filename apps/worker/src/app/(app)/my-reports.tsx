@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PrimaryButton } from '@/components/AuthForm';
 import { LoadMoreFooter } from '@/components/LoadMoreFooter';
 import { NoticeListSkeleton, SkeletonGroup } from '@/components/Skeleton';
+import { AboutMeReports } from '@/components/AboutMeReports';
 import { ChevronLeftIcon } from '@/components/icons';
 import { datesLine, describeReport, kindLabel, stepOf, type MyReport } from '@/features/myreports/rules';
 import { useMyReports } from '@/features/myreports/useMyReports';
@@ -20,6 +21,8 @@ export default function MyReportsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { data, reload, loadMore, loadingMore, moreFailed } = useMyReports();
+  // Two sides: the reports this worker filed, and complaints filed about them once DHA has opened or closed them (audit items 4 and 5).
+  const [section, setSection] = useState<'mine' | 'about'>('mine');
   const [pulling, setPulling] = useState(false);
   const pull = useCallback(async () => {
     setPulling(true);
@@ -42,13 +45,28 @@ export default function MyReportsScreen() {
         <View style={{ width: 44 }} />
       </View>
 
-      {data.status === 'loading' ? (
+      <View style={styles.seg}>
+        {(['mine', 'about'] as const).map((key) => (
+          <Pressable
+            key={key}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: section === key }}
+            onPress={() => setSection(key)}
+            style={[styles.segButton, section === key && styles.segOn]}>
+            <Text style={[styles.segText, section === key && { color: '#fff' }]}>{t(key === 'mine' ? 'aboutReports.tabMine' : 'aboutReports.tabAbout')}</Text>
+          </Pressable>
+        ))}
+      </View>
+
+      {section === 'about' ? <AboutMeReports /> : null}
+
+      {section === 'mine' && data.status === 'loading' ? (
         <SkeletonGroup style={{ paddingHorizontal: 20 }}>
           <NoticeListSkeleton />
         </SkeletonGroup>
       ) : null}
 
-      {data.status === 'error' ? (
+      {section === 'mine' && data.status === 'error' ? (
         <View style={styles.message}>
           <Text style={styles.messageTitle}>{t('myReports.errorTitle')}</Text>
           <Text style={styles.messageBody}>{t('myReports.errorBody')}</Text>
@@ -56,7 +74,7 @@ export default function MyReportsScreen() {
         </View>
       ) : null}
 
-      {data.status === 'ready' ? (
+      {section === 'mine' && data.status === 'ready' ? (
         <ScrollView
           contentContainerStyle={styles.content}
           scrollEventThrottle={200}
@@ -128,6 +146,10 @@ const styles = StyleSheet.create({
   back: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   topTitle: { flex: 1, textAlign: 'center', fontFamily: fontFamily.extrabold, fontSize: 18, color: colors.ink },
   content: { paddingHorizontal: 20, paddingTop: 2, paddingBottom: 32, gap: 12 },
+  seg: { flexDirection: 'row', backgroundColor: '#fff', borderRadius: 14, padding: 4, gap: 4, marginHorizontal: 20, marginBottom: 12 },
+  segButton: { flex: 1, height: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  segOn: { backgroundColor: colors.green },
+  segText: { fontFamily: fontFamily.bold, fontSize: 13, color: colors.muted },
   note: { fontFamily: fontFamily.semibold, fontSize: 12.5, lineHeight: 18, color: colors.muted },
   card: { backgroundColor: '#fff', borderRadius: 20, padding: 16, gap: 10 },
   cardHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },

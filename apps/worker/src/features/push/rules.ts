@@ -19,6 +19,8 @@ export function pushHref(data: PushData): Href {
   const type = text(data?.type);
   const jobId = text(data?.job_id);
   if (type === 'new_job') return '/open-jobs' as Href;
+  // A complaint about the worker (0099) opens My reports; it has no job screen.
+  if (type.startsWith('report_about_')) return '/my-reports' as Href;
   if (type === 'dues_reminder' || type === 'dues_payment_decided' || type === 'dues_warning') return '/dues' as Href;
   if (type && jobId) {
     const notice = { id: text(data?.notification_id), type, jobId, payload: null, readAt: null, createdAt: new Date().toISOString() };

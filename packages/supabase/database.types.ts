@@ -1036,6 +1036,7 @@ export type Database = {
           voice_note_path: string | null
           window_from: string | null
           window_to: string | null
+          worker_overdue_notified_at: string | null
           worker_reminded_at: string | null
         }
         Insert: {
@@ -1069,6 +1070,7 @@ export type Database = {
           voice_note_path?: string | null
           window_from?: string | null
           window_to?: string | null
+          worker_overdue_notified_at?: string | null
           worker_reminded_at?: string | null
         }
         Update: {
@@ -1102,6 +1104,7 @@ export type Database = {
           voice_note_path?: string | null
           window_from?: string | null
           window_to?: string | null
+          worker_overdue_notified_at?: string | null
           worker_reminded_at?: string | null
         }
         Relationships: [
@@ -2594,6 +2597,11 @@ export type Database = {
           cash_recorded: boolean | null
           category_id: number | null
           category_name: string | null
+          closed_at: string | null
+          closed_by_staff: boolean | null
+          closure_detail: number | null
+          closure_kind: string | null
+          closure_reason: string | null
           code: string | null
           completed_at: string | null
           description: string | null
@@ -3073,6 +3081,10 @@ export type Database = {
       my_notification_preferences: { Args: never; Returns: Json }
       my_payment_detail: { Args: { p_payment: string }; Returns: Json }
       my_reports: {
+        Args: { p_limit?: number; p_offset?: number }
+        Returns: Json
+      }
+      my_reports_about_me: {
         Args: { p_limit?: number; p_offset?: number }
         Returns: Json
       }

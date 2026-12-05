@@ -115,7 +115,7 @@ select tests.act('00000000-0000-0000-0000-0000000000a1');
 select is((select count(*) from public.jobs where id = '00000000-0000-0000-0000-00000000f004'), 1::bigint, 'and the customer too');
 select tests.back();
 
--- ================================================================ B2. a cancelled job disappears for the worker
+-- ================================================================ B2. a cancelled job: the worker keeps only why it closed (0099), never the customer's details
 select tests.quote_as('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-00000000f005');
 select tests.act('00000000-0000-0000-0000-0000000000a1');
 select lives_ok($$select public.accept_quote((select id from public.quotes where job_id = '00000000-0000-0000-0000-00000000f005'))$$, 'a job is accepted');
@@ -123,7 +123,9 @@ select tests.back();
 -- After acceptance only staff cancel a job (there is no staff RPC yet), so this is done by hand in the database.
 update public.jobs set status = 'cancelled', cancel_reason = 'staff decision' where id = '00000000-0000-0000-0000-00000000f005';
 select tests.act('00000000-0000-0000-0000-0000000000b1');
-select is((select count(*) from public.worker_jobs where id = '00000000-0000-0000-0000-00000000f005'), 0::bigint, 'it is gone from the accepted worker''s list');
+select is((select closure_kind from public.worker_jobs where id = '00000000-0000-0000-0000-00000000f005'), 'cancelled', 'it stays in the accepted worker''s list as a cancelled job, so the worker can see why it closed (0099)');
+select is((select closure_reason from public.worker_jobs where id = '00000000-0000-0000-0000-00000000f005'), 'staff decision', 'with the reason staff wrote');
+select is((select concat_ws('|', resident_name, resident_phone, plot_no, floor, lane, description, voice_note_path) from public.worker_jobs where id = '00000000-0000-0000-0000-00000000f005'), '', 'but the customer''s name, phone, plot, floor, lane, description and voice note are gone');
 select is((select count(*) from public.jobs where id = '00000000-0000-0000-0000-00000000f005'), 0::bigint, 'and unreadable through the API');
 select is((select count(*) from public.job_private where job_id = '00000000-0000-0000-0000-00000000f005'), 0::bigint, 'the plot and phone are gone too');
 select is((select count(*) from public.job_photos where job_id = '00000000-0000-0000-0000-00000000f005'), 0::bigint, 'and the photos');

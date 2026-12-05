@@ -84,8 +84,7 @@ select tests.back();
 select is((select count(*) from pg_attribute where attrelid = 'public.worker_jobs'::regclass and attnum > 0 and not attisdropped
              and attname ~ '(amount|cash)' and attname <> 'cash_recorded'),
   0::bigint, 'worker_jobs exposes only the yes/no flag, never a cash amount');
-select is((select attname::text from pg_attribute where attrelid = 'public.worker_jobs'::regclass and attnum > 0 and not attisdropped
-           order by attnum desc limit 1 offset 1), 'cash_recorded', 'cash_recorded is added at the end (0044 appends my_quote_revision after it); existing columns keep their order');
+select is((select string_agg(attname::text, ',' order by attnum) from (select attname, attnum from pg_attribute where attrelid = 'public.worker_jobs'::regclass and attnum > 0 and not attisdropped order by attnum desc limit 7) x), 'cash_recorded,my_quote_revision,closure_kind,closed_at,closure_reason,closed_by_staff,closure_detail', 'cash_recorded is followed by my_quote_revision (0044) and the five closure columns (0099), all appended at the end, existing columns keep their order');
 select is((select attname::text from pg_attribute where attrelid = 'public.worker_jobs'::regclass and attnum = 5), 'description', 'worker_jobs column 5 is unchanged');
 
 -- ---------------------------------------------------------------- grants and index
