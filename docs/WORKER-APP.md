@@ -255,3 +255,7 @@ The customer now picks only the day. On the quote form (`app/(app)/job/[id]/quot
 ## 5 Dec 2026: overdue, closure reasons and complaints about me (migrations 0098 and 0099)
 
 My jobs has an **Overdue** tab and every overdue visit shows "Overdue by N hours" (then days). The job screen shows why and when a cancelled, expired or auto-closed job closed (`closure_kind`, `closed_at`, `closure_reason`, `closed_by_staff`, `closure_detail` on `worker_jobs`). My reports has a second tab, **About me**, backed by `my_reports_about_me()`. New notice types: `job_expiring` (worker side), `job_overdue`, `report_about_review`, `report_about_closed`; tapping the first two opens the job, the last two open My reports. Pure rules and tests: `features/myjobs/rules.ts`, `features/myreports/about.ts`. Decisions: docs/DECISIONS.md 5 Dec 2026. Not yet tried on a phone.
+
+## 6 Dec 2026: My jobs layout on large-text phones
+
+On a phone with a large system font the four My jobs tabs wrapped ("Complet / ed") and "Overdue by N days" ran off the card. The tab labels are now one line that shrinks a little (`adjustsFontSizeToFit`, `minimumFontScale` 0.75; each tab has equal width and 4 px padding) and the visit row of a card wraps (`flexWrap`, labels `flexShrink: 1`). Files: `(tabs)/my-jobs.tsx`, `components/MyJobParts.tsx`. Not yet seen on a phone (needs a new build).

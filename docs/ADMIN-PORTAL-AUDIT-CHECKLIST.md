@@ -34,7 +34,7 @@ Source: `docs/ADMIN-PORTAL-CAPABILITY-AUDIT.md` (read-only audit: code inspectio
 - **Automatic suspension for unpaid dues is not implemented.** Only a daily reminder runs; suspension stays manual (decision of 22 Nov).
 - **Quote revisions exist in the worker app** (`revise_quote`, `quotes.price_revisions`, event `quote_revised`). Whether they belong in the MVP is **undecided and needs Shariq**. `revise_quote` is not removed or disabled.
 - **The pre-suspend list of live jobs and the DHA fee with all quotes on the job page are built** (migration 0102, on DEV, live on the portal); items 1 and 3 of "Verified findings" below and the Suspend and job-page rows were true when written and are now fixed.
-- **Dashboard date filters:** migration 0103 is applied on DEV, but the live portal still shows only Today, 7, 30 and 90 days. The portal change is not deployed (uncommitted in the standalone portal folder; a push waits for the owner).
+- **Dashboard date filters:** migration 0103 is applied on DEV and the portal change is pushed to the standalone portal `main` (`11099a8`, deployed on Vercel, 6 Dec). Pills: Today, Yesterday, 7, 30, 90 days, This month, Last month and a Custom date form. Not yet looked at in a browser by me: the pills, a custom range, an empty range and the Suspend "and N more" fold.
 
 **Decision status (nothing here is implemented)**
 

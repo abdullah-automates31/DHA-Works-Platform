@@ -205,7 +205,7 @@ These are supported by code and tests but were **not seen on the live portal** i
 
 ## 11. Owner decisions required
 
-1. **Deploy the dashboard date filters.** Needs a push to the standalone portal `main` (Vercel deploys it). Owned by the other Claude session's uncommitted work; needs the owner's word. **Status: not deployed; nothing pushed.**
+1. **Deploy the dashboard date filters. DONE (6 Dec): pushed to the standalone portal `main` as `11099a8` (Vercel deploys it).** Live look at the new pills and the custom range is still to do.
 2. **Short IDs.** The owner decided on 1 Dec and the codes `W-2001` / `R-2001` exist on DEV. `OPEN-QUESTIONS.md` item 34 was corrected on 5 Dec (documentation only; see the list at the end of this file). Showing the code in the worker app and customer app is a separate step (customer app needs a PR to Shariq).
 3. **Reactivation and flagged jobs. AGREED DIRECTION; BUILT AND LIVE (migration 0104, applied on DEV 5 Dec).** Reactivating a worker, by hand and by the automatic end of a timed suspension, should clear the `worker_suspended` flags only. `report_*` flags stay untouched. A job with an open report also keeps its flag, and cancelled or closed jobs are never resumed. It was applied on DEV on the owner's instruction.
 4. **Overdue on the job page. APPROVED IN PRINCIPLE; BUILT AND LIVE (migration 0105 applied on DEV; the portal is deployed and was checked on DW-2806).** An Overdue badge using the existing two-hour rule (read-only, no rule change). Whether the jobs list gets it too was not part of the approval.
