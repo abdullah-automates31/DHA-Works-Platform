@@ -104,7 +104,7 @@ select is(public.is_admin(), false, 'the second session of the same admin is sti
 select tests.back();
 update public.admin_verified_sessions set verified_at = now() - interval '13 hours';
 select tests.act('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000a101');
-select is(public.is_admin(), true, 'a verification does not run out with time (no expiry, 14 Nov decision)');
+select is(public.is_admin(), true, 'a verification does not run out with time (OWNER RULE, reaffirmed 5 Dec 2026: an admin sign-in lasts until sign-out; never add an expiry)');
 select tests.back();
 update public.admin_verified_sessions set verified_at = now();
 delete from auth.sessions where id = '00000000-0000-0000-0000-00000000a101';

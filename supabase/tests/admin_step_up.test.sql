@@ -101,7 +101,7 @@ select tests.back();
 update public.admin_verified_sessions set verified_at = now() - interval '400 days', fresh_at = now() - interval '400 days'
   where session_id = '00000000-0000-0000-0000-00000000a104';
 select tests.act('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000a104');
-select is(public.is_admin(), true, 'a verification 400 days old still counts');
+select is(public.is_admin(), true, 'a verification 400 days old still counts (OWNER RULE, reaffirmed 5 Dec 2026: sign-in lasts until sign-out; never add an expiry)');
 select lives_ok($$select public.admin_save_settings('1092', true, 7, 7)$$, 'and can still save settings');
 
 -- 5. A verified session cannot touch its own verification row, and a guessed code changes nothing ----------------

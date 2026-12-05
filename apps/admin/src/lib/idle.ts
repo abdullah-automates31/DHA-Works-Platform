@@ -1,7 +1,8 @@
-// Idle logout (OFF by default, see IDLE_LIMIT_MS): when a finite limit is set, a signed-in staff member who does nothing
-// for that long is signed out. Pure rules here; src/proxy.ts applies them with an HttpOnly cookie. This is only a
-// convenience: a thief who copies the cookies copies this one too. The real limit is server-side: a verified admin
-// session ends 12 hours after the emailed code (migration 0095, private.admin_session_max_age()).
+// OWNER RULE (hard-coded 5 Dec 2026): an admin sign-in lasts until the admin signs out. There is NO idle logout, NO maximum
+// age and NO expiry, here or in the database (is_admin() and admin_fresh() never look at the age of the verification).
+// Do not turn any of it on. scripts/admin-session-rule.test.mjs fails if IDLE_LIMIT_MS is not infinite or if the database
+// functions gain a time check. A finite IDLE_LIMIT_SECONDS exists only so tests and drills can exercise the idle code.
+// Pure rules here; src/proxy.ts would apply them with an HttpOnly cookie.
 
 /** No idle logout (user decision, 14 Nov 2026): staff stay signed in until they sign out. A finite IDLE_LIMIT_SECONDS (5 or more) turns it back on for tests. */
 export const IDLE_LIMIT_MS = Number.POSITIVE_INFINITY;
