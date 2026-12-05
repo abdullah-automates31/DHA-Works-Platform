@@ -40,8 +40,8 @@ Source: `docs/ADMIN-PORTAL-CAPABILITY-AUDIT.md` (read-only audit: code inspectio
 
 | Item | Status |
 |---|---|
-| Reactivation clears `worker_suspended` flags, for the manual button and for the automatic end of a timed suspension | **Agreed direction. BUILT ON THE TEST PROJECT ONLY (migration 0104), not applied on DEV, not deployed.** `report_*` flags stay untouched; a job with an open report also keeps its flag. Applying on DEV needs the owner's yes |
-| Overdue badge on the job page (the existing two-hour rule) and time-change details (requested, proposed, answered, final time) | **Approved in principle. BUILT ON THE TEST PROJECT ONLY (migration 0105 and the portal), not applied on DEV, not deployed** |
+| Reactivation clears `worker_suspended` flags, for the manual button and for the automatic end of a timed suspension | **Agreed direction. BUILT AND LIVE (migration 0104, applied on DEV).** `report_*` flags stay untouched; a job with an open report also keeps its flag. Applied on DEV on the owner's instruction |
+| Overdue badge on the job page (the existing two-hour rule) and time-change details (requested, proposed, answered, final time) | **Approved in principle. BUILT AND LIVE (migration 0105 applied on DEV; portal deployed)** |
 | Quote revisions in the MVP | **Undecided, pending Shariq** |
 | Dashboard date filters on the live portal | Built in the database and the monorepo; **not deployed** |
 | Partial waivers, second waiver approver, receipt numbers, report stages, announcements, notification monitoring, analytics scope, staff roles | Undecided (see the owner-decision list at the end of this file) |
@@ -197,9 +197,9 @@ Source: `docs/ADMIN-PORTAL-CAPABILITY-AUDIT.md` (read-only audit: code inspectio
 
 Small, read-only or low-risk first; none conflicts with an owner rule.
 
-1. **(BUILT 5 Dec, not committed, not on DEV: migration 0102 `admin_job_money`; job page cards "DHA fee and dues" and "All quotes"; pgTAP `admin_job_money` green on TEST, proved able to fail.)** **Job page: DHA fee, due and payment status, and every quote.** Read-only; reuses the dues data; staff and worker only, never customer-visible. Answers "worker disputes the fee" in one screen.
+1. **(BUILT and LIVE 5 Dec (committed, applied on DEV): migration 0102 `admin_job_money`; job page cards "DHA fee and dues" and "All quotes"; pgTAP `admin_job_money` green on TEST, proved able to fail.)** **Job page: DHA fee, due and payment status, and every quote.** Read-only; reuses the dues data; staff and worker only, never customer-visible. Answers "worker disputes the fee" in one screen.
 2. **(BUILT 5 Dec, same state: `admin_worker_live_jobs`, list inside the Suspend box.)** **Pre-suspend check:** show the worker's live jobs (count and codes) in the Suspend box before the button; no change to the suspend rule.
-3. **(BUILT 5 Dec: migration 0103 `admin_dashboard` accepts yesterday, this_month, prev_month and `custom:YYYY-MM-DD:YYYY-MM-DD`; applied on DEV after pgTAP `admin_dashboard_ranges` passed on TEST and was proved able to fail with four sabotages; portal pills Yesterday, This month, Last month, Custom with a date form; portal push waits for the owner.)** **Dashboard date filters** (Yesterday, this month, previous month, custom).
+3. **(BUILT 5 Dec: migration 0103 `admin_dashboard` accepts yesterday, this_month, prev_month and `custom:YYYY-MM-DD:YYYY-MM-DD`; applied on DEV after pgTAP `admin_dashboard_ranges` passed on TEST and was proved able to fail with four sabotages; portal pills Yesterday, This month, Last month, Custom with a date form; portal deployed 6 Dec.)** **Dashboard date filters** (Yesterday, this month, previous month, custom).
 4. **Jobs list filters:** date range, worker, resident, plus a report and a payment indicator.
 5. **Person page tabs:** Jobs and Reports (data exists in `admin_user_detail` and the lists).
 6. **CSV export** for Workers, Jobs, Dues and the audit log (staff only; no CNIC).

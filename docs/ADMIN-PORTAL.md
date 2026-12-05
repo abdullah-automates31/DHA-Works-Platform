@@ -223,7 +223,7 @@ Each payment to check (Dues page) shows the screenshot beside a **badge** and a 
 
 ## Reactivation clears suspension flags; Overdue badge and visit time on the job page (5 Dec 2026, migrations 0104 and 0105)
 
-Built on the hosted TEST project only (5 Dec 2026): NOT applied on DEV, NOT committed, NOT deployed; the owner decides when. Owner-approved direction, 5 Dec 2026.
+Applied on DEV, committed and pushed on 5 to 6 Dec 2026 on the owner's instruction ("commit + push everything and do all the migrations"): monorepo `dev` `e5d0f83` (code) and `838ff67` (docs); standalone portal `main` `11099a8` (the other session's date filters) and `f15d9c9` (job page), deployed on Vercel. Checked live in the owner's signed-in Chrome: the dashboard shows Yesterday, This month, Last month and Custom, and DW-2806 shows "Overdue by 1 day" with the Visit time card. Owner-approved direction, 5 Dec 2026.
 
 **0104 `20261205180000_reactivation_clears_suspension_flags.sql`**
 - Suspending a worker flags their scheduled and in-progress jobs (`jobs.under_review_reason = 'worker_suspended'`, unchanged). Until now the flags stayed after the worker was reactivated and staff pressed Resume on each job. Now both ways of ending a suspension clear them in the same transaction: the Reactivate button (`admin_set_account_status`) and the automatic end of a timed suspension (`private.lift_expired_suspensions`, cron `dw-lift-suspensions`).
