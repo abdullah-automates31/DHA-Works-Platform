@@ -146,7 +146,7 @@ These were found while assembling these docs. Until resolved, the resolution bel
 
 ## Decisions of 14 to 16 Nov 2026 (owner)
 
-- **Admin sessions never expire** (14 Nov, 0051): no idle logout and no 4-hour limit; the 15-minute fresh-code check for sensitive actions stays.
+- **Admin sessions never expire** (14 Nov, 0051): no idle logout and no 4-hour limit; the 15-minute fresh-code check for sensitive actions stays. **Superseded 5 Dec 2026: a verified session now ends 12 hours after the emailed code (migration 0095).**
 - **Admin second factor is the emailed code** (15 Nov, 0055): code by email at sign-in and for the sensitive actions only (suspending, deleting, approving or rejecting, settings, staff, reopening), never on every page. This reverses the authenticator app of 14 Nov (0052); the owner knows the emailed code is weaker.
 - **A rejected applicant can apply again** (15 Nov, 0054): staff open the application again with a note; it returns to "needs changes".
 - **A worker does one job at a time, but may line up the next** (15 Nov, 0057; a first hard block, 0056, was dropped): a worker with a job in progress still sees and accepts jobs; he tells the customer how long the current job will take (minutes, typed after accepting, popup from a notification); the customer decides to wait, reject, or replace the worker. A second job cannot be started while one is in progress. An unanswered quote is withdrawn after 30 minutes (my choice, to be confirmed).
@@ -186,7 +186,7 @@ These notes replace the "wait and give a finish time" part of the 15 Nov busy-wo
 
 ## 18 Nov 2026: admin sign-in lasts until sign-out; old authenticator functions closed; customer app blocks backups (audit; migration 0061, customer PR #19)
 
-- Audit finding: a session that never expires plus no step-up code means a stolen portal cookie is admin access until that staff member signs out. A 7-day limit was built and tested, then the **owner chose to keep sign-in lasting until sign-out** (same day). Signing out ends it at once: the verification row is deleted with the session, a stolen access token stops working, and a stolen refresh token cannot restart it. Staff should sign out on shared computers.
+- Audit finding: a session that never expires plus no step-up code means a stolen portal cookie is admin access until that staff member signs out. A 7-day limit was built and tested, then the **owner chose to keep sign-in lasting until sign-out** (same day). Signing out ends it at once: the verification row is deleted with the session, a stolen access token stops working, and a stolen refresh token cannot restart it. Staff should sign out on shared computers. **Superseded 5 Dec 2026 (owner: "fix it"): sign-in now lasts 12 hours after the emailed code (migration 0095, enforced in the database).**
 - The six authenticator-app functions from 0052 (unused since 0055) are closed to all app roles (migration 0061).
 - Checked by pgTAP (`admin_step_up`, `admin_totp`) and a live drill against the local API, `scripts/challenge-admin-session-local.cjs` (28 attacks: password only, self-enrolled authenticator, code guessing, forged and unsigned tokens, editing its own row, stolen tokens after sign-out; all refused).
 - Customer app (Shariq's repo, PR #19): `allowBackup="false"` plus backup and data-extraction rules, so the sign-in session cannot be copied off the phone.

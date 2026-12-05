@@ -2,21 +2,21 @@
 
 A home-services marketplace for DHA Karachi. A verified resident posts a repair job with photos, several **verified** workers send **itemised quotes**, the resident accepts one, the work is done, and the customer pays **cash**. DHA staff verify every worker and resident and handle reports.
 
-> Status (26 Nov 2026; newest facts in [docs/HANDOVER.md](docs/HANDOVER.md) section 0 and the 22 to 26 Nov update, and in [docs/HANDOFF-SCREENSHOT-CHECK.md](docs/HANDOFF-SCREENSHOT-CHECK.md); the 27 Nov demo is NOT DHA Works): **database and mobile API built and live on the hosted DEV project (migrations through 0081); the Worker app and the admin portal (screens A01 to A15) are built and tested; the customer app is Shariq Bhai's separate repository.** The admin portal is deployed on Vercel. Start with [docs/HANDOVER.md](docs/HANDOVER.md) section 0 and find release versions in [docs/RELEASES.md](docs/RELEASES.md).
+> Status (5 Dec 2026): **the database (migrations 0001 to 0096), the Worker app and the admin portal are built, tested and running on the hosted DEV project; the admin portal is live on Vercel; the customer app is Shariq Bhai's separate Kotlin repository, to which we send pull requests.** Not production-ready (3 Dec audit): see [docs/MVP-READINESS.md](docs/MVP-READINESS.md). Start with [docs/PROJECT-OVERVIEW.md](docs/PROJECT-OVERVIEW.md) (one page for everything) and [docs/HANDOVER.md](docs/HANDOVER.md) section 0 (newest facts and next steps); release tags are in [docs/RELEASES.md](docs/RELEASES.md).
 
 ## The three products
 
 | Product | Who uses it | Tech |
 | --- | --- | --- |
-| **DHA Works** (customer app) | DHA residents | Expo (React Native) + TypeScript, Android first |
+| **DHA Works** (customer app) | DHA residents | Kotlin Multiplatform, Android first; **Shariq Bhai's own repository** (`ShariqKhan96/DHAWorks-Customer`), not in this repository |
 | **DHA Works - Worker** (worker app) | Plumbers, electricians, AC technicians and similar | Expo (React Native) + TypeScript, Android first |
-| **DHA admin portal** | DHA staff | Next.js + TypeScript on Vercel |
+| **DHA admin portal** | DHA staff | Next.js 16 + TypeScript on Vercel (this repository, plus a standalone copy that Vercel builds) |
 
 Backend for all three: **Supabase** (Postgres with Row Level Security, Auth, Storage, Realtime, Edge Functions).
 
 ## Documentation map
 
-Read in this order if you are new.
+Read in this order if you are new. **Start with [docs/PROJECT-OVERVIEW.md](docs/PROJECT-OVERVIEW.md)**, a one-page picture of what exists today in all three products and the backend.
 
 | # | Document | What it answers |
 | --- | --- | --- |
@@ -39,33 +39,39 @@ Read in this order if you are new.
 | 13 | [docs/SETUP.md](docs/SETUP.md) | Planned developer setup (Windows, no Mac) |
 | 14 | [docs/GLOSSARY.md](docs/GLOSSARY.md) | Terms used across the docs |
 | 15 | [docs/WORKER-APP.md](docs/WORKER-APP.md) | Worker app: screen-to-backend map and how to run it |
-| 16 | [docs/ADMIN-PORTAL.md](docs/ADMIN-PORTAL.md) | Admin portal: screens, security, how to run and test it, state on 13 Nov |
+| 16 | [docs/ADMIN-PORTAL.md](docs/ADMIN-PORTAL.md) | Admin portal: screens, security, how to run and test it, and a section per release (dashboard v3 on 4 Dec is the newest) |
 | 17 | [docs/ADMIN-QA.md](docs/ADMIN-QA.md) | Admin portal QA record: what was clicked, bugs found and fixed, audit, what is still open |
 | 18 | [docs/TEST-PLAN.md](docs/TEST-PLAN.md) | The end-to-end rehearsal with real phones, edge cases and security checks |
+| 20 | [docs/MVP-READINESS.md](docs/MVP-READINESS.md) | The 3 Dec production-readiness audit and what is left (production and Apple items set aside) |
+| 21 | [docs/E2E-TEST-CHECKLIST.md](docs/E2E-TEST-CHECKLIST.md) | The full end-to-end script for both phones and the admin portal (written 3 Dec, not yet run) |
+| 22 | [docs/ENVIRONMENTS.md](docs/ENVIRONMENTS.md) | DEV, TEST and production, app variants, the customer app on the emulator, builds and installs |
 | 19 | [docs/RELEASES.md](docs/RELEASES.md) | **Release tags** (`admin-vX.Y.Z`, `worker-vX.Y.Z`): how to find and fetch the exact code of each release |
 
 ## Source of truth
 
 These files were assembled from the Google Docs written during planning and then updated on 26 to 27 October 2026 to the competing-quotes model confirmed with Shariq Bhai and the three UI designs. Where a document says **Pending**, the decision has not been confirmed with Shariq Bhai. Where two sources disagree, [docs/DECISIONS.md](docs/DECISIONS.md) records which one wins.
 
-## Repository layout (planned, created at M0)
+## Repository layout
 
 ```
 DHA-WORKS/
   apps/
-    customer/      Expo app (customer)
-    worker/        Expo app (worker)
-    admin/         Next.js admin portal
+    worker/        Expo SDK 58 app (worker)
+    admin/         Next.js 16 admin portal
   packages/
-    shared/        types, constants, validation, money/date helpers
-    supabase/      client, generated DB types, query helpers
-    ui-native/     shared mobile theme and components
+    supabase/      generated database types (never hand-edit)
   supabase/
-    migrations/    SQL (schema, RLS, functions)
-    functions/     Edge Functions
-    tests/         pgTAP tests
+    migrations/    SQL (schema, RLS, functions): 99 files, 0001 to 0096
+    functions/     Edge Functions: admin-2fa, admin-password-reset, send-push
+    tests/         pgTAP tests: 62 files
+    dev/           fake-data scripts for hosted DEV (read the header of each first)
+  services/
+    screenshot-reader/   dues screenshot reader (built, OFF by decision)
+  scripts/         test runners, attack drills, audits
   docs/            everything listed above
 ```
+
+There is no `apps/customer`: the customer app is Shariq Bhai's repository. `packages/shared` and `ui-native` were planned and not created.
 
 ## People
 
