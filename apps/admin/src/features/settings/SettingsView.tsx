@@ -325,7 +325,7 @@ export async function SettingsView({ tab, params = {} }: { tab?: string; params?
                             </div>
                           ) : null}
                         </div>
-                        <Chip tone={a.accountStatus === 'active' ? 'ok' : 'red'}>{a.accountStatus === 'active' ? 'Active' : 'Removed'}</Chip>
+                        <Chip tone={a.accountStatus !== 'active' ? 'red' : x && !x.lastSignInAt ? 'wait' : 'ok'}>{a.accountStatus !== 'active' ? 'Removed' : x && !x.lastSignInAt ? 'Not signed in yet' : 'Active'}</Chip>
                       </div>
                       {!a.isMe && a.accountStatus === 'active' ? (
                         <details style={{ marginLeft: 52 }}>

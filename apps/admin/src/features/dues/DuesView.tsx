@@ -9,7 +9,7 @@ import { decidePaymentAction } from './actions';
 import { CheckPanel } from './CheckPanel';
 import { ConfirmRejectRow } from './ConfirmRejectRow';
 import { ProofLink, signedProofUrls } from './ProofLink';
-import { methodLabel, parseCounts, parseDuesList, parseTab, whenText, type PendingPayment, type Tab } from './parse';
+import { methodLabel, parseCounts, parseDuesList, parsePayAccounts, parseTab, payMethodLabel, whenText, type PendingPayment, type Tab } from './parse';
 import { filterByCheck, parseCheckFilter } from './screenCheck';
 
 type Params = { tab?: string; q?: string; page?: string; check?: string };
@@ -30,10 +30,13 @@ export async function DuesView({ params }: { params: Params }) {
   const page = pageNumber(params.page);
   const check = parseCheckFilter(params.check);
 
-  const [countsRes, listRes] = await Promise.all([
+  const [countsRes, listRes, accountsRes] = await Promise.all([
     supabase.rpc('admin_dues_counts'),
     supabase.rpc('admin_dues_list', { p_tab: tab, p_search: q || undefined, p_limit: PAGE_SIZE, p_offset: (page - 1) * PAGE_SIZE }),
+    supabase.rpc('admin_dues_pay_accounts'),
   ]);
+  // the same accounts Settings edits and the worker app shows as cards, so this page can never disagree with them
+  const payAccounts = parsePayAccounts(accountsRes.error ? null : accountsRes.data);
   const counts = parseCounts(countsRes.error ? null : countsRes.data);
   const list = parseDuesList(listRes.error ? null : listRes.data);
   // short-lived private links to the payment screenshots on this page (staff only: the bucket is closed to everyone else)
@@ -113,7 +116,14 @@ export async function DuesView({ params }: { params: Params }) {
 
       <div className="card col">
         <h2 className="h2">Where workers pay</h2>
-        {list.payTo ? <div style={{ whiteSpace: 'pre-wrap', fontWeight: 700 }}>{list.payTo}</div> : <span className="mut">Not set yet. Workers see &quot;DHA has not added payment details&quot;.</span>}
+        {payAccounts.length === 0 && !list.payTo ? <span className="mut">Not set yet. Workers see &quot;DHA has not added payment details&quot;.</span> : null}
+        {payAccounts.map((a, i) => (
+          <div key={`${a.method}-${i}`}>
+            <div style={{ fontWeight: 800 }}>{payMethodLabel(a.method)}{a.label ? ` - ${a.label}` : ''}: {a.number}</div>
+            <div className="mut" style={{ fontSize: 13 }}>Account title: {a.title}</div>
+          </div>
+        ))}
+        {list.payTo ? <div className="col" style={{ gap: 2 }}><span className="mut" style={{ fontSize: 13 }}>Extra note shown under the accounts</span><div style={{ whiteSpace: 'pre-wrap', fontWeight: 700 }}>{list.payTo}</div></div> : null}
         <Link href="/settings?tab=dues" className="mut b" style={{ fontSize: 13, textDecoration: 'none' }}>Change it, and the fee rule, in Settings</Link>
       </div>
     </PortalFrame>

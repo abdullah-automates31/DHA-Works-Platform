@@ -100,7 +100,7 @@ export function upcomingHref(u: Pick<Upcoming, 'id'>): string {
 /** The fee snapshot as rows, in the order the owner reads them. The four parts never overlap (see the Fees type). */
 export function feeRows(f: Fees): { key: 'collected' | 'outstanding' | 'awaiting' | 'waived'; label: string; amount: number; note: string; tone: 'green' | 'red' | 'amber' | 'gray' }[] {
   return [
-    { key: 'collected', label: 'Collected', amount: f.collected, note: f.collectedToday > 0 || f.collectedMonth > 0 ? `${rs(f.collectedToday)} today · ${rs(f.collectedMonth)} this month` : 'Confirmed by staff', tone: 'green' },
+    { key: 'collected', label: 'Collected, all time', amount: f.collected, note: f.collectedToday > 0 || f.collectedMonth > 0 ? `${rs(f.collectedToday)} today · ${rs(f.collectedMonth)} this month` : 'Confirmed by staff', tone: 'green' },
     { key: 'outstanding', label: 'Outstanding', amount: f.outstanding, note: 'Still owed, nothing sent yet', tone: 'red' },
     { key: 'awaiting', label: 'Awaiting confirmation', amount: f.awaiting, note: f.awaitingCount === 1 ? '1 payment to check' : `${f.awaitingCount} payments to check`, tone: 'amber' },
     { key: 'waived', label: 'Waived', amount: f.waived, note: f.waivedCount === 1 ? '1 due waived by staff' : `${f.waivedCount} dues waived by staff`, tone: 'gray' },

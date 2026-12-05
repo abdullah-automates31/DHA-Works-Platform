@@ -238,7 +238,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           ))}
         </div>
         {d.activity.length === 0 ? (
-          <div className="mut" style={{ padding: '14px 0 18px', borderTop: '1px solid var(--line)' }}>Nothing happened {period}.</div>
+          <div className="mut" style={{ padding: '14px 0 18px', borderTop: '1px solid var(--line)' }}>Nothing recorded {period}. This list shows registrations, decisions, job events, reports and account changes.</div>
         ) : null}
         <ShowMore noun="activity">
         {d.activity.map((a, i) => {

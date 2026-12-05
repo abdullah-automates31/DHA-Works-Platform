@@ -44,7 +44,7 @@ export function RulesForm({ group, rules }: { group: 'jobs' | 'workers' | 'dues'
                 <label htmlFor={`rule-${r.key}`} className="xb" style={{ fontSize: 14.5 }}>{r.label}</label>
                 {help ? <div className="mut hint">{help.hint}</div> : null}
                 <div className="mut meta">
-                  Default {r.def} · Allowed {r.min} to {r.max} · {r.changedBy ? `Last changed by ${r.changedBy}${r.changedAt ? `, ${dateOnly(r.changedAt)}` : ''}` : 'Never changed'}
+                  Default {r.def} · Allowed {r.min} to {r.max} · {r.changedBy ? `Last changed by ${r.changedBy}${r.changedAt ? `, ${dateOnly(r.changedAt)}` : ''}` : 'Still the default value'}
                 </div>
               </div>
               <div className="rv">

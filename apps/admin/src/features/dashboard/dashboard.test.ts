@@ -222,6 +222,12 @@ test('the fee snapshot is parsed and shown as four separate rows that add up', (
   assert.equal(f.generated - f.waived, f.collected - f.credit + f.awaiting + f.outstanding);
 });
 
+test('the collected figure says it is all time, so it is not mistaken for the Dues page month figure', () => {
+  const rows = feeRows(parseDashboard({ fees }).fees);
+  assert.equal(rows[0]?.label, 'Collected, all time');
+  assert.match(rows[0]?.note ?? '', /this month/);
+});
+
 test('fee notes read well for zero and singular cases, and rupees get a thousands separator', () => {
   const none = feeRows(parseDashboard({}).fees);
   assert.equal(none[0]?.note, 'Confirmed by staff');
