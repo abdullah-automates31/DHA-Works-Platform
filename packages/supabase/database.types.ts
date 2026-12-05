@@ -2797,6 +2797,8 @@ export type Database = {
         Returns: string
       }
       admin_job_detail: { Args: { p_job: string }; Returns: Json }
+      admin_job_money: { Args: { p_job: string }; Returns: Json }
+      admin_worker_live_jobs: { Args: { p_worker: string }; Returns: Json }
       admin_job_replace_worker: {
         Args: { p_job: string; p_reason: string }
         Returns: undefined

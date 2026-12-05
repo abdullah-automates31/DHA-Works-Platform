@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@dha/supabase';
 import { PAGE_SIZE, type JobFilter, type JobStage } from '../../lib/format.ts';
 import { safePath } from '../../lib/json.ts';
-import { parseCancellations, parseJobCounts, parseJobDetail, parseJobs, type JobDetail } from './parse.ts';
+import { parseCancellations, parseJobCounts, parseJobDetail, parseJobMoney, parseJobs, parseLiveJobs, type JobDetail, type JobMoney, type LiveJob } from './parse.ts';
 
 type Client = SupabaseClient<Database>;
 
@@ -22,6 +22,18 @@ export async function loadJobs(supabase: Client, o: { status: JobFilter | null; 
 export async function loadJobDetail(supabase: Client, id: string): Promise<JobDetail | null> {
   const { data, error } = await supabase.rpc('admin_job_detail', { p_job: id });
   return error ? null : parseJobDetail(data);
+}
+
+/** Every quote on the job, with the DHA fee, and the DHA due (migration 0102). Staff only; null if the call fails. */
+export async function loadJobMoney(supabase: Client, id: string): Promise<JobMoney | null> {
+  const { data, error } = await supabase.rpc('admin_job_money', { p_job: id });
+  return error ? null : parseJobMoney(data);
+}
+
+/** The jobs that suspending this worker would flag (migration 0102). */
+export async function loadWorkerLiveJobs(supabase: Client, workerId: string): Promise<LiveJob[] | null> {
+  const { data, error } = await supabase.rpc('admin_worker_live_jobs', { p_worker: workerId });
+  return error ? null : parseLiveJobs(data);
 }
 
 /** Five-minute links to the job photos and the voice note. */

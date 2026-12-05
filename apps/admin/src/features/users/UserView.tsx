@@ -10,6 +10,7 @@ import { buildHref, dateOnly, dateTime, jobStatus, lastPage, PAGE_SIZE, pageNumb
 import { isUuid } from '@/lib/json';
 import { parseReviews } from '../reviews/parse';
 import { ReviewsTable } from '../reviews/ReviewsTable';
+import { loadWorkerLiveJobs } from '../jobs/queries';
 import { WorkerDuesCard } from '../dues/WorkerDuesCard';
 import { WorkerDuesPanel } from '../dues/WorkerDuesPanel';
 import { DOC_LABEL, initials, phasesText, phoneText, type DocType } from '../verification/rules';
@@ -33,6 +34,9 @@ export async function UserView({ id, params }: { id: string; params: { tab?: str
   const closed = kind === 'closed';
   // The profile picture (what the person sees in the app); the verification photo is the fallback.
   const photoSrc = avatarSrc(d.avatarPath ?? d.documents.find((x) => x.type === 'profile_photo')?.path);
+
+  // What suspending flags: the worker's live jobs, listed in the Suspend box before staff press the button (migration 0102).
+  const liveJobs = isWorker && !suspended ? await loadWorkerLiveJobs(supabase, d.id) : null;
 
   let reviews: ReturnType<typeof parseReviews> | null = null;
   let reviewsFailed = false;
@@ -162,6 +166,20 @@ export async function UserView({ id, params }: { id: string; params: { tab?: str
             <details>
               <summary className={`btn ${suspended ? '' : ''}`} style={{ cursor: 'pointer', width: '100%', ...(suspended ? {} : { background: '#FADCDA', color: '#7A1411' }) }}>{closed ? 'Reopen account' : suspended ? 'Reactivate account' : 'Suspend account'}</summary>
               <div style={{ marginTop: 10 }}>
+                {isWorker && !suspended ? (
+                  liveJobs === null ? <div className="note y" role="status" style={{ marginBottom: 10 }}><span>Their live jobs could not be loaded. Check the Jobs list before you suspend.</span></div>
+                  : liveJobs.length === 0 ? <div className="note g" role="status" style={{ marginBottom: 10 }}><span>This worker has no scheduled or in-progress job, so no job will be flagged.</span></div>
+                  : (
+                    <div className="note y" role="status" style={{ marginBottom: 10, flexDirection: 'column', alignItems: 'stretch', gap: 6 }}>
+                      <span><b>{liveJobs.length} live job{liveJobs.length === 1 ? '' : 's'} will be flagged for staff</b> (they are not cancelled). Decide on each one afterwards: resume, replace the worker or cancel.</span>
+                      {liveJobs.map((lj) => (
+                        <span key={lj.id} style={{ fontSize: 13 }}>
+                          <Link href={`/jobs/${lj.id}`} className="xb" style={{ color: 'var(--g)', textDecoration: 'none' }}>{lj.code}</Link> {lj.title} · {jobStatus(lj.status).label} · {lj.status === 'scheduled' ? (lj.scheduledStart ? `visit ${dateTime(lj.scheduledStart)}` : 'no visit time') : `started ${dateTime(lj.startedAt)}`} · {lj.residentName}{lj.overdue ? ' · overdue' : ''}{lj.alreadyFlagged ? ' · already flagged' : ''}
+                        </span>
+                      ))}
+                    </div>
+                  )
+                ) : null}
                 <ActionForm action={setAccountStatusAction} hidden={{ profileId: d.id, suspend: suspended ? '0' : '1' }} submit={closed ? 'Reopen account' : suspended ? 'Reactivate' : 'Suspend and sign out'} tone={suspended ? 'green' : 'red'} fields={[{ name: 'reason', kind: 'textarea', label: closed ? 'Why you are reopening it' : suspended ? 'Why they can come back' : 'Reason (they are told this)', required: true, maxLength: 500 }, ...(suspended ? [] : [{ name: 'days', kind: 'text' as const, label: 'Days (1 to 365, empty = until you reactivate)', placeholder: 'For example 7', maxLength: 3 }])]} />
                 {!suspended ? <span className="mut" style={{ display: 'block', fontSize: 12.5, marginTop: 6 }}>They are signed out everywhere at once and told the reason and the end date.{isWorker ? ' Their live jobs are flagged for staff.' : ''}</span> : null}
               </div>

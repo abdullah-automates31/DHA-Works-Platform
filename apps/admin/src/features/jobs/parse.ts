@@ -1,4 +1,5 @@
 // Jobs, job detail and cancellation requests (migration 0041).
+import { rupees } from '../../lib/format.ts';
 import { arr, bool, int, isUuid, num, obj, page, str, strs } from '../../lib/json.ts';
 
 export type JobRow = {
@@ -80,6 +81,76 @@ export function parseJobDetail(json: unknown): JobDetail | null {
       return x && isUuid(x.id) ? [{ id: x.id, status: str(x.status) ?? 'pending', requesterRole: str(x.requester_role) ?? '', requesterName: str(x.requester_name) ?? 'Unknown', reasonCode: str(x.reason_code) ?? 'other', details: str(x.details), createdAt: str(x.created_at) ?? '', decisionNote: str(x.decision_note) }] : [];
     }),
   };
+}
+
+/** Migration 0102, admin_job_money: every quote on a job with its DHA fee, and the DHA due of the accepted worker. Staff only. */
+export type MoneyQuote = {
+  id: string; workerId: string | null; workerName: string; status: string; accepted: boolean; held: boolean;
+  labour: number; materials: number; otherAmount: number; total: number; dhaFee: number; revisions: number;
+  sentAt: string | null; decidedAt: string | null; rejectReason: string | null;
+};
+export type MoneyDue = {
+  amount: number; paid: number; remaining: number; accruedAt: string | null; dueAt: string | null; waived: boolean;
+  waivedAt: string | null; waiveReason: string | null; status: 'due' | 'overdue' | 'paid' | 'waived';
+};
+export type JobMoney = { quotes: MoneyQuote[]; due: MoneyDue | null };
+
+const DUE_STATUSES = ['due', 'overdue', 'paid', 'waived'] as const;
+
+export function parseJobMoney(json: unknown): JobMoney | null {
+  const o = obj(json);
+  if (!o) return null;
+  const d = obj(o.due);
+  const status = d ? DUE_STATUSES.find((s) => s === d.status) : undefined;
+  return {
+    quotes: arr(o.quotes).flatMap((raw) => {
+      const q = obj(raw);
+      if (!q || !isUuid(q.id) || !str(q.status)) return [];
+      return [{
+        id: q.id, workerId: isUuid(q.worker_id) ? q.worker_id : null, workerName: str(q.worker_name) ?? 'Unknown', status: q.status as string,
+        accepted: bool(q.accepted), held: bool(q.held), labour: int(q.labour), materials: int(q.materials), otherAmount: int(q.other_amount),
+        total: int(q.total), dhaFee: int(q.dha_fee), revisions: int(q.revisions), sentAt: str(q.sent_at), decidedAt: str(q.decided_at), rejectReason: str(q.reject_reason),
+      }];
+    }),
+    due: d && status ? {
+      amount: int(d.amount), paid: int(d.paid), remaining: int(d.remaining), accruedAt: str(d.accrued_at), dueAt: str(d.due_at), waived: bool(d.waived),
+      waivedAt: str(d.waived_at), waiveReason: str(d.waive_reason), status,
+    } : null,
+  };
+}
+
+const QUOTE_STATUS_TEXT: Record<string, string> = {
+  sent: 'Waiting for the customer', accepted: 'Accepted', rejected: 'Rejected by the customer', withdrawn: 'Withdrawn',
+  expired: 'Expired', not_selected: 'Another worker was chosen',
+};
+
+/** What a quote's state is called on the job page. A held quote has not reached the customer yet (the worker owes a finish time). */
+export function quoteStatusText(q: Pick<MoneyQuote, 'status' | 'held'>): string {
+  if (q.held && q.status === 'sent') return 'Held, waiting for the worker’s finish time';
+  return QUOTE_STATUS_TEXT[q.status] ?? q.status.replace(/_/g, ' ');
+}
+
+/** Words for the due card. `fee` is the accepted quote's fee; `due` is null until the worker has recorded the cash. */
+export function dueSummaryText(fee: number, due: MoneyDue | null, cashRecorded: boolean): string {
+  if (fee <= 0) return 'No DHA fee on this job.';
+  if (!due) return cashRecorded ? 'No due was created.' : 'The fee becomes a due when the worker records the cash.';
+  if (due.status === 'waived') return 'This due was waived by staff.';
+  if (due.status === 'paid') return 'Paid in full.';
+  return `${rupees(due.remaining)} still to pay${due.status === 'overdue' ? ' (overdue)' : ''}.`;
+}
+
+export type LiveJob = { id: string; code: string; title: string; status: string; scheduledStart: string | null; startedAt: string | null; residentName: string; alreadyFlagged: boolean; overdue: boolean };
+
+/** Migration 0102, admin_worker_live_jobs: the jobs suspending a worker flags for staff. */
+export function parseLiveJobs(json: unknown): LiveJob[] {
+  return arr(json).flatMap((raw) => {
+    const r = obj(raw);
+    if (!r || !isUuid(r.id) || !str(r.status)) return [];
+    return [{
+      id: r.id, code: str(r.code) ?? '', title: str(r.title) ?? '', status: r.status as string, scheduledStart: str(r.scheduled_start), startedAt: str(r.started_at),
+      residentName: str(r.resident_name) ?? 'Unknown', alreadyFlagged: bool(r.already_flagged), overdue: bool(r.overdue),
+    }];
+  });
 }
 
 export type CancellationRow = {

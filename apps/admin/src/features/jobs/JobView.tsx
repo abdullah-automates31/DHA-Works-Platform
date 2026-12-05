@@ -10,7 +10,8 @@ import { CANCEL_REASON_TEXT, ago, dateOnly, dateTime, jobStatus, phoneText, PROG
 import { isUuid } from '@/lib/json';
 import { initials } from '../verification/rules';
 import { cancelJobAction, decideCancellationAction, replaceWorkerAction, resumeJobAction } from './actions';
-import { jobMediaUrls, loadJobDetail } from './queries';
+import { quoteStatusText, dueSummaryText } from './parse';
+import { jobMediaUrls, loadJobDetail, loadJobMoney } from './queries';
 
 const CANCELLABLE = ['open', 'interested', 'quoted', 'scheduled', 'in_progress', 'completed', 'disputed'];
 
@@ -26,8 +27,11 @@ export async function JobView({ id }: { id: string }) {
   const d = await loadJobDetail(supabase, id);
   if (!d) notFound();
   const j = d.job;
-  const avatars = await loadAvatarSrcs(supabase, [d.resident?.id, d.worker?.id]);
-  const urls = await jobMediaUrls(supabase, [...d.photos, ...(j.voicePath ? [j.voicePath] : [])]);
+  const [avatars, urls, money] = await Promise.all([
+    loadAvatarSrcs(supabase, [d.resident?.id, d.worker?.id]),
+    jobMediaUrls(supabase, [...d.photos, ...(d.job.voicePath ? [d.job.voicePath] : [])]),
+    loadJobMoney(supabase, id),
+  ]);
   const st = jobStatus(j.status);
   const done = progressDone(j.status);
   const openReports = d.reports.filter((r) => r.status !== 'resolved');
@@ -40,6 +44,11 @@ export async function JobView({ id }: { id: string }) {
   const q = d.quote;
   const c = d.cash;
   const eventTime = (t: string) => d.events.find((e) => e.type === t)?.at ?? null;
+  const allQuotes = money?.quotes ?? [];
+  const accepted = allQuotes.find((x) => x.accepted) ?? null;
+  const due = money?.due ?? null;
+  const DUE_TONE = { due: 'wait', overdue: 'red', paid: 'ok', waived: 'gray' } as const;
+  const DUE_LABEL = { due: 'To pay', overdue: 'Overdue', paid: 'Paid', waived: 'Waived' } as const;
 
   return (
     <PortalFrame
@@ -119,6 +128,46 @@ export async function JobView({ id }: { id: string }) {
               ) : <span className="mut">Cash is recorded once a quote is accepted.</span>}
             </div>
           </div>
+
+          {money ? (
+            <>
+              <div className="card col">
+                <div className="row sb"><div className="h3">DHA fee and dues</div><span className="mut" style={{ fontSize: 12.5 }}>Staff only. Customers never see this.</span></div>
+                {accepted ? (
+                  <>
+                    <div className="row sb"><span className="mut b">DHA fee on this job</span><b>{accepted.dhaFee > 0 ? rupees(accepted.dhaFee) : 'None'}</b></div>
+                    {due ? (
+                      <>
+                        <div className="row sb"><span className="mut b">Status</span><Chip tone={DUE_TONE[due.status]}>{DUE_LABEL[due.status]}</Chip></div>
+                        <div className="row sb"><span className="mut b">Paid so far</span><b>{rupees(due.paid)}</b></div>
+                        <div className="row sb"><span className="mut b">Still to pay</span><b>{rupees(due.remaining)}</b></div>
+                        <div className="row sb"><span className="mut b">Due date</span><b>{dateOnly(due.dueAt)}</b></div>
+                        {due.waived ? <div className="mut" style={{ fontSize: 13 }}>Waived {dateTime(due.waivedAt)}{due.waiveReason ? `: ${due.waiveReason}` : ''}</div> : null}
+                      </>
+                    ) : null}
+                    <div className="mut" style={{ fontSize: 13 }}>{dueSummaryText(accepted.dhaFee, due, c?.workerAmount != null)}{d.worker ? <> <Link href={`/users/${d.worker.id}?tab=dues`} style={{ color: 'var(--g)' }}>Open the worker&apos;s Dues tab</Link>.</> : null}</div>
+                  </>
+                ) : <span className="mut">There is no fee yet: no quote has been accepted.</span>}
+              </div>
+
+              <div className="tw">
+                <div className="row sb" style={{ padding: '16px 20px 8px' }}><h2 className="h2">All quotes ({allQuotes.length})</h2><span className="mut" style={{ fontSize: 12.5 }}>The fee column is staff only.</span></div>
+                <table className="tbl compact">
+                  <thead><tr><th>Worker</th><th>Labour</th><th>Materials</th><th>Other</th><th>Total</th><th>DHA fee</th><th>State</th></tr></thead>
+                  <tbody>
+                    {allQuotes.length === 0 ? <tr><td colSpan={7} className="mut" style={{ textAlign: 'center', padding: 24 }}>No worker has quoted this job.</td></tr> : null}
+                    {allQuotes.map((x) => (
+                      <tr key={x.id}>
+                        <td>{x.workerId ? <Link href={`/users/${x.workerId}`} className="xb" style={{ color: 'var(--g)', textDecoration: 'none' }}>{x.workerName}</Link> : x.workerName}<div className="mut" style={{ fontSize: 12 }}>Sent {dateTime(x.sentAt)}{x.revisions > 0 ? ` · price changed ${x.revisions} time${x.revisions === 1 ? '' : 's'}` : ''}</div></td>
+                        <td>{rupees(x.labour)}</td><td>{rupees(x.materials)}</td><td>{x.otherAmount > 0 ? rupees(x.otherAmount) : '-'}</td><td><b>{rupees(x.total)}</b></td><td>{rupees(x.dhaFee)}</td>
+                        <td>{x.accepted ? <Chip tone="ok">Accepted</Chip> : <span>{quoteStatusText(x)}</span>}{x.rejectReason ? <div className="mut" style={{ fontSize: 12 }}>{x.rejectReason}</div> : null}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          ) : <div className="note y" role="status"><Icon>{ICONS.info}</Icon><span>The DHA fee and the list of quotes could not be loaded. Reload the page to try again.</span></div>}
         </div>
 
         <div className="col" style={{ gap: 16 }}>
