@@ -126,5 +126,5 @@ Set aside for later: production Supabase project and EAS production variables (e
 ## Security audit, 5 Dec 2026
 
 - **Data isolation is proved, not assumed:** the permanent test `supabase/tests/tenant_isolation.test.sql` (docs/SECURITY.md section 22) shows that a stranger cannot read or change another user's data and that every `admin_*` function refuses a resident and a worker. No hole was found; the git history has no secrets; `npm audit` is 0.
-- **Admin sessions now end 12 hours after the emailed code** (0095) and file names are guarded in storage (0096).
-- **Still not production-ready** (unchanged by the audit): `npm run safety:prod-ready` lists CAPTCHA, Twilio Verify and session limits for the production Supabase project; the owner items in OPEN-QUESTIONS 41 to 47 (key rotation, password floor, public repository, deploy of the two functions, optional revoke migration 0097) are open; the customer app was not tested.
+- **A verified admin session lasts until sign-out** (owner rule, reaffirmed 5 Dec 2026; migration 0097 removes the short-lived 12-hour limit of 0095) and file names are guarded in storage (0096).
+- **Still not production-ready** (unchanged by the audit): `npm run safety:prod-ready` lists CAPTCHA, Twilio Verify and session limits for the production Supabase project; the owner items in OPEN-QUESTIONS 41 to 47 (key rotation, password floor, public repository, deploy of the two functions, optional revoke migration 0098) are open; the customer app was not tested.

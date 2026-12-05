@@ -11,7 +11,7 @@ function timeNow(): string {
   return new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' });
 }
 
-export function CodeForm({ notSent, renew = false }: { notSent: boolean; renew?: boolean }) {
+export function CodeForm({ notSent }: { notSent: boolean }) {
   const [state, action, pending] = useActionState(verifyCodeAction, initial);
   const [resend, startResend] = useTransition();
   const [resendState, resendAction, resendPending] = useActionState<ResendState>(async () => ({ ...(await resendCodeAction()), at: timeNow() }), initial);
@@ -23,11 +23,6 @@ export function CodeForm({ notSent, renew = false }: { notSent: boolean; renew?:
         <h2>Enter your code</h2>
         <p>We emailed a six-digit code to your work address. It works for 10 minutes.</p>
       </div>
-      {renew && !sending && !resendState.info && !resendState.error ? (
-        <div className="si-alert ok" role="status">
-          For your safety, staff sign-in lasts 12 hours. Press &ldquo;Send a new code&rdquo; below, then enter the code from your email.
-        </div>
-      ) : null}
       {sending ? (
         <div className="si-alert ok" role="status" aria-live="polite">
           Sending a new code...
