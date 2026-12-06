@@ -3,7 +3,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/AppText';
 import { PrimaryButton, TextLink } from '@/components/AuthForm';
-import { Crest } from '@/components/Crest';
+import { Crest, CrestSeal } from '@/components/Crest';
 import { maskPhone } from '@/features/auth/validation';
 import { t } from '@/i18n';
 import { useAuth } from '@/lib/auth';
@@ -50,11 +50,7 @@ export function TempScreen({
     return (
       <View style={[styles.attRoot, { paddingBottom: insets.bottom + 24 }]}>
         <View style={[styles.hero, { paddingTop: insets.top + 28 }]}>
-          <View style={styles.ring}>
-            <View style={styles.crestDisc}>
-              <Crest size={84} />
-            </View>
-          </View>
+          <CrestSeal size={124} />
           <View style={styles.tag}>
             <Text style={styles.tagText}>{t('temp.status.actionNeeded').toUpperCase()}</Text>
           </View>
@@ -118,8 +114,6 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 32,
     borderBottomRightRadius: 32,
   },
-  ring: { width: 124, height: 124, borderRadius: 62, borderWidth: 3, borderColor: colors.gold, alignItems: 'center', justifyContent: 'center' },
-  crestDisc: { width: 108, height: 108, borderRadius: 54, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   tag: { backgroundColor: colors.gold, borderRadius: 999, paddingVertical: 5, paddingHorizontal: 14 },
   tagText: { fontFamily: fontFamily.extrabold, fontSize: 12, letterSpacing: 1, color: colors.greenDark },
   heroTitle: { fontFamily: fontFamily.extrabold, fontSize: 28, lineHeight: 33, letterSpacing: -0.3, color: '#fff', textAlign: 'center' },
