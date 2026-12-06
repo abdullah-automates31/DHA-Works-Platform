@@ -169,28 +169,47 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           </div>
         </div>
 
-        <div className="card col" style={{ gap: 12 }}>
-          <div className="row sb wrap">
-            <h2 className="h2">DHA fees</h2>
-            <Link className="b" href="/dues" style={{ fontSize: 13 }}>Open Dues</Link>
-          </div>
-          {feeRows(fees).map((f) => (
-            <div key={f.key} className="row sb" style={{ gap: 12, alignItems: 'flex-start' }}>
-              <div className="col" style={{ gap: 2, minWidth: 0 }}>
-                <span className="row g8"><span className={`chip ${FEE_TONE[f.tone]}`}>{f.label}</span></span>
-                <span className="mut" style={{ fontSize: 13 }}>{f.note}</span>
-              </div>
-              <b style={{ fontSize: 20, fontVariantNumeric: 'tabular-nums', flex: 'none' }}>{rupees(f.amount)}</b>
+        <div className="col" style={{ gap: 20 }}>
+          <div className="card col" style={{ gap: 12 }}>
+            <div className="row sb wrap">
+              <h2 className="h2">DHA fees</h2>
+              <Link className="b" href="/dues" style={{ fontSize: 13 }}>Open Dues</Link>
             </div>
-          ))}
-          {fees.credit > 0 ? <div className="mut" style={{ fontSize: 13 }}>Workers also hold {rupees(fees.credit)} in credit (paid more than they owed).</div> : null}
-          <div className="mut" style={{ fontSize: 12.5, borderTop: '1px solid var(--line)', paddingTop: 10 }}>
-            The DHA fee only. Cash a worker collects from a resident is the worker&apos;s money and is not counted here.
+            {feeRows(fees).map((f) => (
+              <div key={f.key} className="row sb" style={{ gap: 12, alignItems: 'flex-start' }}>
+                <div className="col" style={{ gap: 2, minWidth: 0 }}>
+                  <span className="row g8"><span className={`chip ${FEE_TONE[f.tone]}`}>{f.label}</span></span>
+                  <span className="mut" style={{ fontSize: 13 }}>{f.note}</span>
+                </div>
+                <b style={{ fontSize: 20, fontVariantNumeric: 'tabular-nums', flex: 'none' }}>{rupees(f.amount)}</b>
+              </div>
+            ))}
+            {fees.credit > 0 ? <div className="mut" style={{ fontSize: 13 }}>Workers also hold {rupees(fees.credit)} in credit (paid more than they owed).</div> : null}
+            <div className="mut" style={{ fontSize: 12.5, borderTop: '1px solid var(--line)', paddingTop: 10 }}>
+              The DHA fee only. Cash a worker collects from a resident is the worker&apos;s money and is not counted here.
+            </div>
+          </div>
+          <div className="card col" style={{ gap: 12 }}>
+            <div className="row sb">
+              <h2 className="h2">Jobs by stage</h2>
+              <span className="mut b" style={{ fontSize: 13 }}>Now</span>
+            </div>
+            <ShowMore noun="stages" divider={false}>
+            {STAGE_ROWS.map((s) => (
+              <Link className="row" key={s.key} href={stageHref(s.key)} style={{ textDecoration: 'none', color: 'inherit' }} aria-label={`${s.label}: ${d.stages[s.key]} jobs. Open the list`}>
+                <span className="b" style={{ width: 112 }}>{s.label}</span>
+                <div className="fx" style={{ height: 10, borderRadius: 5, background: '#E3EEE8' }} aria-hidden="true">
+                  <div style={{ width: `${barPercent(d.stages[s.key], max)}%`, height: '100%', borderRadius: 5, background: BAR[s.tone] }} />
+                </div>
+                <b style={{ width: 32, textAlign: 'right' }}>{d.stages[s.key]}</b>
+              </Link>
+            ))}
+            </ShowMore>
           </div>
         </div>
       </div>
 
-      <div className="split" style={{ gridTemplateColumns: 'minmax(0,1.5fr) minmax(0,1fr)', alignItems: 'start' }}>
+      <div className="split" style={{ gridTemplateColumns: 'minmax(0,1fr)', alignItems: 'start' }}>
         <div id="attention" className="card col" style={{ gap: 4, padding: '20px 20px 8px' }}>
           <div className="row sb wrap" style={{ marginBottom: 8 }}>
             <h2 className="h2">Needs attention{d.attentionTotal > 0 ? ` (${d.attentionTotal})` : ''}</h2>
@@ -232,23 +251,6 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           ) : null}
         </div>
 
-        <div className="card col" style={{ gap: 12 }}>
-          <div className="row sb">
-            <h2 className="h2">Jobs by stage</h2>
-            <span className="mut b" style={{ fontSize: 13 }}>Now</span>
-          </div>
-          <ShowMore noun="stages" divider={false}>
-          {STAGE_ROWS.map((s) => (
-            <Link className="row" key={s.key} href={stageHref(s.key)} style={{ textDecoration: 'none', color: 'inherit' }} aria-label={`${s.label}: ${d.stages[s.key]} jobs. Open the list`}>
-              <span className="b" style={{ width: 112 }}>{s.label}</span>
-              <div className="fx" style={{ height: 10, borderRadius: 5, background: '#E3EEE8' }} aria-hidden="true">
-                <div style={{ width: `${barPercent(d.stages[s.key], max)}%`, height: '100%', borderRadius: 5, background: BAR[s.tone] }} />
-              </div>
-              <b style={{ width: 32, textAlign: 'right' }}>{d.stages[s.key]}</b>
-            </Link>
-          ))}
-          </ShowMore>
-        </div>
       </div>
 
       <div className="card col" style={{ gap: 4, padding: '20px 20px 8px' }}>
