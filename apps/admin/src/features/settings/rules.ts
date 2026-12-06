@@ -130,8 +130,11 @@ export const SECTION_GROUPS: { title: string; items: { key: SectionKey; label: s
 export const DANGER_ITEM = { key: 'danger' as const, label: 'Danger zone', keywords: 'danger sign out logout force sessions emergency' };
 export const SECTION_KEYS: SectionKey[] = [...SECTION_GROUPS.flatMap((g) => g.items.map((i) => i.key)), 'danger'];
 
+/** Settings opens on "Helpline and windows" (the first item of the menu) when no section is chosen or the address is odd (owner, 6 Dec 2026). */
+export const DEFAULT_SECTION: SectionKey = 'helpline';
+
 export function parseSection(v: unknown): SectionKey {
-  return SECTION_KEYS.find((k) => k === v) ?? 'categories';
+  return SECTION_KEYS.find((k) => k === v) ?? DEFAULT_SECTION;
 }
 
 /** Sections that match what was typed in the search box (every word must appear in the label or the keywords). */
