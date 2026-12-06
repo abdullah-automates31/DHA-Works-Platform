@@ -38,3 +38,10 @@ test('iPhone tab bar is the system one (Liquid Glass on iOS 26); Android keeps t
   for (const name of ['home', 'open-jobs', 'my-jobs', 'profile']) assert.ok(IOS.includes(`name="${name}"`), `iOS has the ${name} tab`);
   assert.ok(/<Tabs\b/.test(BASE) && /TabBar/.test(BASE) && !/native-tabs/.test(BASE), 'the shared layout still draws the designed bar for Android');
 });
+
+test('the Visit DHA HQ screen is the attention variant (green header, Action needed tag, bold reason card)', () => {
+  const STATUS_SCREEN = read('app/(app)/status.tsx');
+  const TEMP = read('components/TempScreen.tsx');
+  assert.ok(/variant=\{kind === 'visit_hq' \? 'attention' : 'plain'\}/.test(STATUS_SCREEN), 'only the visit HQ state is highlighted');
+  assert.ok(/variant === 'attention'/.test(TEMP) && TEMP.includes('temp.status.actionNeeded'), 'the attention layout carries the Action needed tag');
+});

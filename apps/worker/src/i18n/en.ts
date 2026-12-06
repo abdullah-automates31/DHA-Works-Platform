@@ -1428,6 +1428,7 @@ export const en = {
     status: {
       pendingTitle: 'Your application is under review',
       pendingBody: 'DHA staff are checking your details. We will tell you when there is a decision.',
+      actionNeeded: 'Action needed',
       visitHqTitle: 'Please visit DHA HQ',
       visitHqBody: 'DHA staff asked you to visit the DHA office to complete your verification.',
       rejectedTitle: 'Your application was not approved',

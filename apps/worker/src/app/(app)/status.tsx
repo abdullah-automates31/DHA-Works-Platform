@@ -54,6 +54,7 @@ export default function StatusScreen() {
       body={t(COPY[kind].body)}
       reason={showReason ? profile?.verification_reason : null}
       reasonLabel={t('temp.status.reasonLabel')}
+      variant={kind === 'visit_hq' ? 'attention' : 'plain'}
       action={kind === 'wrong_role' ? undefined : { label: t('temp.status.refresh'), onPress: () => void check(), loading: checking }}
     />
   );
