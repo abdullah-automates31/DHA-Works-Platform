@@ -83,7 +83,8 @@ test('time wording', () => {
   assert.equal(agoText(ago(-30), now), 'just now');
   assert.equal(oldestText(0, ago(100), now), null);
   assert.equal(oldestText(2, null, now), null);
-  assert.equal(oldestText(2, ago(30), now), 'Oldest waiting under 1 h');
+  assert.equal(oldestText(2, ago(30), now), 'Oldest waiting 30 min', 'minutes in the first hour, not "under 1 h"');
+  assert.equal(oldestText(2, ago(0), now), 'Oldest waiting just now');
   assert.equal(oldestText(2, ago(1200), now), 'Oldest waiting 20 h');
   assert.equal(oldestText(2, ago(60 * 72), now), 'Oldest waiting 3 d');
 });

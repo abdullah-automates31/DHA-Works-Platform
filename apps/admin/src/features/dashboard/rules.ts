@@ -174,7 +174,9 @@ export function oldestText(count: number, sinceIso: string | null, now: Date = n
   const ms = now.getTime() - Date.parse(sinceIso);
   if (!Number.isFinite(ms) || ms < 0) return 'Oldest waiting just now';
   const h = Math.floor(ms / 3_600_000);
-  return h < 1 ? 'Oldest waiting under 1 h' : h < 48 ? `Oldest waiting ${h} h` : `Oldest waiting ${Math.floor(h / 24)} d`;
+  if (ms < 60_000) return 'Oldest waiting just now';
+  if (h < 1) return `Oldest waiting ${Math.floor(ms / 60_000)} min`;
+  return h < 48 ? `Oldest waiting ${h} h` : `Oldest waiting ${Math.floor(h / 24)} d`;
 }
 
 /** "Saturday, 24 October" in Karachi time, whatever the server's own time zone is. */

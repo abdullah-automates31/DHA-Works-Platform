@@ -21,7 +21,11 @@ test('page numbers from the address bar are safe', () => {
 });
 
 test('waiting time reads like the design', () => {
-  assert.equal(waitingText(ago(0.2), now), 'under 1 h');
+  assert.equal(waitingText(ago(0.2), now), '12 min', 'minutes in the first hour, not "under 1 h"');
+  assert.equal(waitingText(ago(2 / 60), now), '2 min');
+  assert.equal(waitingText(ago(0.5 / 60), now), 'just now');
+  assert.equal(waitingText(ago(59.9 / 60), now), '59 min');
+  assert.equal(waitingText(ago(1), now), '1 h');
   assert.equal(waitingText(ago(20), now), '20 h');
   assert.equal(waitingText(ago(47), now), '47 h');
   assert.equal(waitingText(ago(72), now), '3 d');

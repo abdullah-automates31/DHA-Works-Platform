@@ -39,12 +39,14 @@ export function parsePositiveInt(value: unknown, fallback: number, max = 100000)
 
 export const PAGE_SIZE = 25;
 
-/** "20 h", "3 d", "under 1 h". */
+/** "12 min" in the first hour, then "20 h", then "3 d"; "just now" under a minute. */
 export function waitingText(sinceIso: string, now: Date = new Date()): string {
   const ms = now.getTime() - new Date(sinceIso).getTime();
   if (!Number.isFinite(ms) || ms < 0) return 'just now';
-  const hours = Math.floor(ms / 3_600_000);
-  if (hours < 1) return 'under 1 h';
+  const minutes = Math.floor(ms / 60_000);
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
   if (hours < 48) return `${hours} h`;
   return `${Math.floor(hours / 24)} d`;
 }
