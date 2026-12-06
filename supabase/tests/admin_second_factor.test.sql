@@ -98,13 +98,18 @@ select is(public.admin_verify_code((select v from tests.codes where k = 'a101b')
 select tests.back();
 select is((select count(*) from public.audit_log where action = 'admin_signed_in'), 1::bigint, 'the sign-in is audited');
 
--- 5. The verification ends with the session (it has no time limit of its own) --------------------------------------
+-- 5. The verification ends with the session, or after 2 days (owner, 6 Dec 2026, migration 0110) ---------------------
 select tests.act('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000a102');
 select is(public.is_admin(), false, 'the second session of the same admin is still not verified');
 select tests.back();
 update public.admin_verified_sessions set verified_at = now() - interval '13 hours';
 select tests.act('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000a101');
-select is(public.is_admin(), true, 'a verification does not run out with time (OWNER RULE, reaffirmed 5 Dec 2026: an admin sign-in lasts until sign-out; never add an expiry)');
+select is(public.is_admin(), true, 'a verification 13 hours old still counts (the limit is 2 days)');
+select tests.back();
+update public.admin_verified_sessions set verified_at = now() - interval '49 hours';
+select tests.act('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000a101');
+select is(public.is_admin(), false, 'a verification 49 hours old no longer counts');
+select is(public.admin_session_status(), 'needs_code', 'and the portal is told to ask for a code again');
 select tests.back();
 update public.admin_verified_sessions set verified_at = now();
 delete from auth.sessions where id = '00000000-0000-0000-0000-00000000a101';

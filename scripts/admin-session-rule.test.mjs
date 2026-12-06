@@ -1,6 +1,9 @@
-// OWNER RULE (hard-coded 5 Dec 2026): an admin sign-in lasts until the admin signs out. No expiry, no maximum age, no idle logout.
-// This test reads the migrations in order and the portal source, and FAILS if anyone re-adds an age check or an idle limit.
-// If the owner ever changes this rule, the owner says so in chat; change this test, CLAUDE.md "Hard rules" and the memory together.
+// OWNER RULE (changed by the owner in chat, 6 Dec 2026): an admin sign-in lasts 2 days (48 hours) after the emailed code, then the admin
+// signs in again with a new emailed code. Before that (14 Nov to 6 Dec) the rule was "until sign-out"; the owner reversed it. The limit is
+// enforced in the database (is_admin() and admin_fresh() both compare verified_at with private.admin_session_max_age()), not in a cookie.
+// There is still NO idle logout in the portal. This test reads the migrations in order and the portal source and FAILS if the limit
+// is dropped, changed to another length, or an idle logout is turned on. If the owner changes the rule again, the owner says so in
+// chat; change this test, CLAUDE.md "Hard rules", the docs and the memory together.
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -25,38 +28,44 @@ function newestBody(name, marker) {
   return { body, from };
 }
 
-const FORBIDDEN = /verified_at|fresh_at|now\s*\(|current_timestamp|interval|max_age/i;
-const RULE = 'OWNER RULE: an admin sign-in lasts until sign-out. Do not add an expiry, a maximum age or an idle timeout (see CLAUDE.md "Hard rules").';
+const RULE = 'OWNER RULE (6 Dec 2026): an admin sign-in lasts 2 days after the emailed code, enforced in the database. See CLAUDE.md "Hard rules".';
+const LIMIT = /v\.verified_at\s*>\s*now\(\)\s*-\s*private\.admin_session_max_age\(\)/i;
 
-test('public.is_admin() has no age or time check', () => {
+test('public.is_admin() ends a verification after the session limit', () => {
   const { body, from } = newestBody('public.is_admin', '');
-  assert.equal(FORBIDDEN.test(body), false, `${RULE} Newest definition: ${from}`);
+  assert.match(body, LIMIT, `${RULE} Newest definition: ${from}`);
 });
 
-test('private.admin_fresh() has no age or time check', () => {
+test('private.admin_fresh() ends a verification after the session limit', () => {
   const { body, from } = newestBody('private.admin_fresh', 'p_minutes');
-  assert.equal(FORBIDDEN.test(body), false, `${RULE} Newest definition: ${from}`);
+  assert.match(body, LIMIT, `${RULE} Newest definition: ${from}`);
 });
 
-test('no migration leaves a session max-age helper in place', () => {
-  // The newest migration that mentions the helper must be the one that drops it.
+test('the session limit is exactly 2 days', () => {
+  const { body, from } = newestBody('private.admin_session_max_age', '');
+  assert.match(body, /interval\s+'2 days'/i, `${RULE} Newest definition: ${from}`);
+});
+
+test('no migration after the limit was set drops it', () => {
+  // The newest migration that mentions the helper must define it (not drop it).
   let last = null;
   for (const f of files) {
     const sql = readFileSync(join(dir, f), 'utf8');
     if (/admin_session_max_age/i.test(sql)) last = { f, sql };
   }
-  if (last) assert.match(last.sql, /drop\s+function\s+(?:if\s+exists\s+)?private\.admin_session_max_age/i, `${RULE} ${last.f} must end with the helper dropped`);
+  assert.ok(last, 'the session limit helper exists');
+  assert.equal(/drop\s+function\s+(?:if\s+exists\s+)?private\.admin_session_max_age/i.test(last.sql), false, `${RULE} ${last.f} drops the helper`);
 });
 
-test('the portal has no idle logout by default', () => {
+test('the portal has no idle logout by default (the 2-day limit is the only time limit)', () => {
   const idle = readFileSync(join(root, 'apps', 'admin', 'src', 'lib', 'idle.ts'), 'utf8');
   assert.match(idle, /export const IDLE_LIMIT_MS\s*=\s*Number\.POSITIVE_INFINITY/, RULE);
 });
 
-test('the portal never tells staff that their sign-in expires', () => {
+test('the portal never states another expiry length', () => {
   const targets = ['src/lib/auth.ts', 'src/app/signin/code/CodeForm.tsx', 'src/app/signin/code/page.tsx'];
   for (const t of targets) {
     const text = readFileSync(join(root, 'apps', 'admin', t), 'utf8');
-    assert.equal(/lasts\s+\d+\s+hours|renew/i.test(text), false, `${RULE} Found expiry wording in apps/admin/${t}`);
+    assert.equal(/lasts\s+\d+\s+hours|\b12 hours\b/i.test(text), false, `${RULE} Found wrong expiry wording in apps/admin/${t}`);
   }
 });

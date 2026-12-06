@@ -93,16 +93,26 @@ select throws_ok($$select public.admin_totp_factor()$$, '42501', null, 'admin_to
 select throws_ok($$select public.admin_enroll_proof_status()$$, '42501', null, 'admin_enroll_proof_status is closed (0061)');
 select tests.back();
 
--- 4. A verification never runs out (owner, 18 Nov 2026: an admin sign-in lasts until sign-out) ----------------------
+-- 4. A verification lasts 2 days (owner, 6 Dec 2026, migration 0110; it replaced 'until sign-out') -----------------------
 select tests.act('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000a104');
 select is(public.is_admin(), true, 'a verification 5 hours old still counts');
 select is(public.admin_step_up_status(), 'fresh', 'and it counts as fresh (0060)');
 select tests.back();
-update public.admin_verified_sessions set verified_at = now() - interval '400 days', fresh_at = now() - interval '400 days'
+update public.admin_verified_sessions set verified_at = now() - interval '47 hours', fresh_at = now() - interval '47 hours'
   where session_id = '00000000-0000-0000-0000-00000000a104';
 select tests.act('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000a104');
-select is(public.is_admin(), true, 'a verification 400 days old still counts (OWNER RULE, reaffirmed 5 Dec 2026: sign-in lasts until sign-out; never add an expiry)');
+select is(public.is_admin(), true, 'a verification 47 hours old still counts (the limit is 2 days, migration 0110)');
 select lives_ok($$select public.admin_save_settings('1092', true, 7, 7)$$, 'and can still save settings');
+select tests.back();
+update public.admin_verified_sessions set verified_at = now() - interval '49 hours', fresh_at = now() - interval '49 hours'
+  where session_id = '00000000-0000-0000-0000-00000000a104';
+select tests.act('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000a104');
+select is(public.is_admin(), false, 'a verification 49 hours old no longer counts');
+select is(public.admin_session_status(), 'needs_code', 'the portal is told to ask for a new code');
+select throws_ok($$select public.admin_save_settings('1092', true, 7, 7)$$, '42501', 'not available', 'and an admin function refuses it');
+select tests.back();
+update public.admin_verified_sessions set verified_at = now(), fresh_at = now() where session_id = '00000000-0000-0000-0000-00000000a104';
+select tests.act('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000a104');
 
 -- 5. A verified session cannot touch its own verification row, and a guessed code changes nothing ----------------
 select throws_ok($$insert into public.admin_verified_sessions (session_id, user_id) values (gen_random_uuid(), auth.uid())$$, '42501', null, 'cannot write a verification row');
