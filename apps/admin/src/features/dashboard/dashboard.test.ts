@@ -154,14 +154,25 @@ test('activity items open the right screen and an odd id never builds a link', (
   assert.equal(attentionHref({ id: ID, kind: 'suspended_active' }), `/jobs/${ID}`);
 });
 
-test('Show more: 12 first, 12 more each click, never past the total', async () => {
-  const { ACTIVITY_FIRST, nextShown } = await import('./rules.ts');
-  assert.equal(ACTIVITY_FIRST, 12);
-  assert.equal(nextShown(12, 20), 20);
-  assert.equal(nextShown(12, 40), 24);
-  assert.equal(nextShown(24, 30), 30);
-  assert.equal(nextShown(30, 30), 30);
-  assert.equal(nextShown(0, 5), 5);
+test('Show all / Show less: 5 rows first, everything when expanded, never past the total', async () => {
+  const { SHOW_FIRST, visibleCount } = await import('./rules.ts');
+  assert.equal(SHOW_FIRST, 5);
+  assert.equal(visibleCount(8, false), 5);
+  assert.equal(visibleCount(8, true), 8);
+  assert.equal(visibleCount(3, false), 3, 'a short list is shown whole');
+  assert.equal(visibleCount(0, false), 0);
+  assert.equal(visibleCount(40, true), 40);
+  assert.equal(visibleCount(40, false, 12), 12);
+  assert.equal(visibleCount(-1, true), 0);
+});
+
+test('the dashboard folds all four lists with the same ShowMore (5 first, Show all, Show less)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const page = readFileSync(new URL('../../app/(portal)/dashboard/page.tsx', import.meta.url), 'utf8');
+  const comp = readFileSync(new URL('../../components/ShowMore.tsx', import.meta.url), 'utf8');
+  for (const noun of ['visits', 'items needing attention', 'stages', 'activity']) assert.ok(page.includes(`<ShowMore noun="${noun}"`), `${noun} list is folded`);
+  assert.equal((page.match(/<ShowMore /g) ?? []).length, 4, 'exactly the four lists');
+  assert.ok(comp.includes('Show less') && comp.includes('Show all'), 'both buttons exist');
 });
 
 // ---- Migration 0094: overdue visits, Today's operations, DHA fee snapshot --------------------------------------------------------

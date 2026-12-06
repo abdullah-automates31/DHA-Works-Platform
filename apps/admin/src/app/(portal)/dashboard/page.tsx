@@ -147,6 +147,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             {ops.upcoming.length === 0 ? (
               <div className="mut" style={{ padding: '14px 0 6px', borderTop: '1px solid var(--line)' }}>No visits are scheduled from now on.</div>
             ) : null}
+            <ShowMore noun="visits">
             {ops.upcoming.map((u) => (
               <Link key={u.id} className="row" href={upcomingHref(u)} style={{ textDecoration: 'none', color: 'inherit', padding: '11px 0', borderTop: '1px solid var(--line)', alignItems: 'flex-start' }}>
                 <div className="fx" style={{ minWidth: 0 }}>
@@ -159,6 +160,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                 </div>
               </Link>
             ))}
+            </ShowMore>
             {ops.upcomingTotal > ops.upcoming.length ? (
               <div className="mut b" style={{ fontSize: 13, padding: '10px 0 0', borderTop: '1px solid var(--line)' }}>
                 Showing the next {ops.upcoming.length} of {ops.upcomingTotal}. The rest are in <Link href="/jobs?stage=scheduled">Jobs</Link>.
@@ -197,6 +199,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           {d.attention.length === 0 ? (
             <div className="mut" style={{ padding: '14px 0 18px', borderTop: '1px solid var(--line)' }}>Nothing needs attention right now.</div>
           ) : null}
+          <ShowMore noun="items needing attention">
           {d.attention.map((a) => {
             const chip = KIND_CHIP[a.kind];
             const pr = PRIORITY_CHIP[a.priority];
@@ -219,6 +222,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               </Link>
             );
           })}
+          </ShowMore>
           {d.attentionTotal > d.attention.length ? (
             <div className="mut b" style={{ fontSize: 13, padding: '12px 0', borderTop: '1px solid var(--line)' }}>
               Showing the {d.attention.length} most urgent of {d.attentionTotal}. The rest are in{' '}
@@ -233,6 +237,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             <h2 className="h2">Jobs by stage</h2>
             <span className="mut b" style={{ fontSize: 13 }}>Now</span>
           </div>
+          <ShowMore noun="stages" divider={false}>
           {STAGE_ROWS.map((s) => (
             <Link className="row" key={s.key} href={stageHref(s.key)} style={{ textDecoration: 'none', color: 'inherit' }} aria-label={`${s.label}: ${d.stages[s.key]} jobs. Open the list`}>
               <span className="b" style={{ width: 112 }}>{s.label}</span>
@@ -242,6 +247,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               <b style={{ width: 32, textAlign: 'right' }}>{d.stages[s.key]}</b>
             </Link>
           ))}
+          </ShowMore>
         </div>
       </div>
 

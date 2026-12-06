@@ -185,11 +185,11 @@ export function dateLine(now: Date = new Date()): string {
   return `${get('weekday')}, ${get('day')} ${get('month')}`;
 }
 
-/** How many activity rows the dashboard shows first, and how many more each "Show more" adds. */
-export const ACTIVITY_FIRST = 12;
-export const ACTIVITY_STEP = 12;
+/** Every dashboard list (upcoming schedule, needs attention, jobs by stage, recent activity) shows this many rows first; "Show all" opens the rest, "Show less" folds it back. */
+export const SHOW_FIRST = 5;
 
-/** The number of rows to show after "Show more": `step` more, never beyond `total`. */
-export function nextShown(shown: number, total: number, step: number = ACTIVITY_STEP): number {
-  return Math.min(total, Math.max(0, shown) + Math.max(1, step));
+/** How many rows are visible: all of them when expanded, otherwise the first `first`; never more than the total, never negative. */
+export function visibleCount(total: number, expanded: boolean, first: number = SHOW_FIRST): number {
+  const t = Math.max(0, total);
+  return expanded ? t : Math.min(t, Math.max(0, first));
 }

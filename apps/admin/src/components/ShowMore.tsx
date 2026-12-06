@@ -1,25 +1,34 @@
 'use client';
 
-import { Children, useState, type ReactNode } from 'react';
+import { Children, useRef, useState, type ReactNode } from 'react';
 
-import { ACTIVITY_FIRST, ACTIVITY_STEP, nextShown } from '@/features/dashboard/rules';
+import { SHOW_FIRST, visibleCount } from '@/features/dashboard/rules';
 
 /**
- * Shows the first `first` rows of a list and a "Show more" button for the rest. The rows are drawn on the server and passed
- * in as children; this only decides how many of them are visible, so nothing extra is fetched or exposed.
+ * Shows the first `first` rows of a list (5 by default) with a "Show all" button for the rest, and "Show less" to fold it back.
+ * The rows are drawn on the server and passed in as children; this only decides how many of them are visible, so nothing
+ * extra is fetched or exposed. Nothing is shown when the list is not longer than `first`.
  */
-export function ShowMore({ children, first = ACTIVITY_FIRST, step = ACTIVITY_STEP, noun = 'rows' }: { children: ReactNode; first?: number; step?: number; noun?: string }) {
+export function ShowMore({ children, first = SHOW_FIRST, noun = 'rows', divider = true }: { children: ReactNode; first?: number; noun?: string; divider?: boolean }) {
   const rows = Children.toArray(children);
-  const [shown, setShown] = useState(first);
-  const visible = rows.slice(0, shown);
-  const hidden = rows.length - visible.length;
+  const [expanded, setExpanded] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const count = visibleCount(rows.length, expanded, first);
+  const hidden = rows.length - count;
+  const canFold = expanded && rows.length > first;
+  const toggle = () => {
+    const next = !expanded;
+    setExpanded(next);
+    // Folding a long list leaves the page shorter than where the reader was: bring the list's own card back into view.
+    if (!next) requestAnimationFrame(() => ref.current?.closest('.card')?.scrollIntoView({ block: 'nearest' }));
+  };
   return (
     <>
-      {visible}
-      {hidden > 0 ? (
-        <div className="row" style={{ justifyContent: 'center', padding: '14px 0 12px', borderTop: '1px solid var(--line)' }}>
-          <button type="button" className="btn out sm" onClick={() => setShown((n) => nextShown(n, rows.length, step))} aria-label={`Show more ${noun}, ${hidden} more`}>
-            Show more ({hidden} more)
+      {rows.slice(0, count)}
+      {hidden > 0 || canFold ? (
+        <div ref={ref} className="row" style={{ justifyContent: 'center', padding: '14px 0 12px', borderTop: divider ? '1px solid var(--line)' : undefined }}>
+          <button type="button" className="btn out sm" onClick={toggle} aria-expanded={expanded} aria-label={expanded ? `Show fewer ${noun}` : `Show all ${noun}, ${hidden} more`}>
+            {expanded ? 'Show less' : `Show all (${hidden} more)`}
           </button>
         </div>
       ) : null}
