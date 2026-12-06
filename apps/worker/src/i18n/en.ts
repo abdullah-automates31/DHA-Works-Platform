@@ -98,9 +98,6 @@ export const en = {
     expertiseHint: 'Pick every trade you do.',
     experience: 'Experience',
     years: 'years',
-    visitFee: 'Visit fee',
-    rupees: 'Rs',
-    feeNote: 'The DHA fee of {fee} is part of this cash. You keep {keep}. You pay DHA its fee in My Dues.',
     submit: 'Submit application',
     about: 'About you',
     aboutHint: 'A few lines about you and your work. Optional.',
@@ -120,7 +117,6 @@ export const en = {
     errors: {
       pickTrade: 'Pick at least one trade.',
       years: 'Enter experience as a whole number from 0 to 70, or leave it empty.',
-      fee: 'Enter the visit fee in whole rupees, or leave it empty.',
       trades: 'Pick at least one trade.',
       documents: 'Some documents are missing. Go back to the documents step and add them.',
       identity: 'Your details are incomplete. Go back to the first step.',

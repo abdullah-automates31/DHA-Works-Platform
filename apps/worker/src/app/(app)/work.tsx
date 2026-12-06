@@ -12,7 +12,6 @@ import {
   buildVoicePath,
   checkVoice,
   digitsOnly,
-  parseFee,
   parseYears,
   toggleTrade,
 } from '@/features/work/rules';
@@ -24,7 +23,7 @@ import { useMyProfile } from '@/lib/profile';
 import { supabase } from '@/lib/supabase';
 import { colors, fontFamily } from '@/theme';
 
-// W03b Your work: trades, experience, visit fee, optional voice introduction, then "Submit application".
+// W03b Your work: trades, experience, optional voice introduction, then "Submit application". (No visit fee any more: owner, 6 Dec 2026.)
 // The voice file goes to the worker's own folder in worker-media; the business rules stay in the database RPCs.
 export default function WorkScreen() {
   const router = useRouter();
@@ -53,11 +52,10 @@ type Ready = Extract<ReturnType<typeof useWork>, { status: 'ready' }>;
 function WorkForm({ work, userId, refresh, onBack }: { work: Ready; userId: string; refresh: () => Promise<void>; onBack: () => void }) {
   const [selected, setSelected] = useState<number[]>(work.selected);
   const [years, setYears] = useState(work.years === null ? '' : String(work.years));
-  const [fee, setFee] = useState(work.fee === null ? '' : String(work.fee));
   const [about, setAbout] = useState(work.about);
   const [recorded, setRecorded] = useState<Recorded | null>(null);
   const [voiceMessage, setVoiceMessage] = useState<string | null>(null);
-  const [errors, setErrors] = useState<{ trades?: string; years?: string; fee?: string }>({});
+  const [errors, setErrors] = useState<{ trades?: string; years?: string }>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -67,15 +65,13 @@ function WorkForm({ work, userId, refresh, onBack }: { work: Ready; userId: stri
   async function onSubmit() {
     if (submitting) return;
     const yearsResult = parseYears(years);
-    const feeResult = parseFee(fee);
     const next = {
       trades: selected.length > 0 ? undefined : t('work.errors.pickTrade'),
       years: yearsResult.ok ? undefined : t('work.errors.years'),
-      fee: feeResult.ok ? undefined : t('work.errors.fee'),
     };
     setErrors(next);
     setFormError(null);
-    if (next.trades || next.years || next.fee || !yearsResult.ok || !feeResult.ok) return;
+    if (next.trades || next.years || !yearsResult.ok) return;
 
     setSubmitting(true);
     let newVoice: ArrayBuffer | null = null;
@@ -115,7 +111,7 @@ function WorkForm({ work, userId, refresh, onBack }: { work: Ready; userId: stri
     const result = await submitApplication(client, {
       tradeIds: selected,
       years: yearsResult.value,
-      fee: feeResult.value,
+      fee: null, // the visit fee is not asked any more; a fee saved earlier is left as it is
       newVoice,
       previousVoicePath: work.voicePath,
       about: aboutChanged(about, work.about) ? about : null,
@@ -172,21 +168,8 @@ function WorkForm({ work, userId, refresh, onBack }: { work: Ready; userId: stri
               maxLength={2}
               error={Boolean(errors.years)}
             />
-            <NumberField
-              label={t('work.visitFee')}
-              prefix={t('work.rupees')}
-              value={fee}
-              onChangeText={(v) => {
-                setFee(digitsOnly(v, 7));
-                if (errors.fee) setErrors((e) => ({ ...e, fee: undefined }));
-              }}
-              maxLength={7}
-              error={Boolean(errors.fee)}
-            />
           </View>
           {errors.years ? <FieldError>{errors.years}</FieldError> : null}
-          {errors.fee ? <FieldError>{errors.fee}</FieldError> : null}
-          <Text style={styles.feeNote}>{t('work.feeNote')}</Text>
 
           <VoiceIntro
             playbackUri={playbackUri}
@@ -220,5 +203,4 @@ const styles = StyleSheet.create({
   hint: { fontFamily: fontFamily.medium, fontSize: 12, color: colors.muted, marginTop: -4 },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   pair: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
-  feeNote: { fontFamily: fontFamily.medium, fontSize: 12, lineHeight: 17, color: colors.muted, marginTop: -6 },
 });
