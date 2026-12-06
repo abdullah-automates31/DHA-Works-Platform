@@ -366,3 +366,15 @@ test('cancelled and expired jobs appear under All and never under Active or Over
   assert.equal(inTab('cancelled', 'active'), false);
   assert.equal(inTab('expired', 'overdue'), false);
 });
+
+test('an expired job with closure details shows the closure card only; every other case keeps its generic note', async () => {
+  const { closureView, hidesStatusNote } = await import('./rules.ts');
+  const withDetails = closureView({ closureKind: 'expired', closedAt: at(23, 9), closureDetail: 24 });
+  assert.equal(hidesStatusNote('expired', withDetails), true, 'no second red card saying the same thing');
+  const titleOnly = closureView({ closureKind: 'expired', closedAt: null, closureDetail: null });
+  assert.equal(hidesStatusNote('expired', titleOnly), false, 'a closure card with only a title would lose the explanation: keep the generic note');
+  assert.equal(hidesStatusNote('expired', null), false, 'no closure information at all: keep the generic note');
+  const cancelled = closureView({ closureKind: 'cancelled', closedAt: at(23, 15, 30), closureReason: 'Moved away' });
+  assert.equal(hidesStatusNote('cancelled', cancelled), false, 'a cancelled job keeps its "do not travel" note');
+  assert.equal(hidesStatusNote('scheduled', null), false);
+});

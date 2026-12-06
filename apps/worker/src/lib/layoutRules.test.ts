@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { test } from 'node:test';
+
+// Layout rules found on the Moto (font scale 1.3, 6 Dec 2026). They read the source so the three problems cannot come back.
+// Phone checks at font scales 1.0, 1.3 and 1.5 are the real proof; these keep the constructions that make them hold.
+
+const SRC = join(import.meta.dirname, '..');
+const read = (path: string) => readFileSync(join(SRC, path), 'utf8');
+const MY_JOBS = read('app/(app)/(tabs)/my-jobs.tsx');
+const PARTS = read('components/MyJobParts.tsx');
+const STATUS = read('app/(app)/job/[id]/status.tsx');
+
+test('My jobs: four tabs flow onto a second row instead of breaking a word or shrinking the text', () => {
+  assert.ok(/seg:\s*\{[^}]*flexWrap:\s*'wrap'/.test(MY_JOBS), 'the tab row wraps');
+  assert.ok(/segButton:\s*\{[^}]*flexGrow:\s*1/.test(MY_JOBS), 'each tab grows to share the row');
+  assert.ok(!/segButton:\s*\{[^}]*flex:\s*1\b/.test(MY_JOBS), 'tabs are not forced to equal narrow widths');
+  assert.ok(!/adjustsFontSizeToFit|minimumFontScale/.test(MY_JOBS), 'the label is never shrunk: the phone font scale is kept');
+  assert.ok(!/allowFontScaling=\{false\}|maxFontSizeMultiplier/.test(MY_JOBS), 'font scaling is not switched off or capped');
+});
+
+test('job card: "Overdue by N days" is part of the visit paragraph and can never reach the card edge', () => {
+  assert.ok(/<Text style=\{styles\.visitText\}>\s*\{visit\}\s*\{isOverdue\([^)]*\) \? <Text style=\{styles\.overdueText\}>/.test(PARTS), 'the overdue text is nested inside the visit text');
+  assert.ok(/visitText:\s*\{\s*flex:\s*1/.test(PARTS), 'the visit text takes the row width and wraps inside it');
+  assert.ok(!/columnGap|rowGap/.test(PARTS), 'no side-by-side texts that can overflow the padding');
+  assert.ok(PARTS.includes("replace(/ /g, '\\u00A0')"), 'the overdue phrase never splits across two lines');
+});
+
+test('job screen: an expired job does not show two cards with the same title', () => {
+  assert.ok(/hidesStatusNote\(kind, closure\)/.test(STATUS), 'the generic note steps aside when the closure card has the details');
+});

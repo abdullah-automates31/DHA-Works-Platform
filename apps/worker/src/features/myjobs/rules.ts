@@ -238,6 +238,15 @@ export function closureView(job: Pick<MyJob, 'closureKind' | 'closedAt' | 'closu
   return { title: t('myjobs.closure.closedNoVisitTitle'), lines };
 }
 
+/**
+ * The generic status note ("This job expired / Nobody was chosen within 24 hours") repeats what the closure card already says, so an expired job that has
+ * closure information shows the closure card only. Without closure information (no time and no detail) the generic note stays, so the screen never loses its explanation. Cancelled jobs keep
+ * their note: it carries the "do not travel" warning.
+ */
+export function hidesStatusNote(kind: JobKind, closure: ClosureView | null): boolean {
+  return kind === 'expired' && closure !== null && closure.lines.length > 0;
+}
+
 // ---------------------------------------------------------------- what the main button does
 export type ActionKind = 'create_quote' | 'waiting' | 'change_quote' | 'start' | 'complete' | 'record_cash' | 'back' | 'find_jobs' | 'help';
 

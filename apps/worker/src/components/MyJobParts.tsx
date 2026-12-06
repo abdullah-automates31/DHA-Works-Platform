@@ -119,8 +119,10 @@ export const MyJobCard = memo(function MyJobCard({
 
       {kind === 'scheduled' && visit ? (
         <View style={styles.visit}>
-          <Text style={styles.visitText}>{visit}</Text>
-          {isOverdue(kind, job.scheduledStart, now) ? <Text style={styles.overdueText}>{overdueByText(job.scheduledStart, now)}</Text> : null}
+          <Text style={styles.visitText}>
+            {visit}
+            {isOverdue(kind, job.scheduledStart, now) ? <Text style={styles.overdueText}>{` ${overdueByText(job.scheduledStart, now).replace(/ /g, '\u00A0')}`}</Text> : null}
+          </Text>
         </View>
       ) : null}
 
@@ -179,10 +181,10 @@ const styles = StyleSheet.create({
   who: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   whoText: { flex: 1, fontFamily: fontFamily.bold, fontSize: 13, color: colors.ink },
   price: { fontFamily: fontFamily.extrabold, fontSize: 14, color: colors.green },
-  // Wraps: on a large-text phone "Overdue by 5 days" drops to its own line instead of running off the card.
-  visit: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 2 },
-  visitText: { flexShrink: 1, fontFamily: fontFamily.bold, fontSize: 13, color: colors.muted },
-  overdueText: { flexShrink: 1, fontFamily: fontFamily.extrabold, fontSize: 13, color: '#99191A' },
+  // The visit text takes the whole row width (flex: 1) and wraps inside it; "Overdue by 5 days" is part of the same paragraph, so it can never touch the card edge. Its words are joined with non-breaking spaces, so on a narrow or large-text phone the whole phrase moves to the next line together (never "Overdue by 5 / days").
+  visit: { flexDirection: 'row', alignItems: 'center' },
+  visitText: { flex: 1, fontFamily: fontFamily.bold, fontSize: 13, color: colors.muted },
+  overdueText: { fontFamily: fontFamily.extrabold, fontSize: 13, color: '#99191A' },
   due: { flex: 1, fontFamily: fontFamily.bold, fontSize: 13, color: colors.muted },
   timeline: { backgroundColor: '#fff', borderRadius: 20, paddingVertical: 14, paddingHorizontal: 16 },
   step: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },

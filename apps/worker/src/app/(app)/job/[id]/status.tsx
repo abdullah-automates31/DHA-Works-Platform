@@ -16,7 +16,7 @@ import { cancelHref, cashHref, changeQuoteHref, jobDetailsHref, quoteHref, repor
 import { visitText } from '@/features/quote/visit';
 import { pickImage } from '@/features/documents/pick';
 import { attachBill, buildBillPath, completeJob, startJob, type ActionClient, type Bill } from '@/features/myjobs/actions';
-import { canCall, canReport, canRequestCancellation, closureView, dialable, isOverdue, jobKind, noteFor, overdueByText, primaryAction, timeline, type JobKind } from '@/features/myjobs/rules';
+import { canCall, canReport, canRequestCancellation, closureView, dialable, hidesStatusNote, isOverdue, jobKind, noteFor, overdueByText, primaryAction, timeline, type JobKind } from '@/features/myjobs/rules';
 import { useJobStatus } from '@/features/myjobs/useJobStatus';
 import { useJobInProgress } from '@/features/feed/useJobInProgress';
 import { t } from '@/i18n';
@@ -282,12 +282,14 @@ export default function JobStatusScreen() {
               </View>
             </View>
 
-            <View style={[styles.note, (kind === 'cancelled' || kind === 'disputed' || kind === 'expired') && { backgroundColor: colors.chip.declined.bg }]}>
-              <Text style={styles.noteHead}>{noteFor(job, kind, now, canChangeQuote).headline}</Text>
-              <Text style={styles.noteBody}>{noteFor(job, kind, now, canChangeQuote).body}</Text>
-              {visitLine && !overdue ? <Text style={styles.noteHead}>{t('visit.yours', { when: visitLine })}</Text> : null}
-              {kind === 'in_progress' && ready.extras.materials > 0 && !ready.extras.billAttached ? <Text style={styles.noteBody}>{t('myjobs.billNeeded')}</Text> : null}
-            </View>
+            {hidesStatusNote(kind, closure) ? null : (
+              <View style={[styles.note, (kind === 'cancelled' || kind === 'disputed' || kind === 'expired') && { backgroundColor: colors.chip.declined.bg }]}>
+                <Text style={styles.noteHead}>{noteFor(job, kind, now, canChangeQuote).headline}</Text>
+                <Text style={styles.noteBody}>{noteFor(job, kind, now, canChangeQuote).body}</Text>
+                {visitLine && !overdue ? <Text style={styles.noteHead}>{t('visit.yours', { when: visitLine })}</Text> : null}
+                {kind === 'in_progress' && ready.extras.materials > 0 && !ready.extras.billAttached ? <Text style={styles.noteBody}>{t('myjobs.billNeeded')}</Text> : null}
+              </View>
+            )}
 
             {overdue ? (
               <View style={[styles.note, { backgroundColor: colors.chip.declined.bg }]} accessibilityRole="alert">

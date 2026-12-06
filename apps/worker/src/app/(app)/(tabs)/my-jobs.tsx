@@ -55,7 +55,7 @@ export default function MyJobsScreen() {
               onPress={() => setTab(key)}
               style={[styles.segButton, tab === key && styles.segOn]}
             >
-              <Text style={[styles.segText, tab === key && { color: '#fff' }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+              <Text style={[styles.segText, tab === key && { color: '#fff' }]} numberOfLines={1}>
                 {t(label)}
               </Text>
             </Pressable>
@@ -103,9 +103,10 @@ const styles = StyleSheet.create({
   top: { paddingHorizontal: 20, paddingBottom: 10 },
   title: { fontFamily: fontFamily.extrabold, fontSize: 28, lineHeight: 34, letterSpacing: -0.28, color: colors.ink },
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24, gap: 12 },
-  seg: { flexDirection: 'row', backgroundColor: '#fff', borderRadius: 14, padding: 4, gap: 4 },
-  // Four tabs share the row evenly; the label shrinks a little rather than wrapping ("Complet / ed") on large-text phones.
-  segButton: { flex: 1, minHeight: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  seg: { flexDirection: 'row', flexWrap: 'wrap', backgroundColor: '#fff', borderRadius: 14, padding: 4, gap: 4 },
+  // Each tab is as wide as its word (plus padding) and grows to share the row. Text keeps the phone's font size: on a large-text or narrow phone the
+  // tabs that do not fit flow onto a second row instead of a word breaking ("Complet / ed") or the text shrinking.
+  segButton: { flexGrow: 1, flexBasis: 'auto', minHeight: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
   segOn: { backgroundColor: colors.green },
   segText: { fontFamily: fontFamily.bold, fontSize: 13, color: colors.muted, textAlign: 'center' },
   message: { backgroundColor: colors.mint, borderRadius: 18, padding: 16, gap: 8, marginTop: 4 },
