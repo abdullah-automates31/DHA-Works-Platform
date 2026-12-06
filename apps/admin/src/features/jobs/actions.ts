@@ -1,9 +1,12 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
 import { BAD_REQUEST, field, refusal, type ActionState } from '@/lib/action';
 import { requireAdmin } from '@/lib/auth';
+import { buildHref } from '@/lib/format';
 import { isUuid } from '@/lib/json';
+import { safeJobCode } from './cancellationRules';
 
 function refresh(jobId: string | null) {
   if (jobId) revalidatePath(`/jobs/${jobId}`);
@@ -69,5 +72,11 @@ export async function decideCancellationAction(_prev: ActionState, formData: For
   const { error } = await supabase.rpc('admin_decide_cancellation', { p_request: requestId, p_approve: decision === 'approve', p_note: note });
   if (error) return (await refusal(error))!;
   refresh(isUuid(jobId) ? jobId : null);
+  // The request leaves the Waiting list (and its form with it), so a message inside the form would vanish with it: go to the page and show the
+  // confirmation there. From the list the staff member lands back on the list; from the job page, on the job.
+  const done = decision === 'approve' ? 'approved' : 'declined';
+  const back = formData.get('back');
+  if (back === 'list') redirect(buildHref('/jobs/cancellations', { done, job: safeJobCode(formData.get('jobCode')), show: formData.get('show') === 'all' ? 'all' : null }));
+  if (back === 'job' && isUuid(jobId)) redirect(buildHref(`/jobs/${jobId}`, { done }));
   return { ok: decision === 'approve' ? 'Approved. The job is cancelled and both people have been told.' : 'Declined. The requester has been told why.' };
 }

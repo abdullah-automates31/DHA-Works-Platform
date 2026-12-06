@@ -341,7 +341,7 @@ export default function JobStatusScreen() {
             {job.cancellationPending ? (
               <View style={[styles.note, { backgroundColor: colors.chip.wait.bg }]}>
                 <Text style={styles.noteHead}>{t('myjobs.cancelPendingTitle')}</Text>
-                <Text style={styles.noteBody}>{t('myjobs.cancelPendingBody')}</Text>
+                <Text style={styles.noteBody}>{t(ready.extras.cancelRequestId ? 'myjobs.cancelPendingBody' : 'myjobs.cancelPendingByCustomerBody')}</Text>
                 {ready.extras.cancelRequestId ? (
                   <Pressable accessibilityRole="button" onPress={() => confirmWithdraw(ready.extras.cancelRequestId ?? '')} disabled={busy} style={styles.withdraw}>
                     <Text style={styles.withdrawText}>{t('myjobs.withdraw')}</Text>

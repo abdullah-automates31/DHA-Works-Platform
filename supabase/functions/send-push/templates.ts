@@ -125,7 +125,8 @@ const resident: Record<string, Template> = {
   }),
   cancellation_declined: (c) => ({
     title: "Cancellation declined",
-    body: `Your request to cancel ${c.job} was declined.`,
+    // The staff note is what the requester most needs to read (the in-app notice shows it too).
+    body: `Your request to cancel ${c.job} was declined.${c.message ? ` ${short(c.message)}` : ""}`,
   }),
   job_expiring: (c) => ({
     title: "Your job expires soon",
@@ -199,7 +200,8 @@ const worker: Record<string, Template> = {
   }),
   cancellation_declined: (c) => ({
     title: "Cancellation declined",
-    body: `Your request to cancel ${c.job} was declined.`,
+    // The staff note is what the requester most needs to read (the in-app notice shows it too).
+    body: `Your request to cancel ${c.job} was declined.${c.message ? ` ${short(c.message)}` : ""}`,
   }),
   job_expired: (c) => ({ title: "Job expired", body: `${named(c)} expired.` }),
   // The worker side of the 20-hour reminder (0098): sent to a worker who showed interest in, or quoted, a job that is about to expire.

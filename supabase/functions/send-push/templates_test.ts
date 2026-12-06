@@ -351,3 +351,15 @@ Deno.test("complaint notices go to the worker only and never say who complained 
     assertEquals(render(type, "resident", secret), null);
   }
 });
+
+Deno.test("a declined cancellation carries the staff note, in both apps, and works without one", () => {
+  for (const role of ["resident", "worker"] as const) {
+    assertEquals(render("cancellation_declined", role, { ...ctx, message: "The worker is already on the way." }), {
+      title: "Cancellation declined",
+      body: "Your request to cancel Fix AC was declined. The worker is already on the way.",
+    });
+    assertEquals(render("cancellation_declined", role, ctx)?.body, "Your request to cancel Fix AC was declined.");
+  }
+  const long = render("cancellation_declined", "worker", { ...ctx, message: "x".repeat(400) })?.body ?? "";
+  assertEquals(long.length < 220, true);
+});

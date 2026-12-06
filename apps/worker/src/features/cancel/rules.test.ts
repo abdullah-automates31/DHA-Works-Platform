@@ -54,3 +54,15 @@ test('refusals are returned, never thrown', async () => {
   assert.deepEqual(await requestCancellation(down, 'j1', 'other', ''), { ok: false, key: 'cancel.errors.network' });
   assert.deepEqual(await withdrawCancellation(down, 'r1'), { ok: true });
 });
+
+test('a pending request the customer made is never called "your request" (the worker has nothing to withdraw)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const en = readFileSync(new URL('../../i18n/en.ts', import.meta.url), 'utf8');
+  assert.match(en, /cancelPendingBody: 'DHA staff are reviewing your request\./);
+  const customerLine = en.split('\n').find((l) => l.includes('cancelPendingByCustomerBody'));
+  assert.ok(customerLine, 'there is a wording for a request made by the customer');
+  assert.doesNotMatch(customerLine, /your request/i);
+  assert.match(customerLine, /customer asked to cancel/);
+  const screen = readFileSync(new URL('../../app/(app)/job/[id]/status.tsx', import.meta.url), 'utf8');
+  assert.match(screen, /cancelRequestId \? 'myjobs\.cancelPendingBody' : 'myjobs\.cancelPendingByCustomerBody'/);
+});

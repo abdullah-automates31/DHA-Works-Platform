@@ -436,6 +436,8 @@ export const en = {
     requestCancellation: 'Request cancellation',
     cancelPendingTitle: 'Cancellation requested',
     cancelPendingBody: 'DHA staff are reviewing your request. The job stays active until they decide.',
+    // The customer asked (the worker has nothing to withdraw): never "your request".
+    cancelPendingByCustomerBody: 'The customer asked to cancel this job. DHA staff are reviewing it. The job stays active until they decide.',
     withdraw: 'Withdraw request',
     withdrawConfirmTitle: 'Withdraw your request?',
     withdrawConfirmBody: 'The job carries on as planned.',

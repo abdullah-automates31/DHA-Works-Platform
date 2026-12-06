@@ -10,6 +10,7 @@ import { CANCEL_REASON_TEXT, ago, dateOnly, dateTime, jobStatus, phoneText, PROG
 import { isUuid } from '@/lib/json';
 import { initials } from '../verification/rules';
 import { cancelJobAction, decideCancellationAction, replaceWorkerAction, resumeJobAction } from './actions';
+import { doneText, noteCaption, NOTE_LABEL, parseDone } from './cancellationRules';
 import { quoteStatusText, dueSummaryText, overdueByText, requestedVisitText, timeAnswerText, timeAskText } from './parse';
 import { jobMediaUrls, loadJobDetail, loadJobMoney, loadJobSchedule } from './queries';
 
@@ -21,7 +22,7 @@ function CallLink({ phone, label }: { phone: string | null; label: string }) {
 }
 
 /** One job (A11): description, people, quote, cash, progress, reports and the staff actions. */
-export async function JobView({ id }: { id: string }) {
+export async function JobView({ id, done: doneParam }: { id: string; done?: string }) {
   const { supabase, user } = await requireSession();
   if (!isUuid(id)) notFound();
   const d = await loadJobDetail(supabase, id);
@@ -37,6 +38,8 @@ export async function JobView({ id }: { id: string }) {
   const done = progressDone(j.status);
   const openReports = d.reports.filter((r) => r.status !== 'resolved');
   const pending = d.cancellations.find((c) => c.status === 'pending');
+  const decided = d.cancellations.filter((c) => c.status !== 'pending');
+  const decision = parseDone(doneParam);
   const review = underReviewText(j.underReview);
   const live = CANCELLABLE.includes(j.status);
   const dead = j.status === 'cancelled' || j.status === 'expired';
@@ -61,6 +64,7 @@ export async function JobView({ id }: { id: string }) {
       back={{ href: '/jobs', label: 'Jobs' }}
       right={<div className="row g8">{openReports.length > 0 ? <Chip tone="red">{openReports.length} open report{openReports.length === 1 ? '' : 's'}</Chip> : null}{schedule?.overdue ? <Chip tone="red">{overdueByText(schedule.overdue.minutes)}</Chip> : null}{pending ? <Chip tone="pur">Cancel requested</Chip> : null}<Chip tone={st.tone}>{st.label}</Chip></div>}
     >
+      {decision ? <div className="note g" role="status"><Icon>{ICONS.check}</Icon>{doneText(decision, j.code)}</div> : null}
       {review ? <div className="note y" role="status"><Icon>{ICONS.info}</Icon><span><b>Under review: {review}.</b> Use the staff actions on the right to resume, replace the worker or cancel the job.</span></div> : null}
       {j.stuckSince ? <div className="note y" role="status"><Icon>{ICONS.info}</Icon><span><b>This job looks stuck</b> ({j.stuckReason ?? 'no update'}) since {ago(j.stuckSince)}.</span></div> : null}
       {schedule?.overdue ? <div className="note y" role="status"><Icon>{ICONS.info}</Icon><span><b>This visit is overdue.</b> The agreed time was {dateOnly(schedule.agreedStart)}, {timeOnly(schedule.agreedStart)}; more than two hours have passed. See Visit time below for what was agreed.</span></div> : null}
@@ -255,13 +259,29 @@ export async function JobView({ id }: { id: string }) {
               </div>
               <ActionForm
                 action={decideCancellationAction}
-                hidden={{ requestId: pending.id, jobId: j.id }}
+                hidden={{ requestId: pending.id, jobId: j.id, back: 'job' }}
                 submit="Save decision"
                 fields={[
                   { name: 'decision', kind: 'select', label: 'Decision', required: true, options: [{ value: 'approve', label: 'Approve: cancel the job' }, { value: 'decline', label: 'Decline: the job carries on' }] },
-                  { name: 'note', kind: 'textarea', label: 'Note (needed to decline; the requester sees it)', maxLength: 500 },
+                  { name: 'note', kind: 'textarea', label: NOTE_LABEL, maxLength: 500 },
                 ]}
               />
+            </div>
+          ) : null}
+
+          {decided.length > 0 ? (
+            <div className="card col">
+              <h2 className="h2">Cancellation requests</h2>
+              {decided.map((c) => (
+                <div key={c.id} className="col" style={{ gap: 6, paddingTop: 8, borderTop: '1px solid var(--line)' }}>
+                  <div className="row sb wrap g8">
+                    <span className="xb">{c.requesterName} ({c.requesterRole}) · {CANCEL_REASON_TEXT[c.reasonCode] ?? sentence(c.reasonCode)}</span>
+                    <Chip tone={c.status === 'approved' ? 'ok' : 'gray'}>{sentence(c.status)}</Chip>
+                  </div>
+                  {c.details ? <span className="mut">{c.details}</span> : null}
+                  {c.decisionNote ? <div className="note" style={{ flexDirection: 'column', gap: 2 }}><span className="mut b" style={{ fontSize: 12.5 }}>{noteCaption(c.status, c.requesterName)}</span><span>{c.decisionNote}</span></div> : null}
+                </div>
+              ))}
             </div>
           ) : null}
 
