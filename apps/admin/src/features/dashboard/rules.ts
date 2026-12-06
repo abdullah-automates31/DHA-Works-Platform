@@ -18,6 +18,9 @@ export function stageHref(key: keyof Stages): string {
   return `/jobs?status=${key}`;
 }
 
+/** The "Overdue visits" card opens the Jobs list showing exactly the jobs it counts (0106). It used to be an anchor that only scrolled down the dashboard. */
+export const OVERDUE_HREF = '/jobs?stage=overdue';
+
 export const RANGES = [
   { key: 'today', label: 'Today', title: 'today', jobs: 'Jobs today', activity: 'Today' },
   { key: 'yesterday', label: 'Yesterday', title: 'yesterday', jobs: 'Jobs posted yesterday', activity: 'Yesterday' },

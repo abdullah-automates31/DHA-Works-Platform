@@ -15,6 +15,7 @@ import {
   KIND_CHIP,
   maxStage,
   oldestText,
+  OVERDUE_HREF,
   parseCustomRange,
   parseRange,
   PRIORITY_CHIP,
@@ -133,10 +134,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               <span>Completed today</span>
               <b>{ops.completedToday}</b>
             </div>
-            <a className="stat" href="#attention" style={MINI}>
+            <Link className="stat" href={OVERDUE_HREF} style={MINI}>
               <span>Overdue visits</span>
               <b style={ops.overdue > 0 ? { color: '#99191A' } : undefined}>{ops.overdue}</b>
-            </a>
+            </Link>
           </div>
           <div className="col" style={{ gap: 0 }}>
             <div className="row sb wrap" style={{ marginBottom: 6 }}>

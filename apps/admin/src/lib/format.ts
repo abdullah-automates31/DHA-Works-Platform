@@ -82,6 +82,7 @@ export const JOB_STAGES = {
   open: 'Open for quotes (open, interested, quoted)',
   scheduled: 'Scheduled',
   cash_collected: 'Cash collected (incl. reviewed)',
+  overdue: 'Overdue visits (2 hours past the agreed time)',
 } as const;
 export type JobStage = keyof typeof JOB_STAGES;
 

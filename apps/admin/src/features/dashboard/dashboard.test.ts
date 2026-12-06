@@ -292,3 +292,14 @@ test('the custom range builds the period the database expects, and refuses bad i
     if (!r.ok) assert.match(r.hint, hint);
   }
 });
+
+test('the Overdue visits card opens the Jobs overdue list, not an anchor on the same page', async () => {
+  const { OVERDUE_HREF } = await import('./rules.ts');
+  const { parseJobStage } = await import('../../lib/format.ts');
+  assert.equal(OVERDUE_HREF, '/jobs?stage=overdue');
+  assert.equal(parseJobStage('overdue'), 'overdue', 'the Jobs list accepts the overdue stage');
+  assert.equal(parseJobStage('nonsense'), null);
+  const page = (await import('node:fs')).readFileSync(new URL('../../app/(portal)/dashboard/page.tsx', import.meta.url), 'utf8');
+  assert.ok(!/href="#attention"/.test(page), 'no card is a bare anchor to the same page');
+  assert.ok(page.includes('OVERDUE_HREF'), 'the card uses the overdue link');
+});
