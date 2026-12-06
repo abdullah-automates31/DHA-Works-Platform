@@ -65,7 +65,6 @@ export async function JobsView({ params }: { params: Params }) {
         <AutoSubmitCheckbox name="today" value="1" defaultChecked={today} label="Posted today" />
         <span className="fx" />
         <Link className="pill" href="/jobs/cancellations">Cancellation requests{counts.cancellationsPending ? ` ${counts.cancellationsPending}` : ''}</Link>
-        <span className="mut b" style={{ fontSize: 13 }}>Newest update first</span>
       </form>
       {!result.ok ? <LoadError /> : null}
 
