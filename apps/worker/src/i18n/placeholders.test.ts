@@ -43,3 +43,9 @@ test('the Your work step asks no visit fee and shows no fee note', () => {
   assert.ok(!/visitFee|work\.feeNote|parseFee/.test(work), 'no visit fee field or fee note on the step');
   assert.equal((en.work as Record<string, unknown>).visitFee, undefined);
 });
+
+test('the Your work step keeps Submit disabled until trades and areas are chosen', () => {
+  const work = readFileSync(join(SRC, 'app/(app)/work.tsx'), 'utf8');
+  assert.ok(/disabled=\{!ready\}/.test(work), 'the button is disabled while not ready');
+  assert.ok(/canSubmitWork\(selected, areaSel\)/.test(work), 'ready comes from the trade and area rule');
+});

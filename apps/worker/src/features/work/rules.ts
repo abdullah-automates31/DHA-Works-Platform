@@ -53,6 +53,12 @@ export function aboutChanged(typed: string, saved: string | null): boolean {
   return typed.trim() !== (saved ?? '').trim();
 }
 
+// ---------------------------------------------------------------- what must be filled before "Submit application"
+/** The Submit button works only when at least one trade AND at least one area (DHA phase) are chosen (owner, 6 Dec 2026; the database refuses too, migration 0107). */
+export function canSubmitWork(trades: readonly number[], areas: readonly number[]): boolean {
+  return trades.length > 0 && areas.length > 0;
+}
+
 // ---------------------------------------------------------------- trades
 export function toggleTrade(selected: readonly number[], id: number): number[] {
   return selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id];

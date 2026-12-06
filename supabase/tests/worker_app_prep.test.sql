@@ -1,5 +1,5 @@
 -- Migrations 0016 and 0017 (worker app prep):
---   0016 submit_for_review no longer requires areas; the feed still does.
+--   0016 submit_for_review no longer required areas (reversed by 0107: an area is required again before submitting); the feed needs them too.
 --   0017 worker_feed gains quote_count and keeps interest_count.
 begin;
 select no_plan();
@@ -59,7 +59,13 @@ select id, 1 from public.profiles where role = 'worker' and id::text like '00000
 select is((select count(*) from public.worker_areas where worker_id::text like '00000000-0000-0000-0000-%'), 0::bigint, 'setup: no test worker has any area');
 
 select tests.act('00000000-0000-0000-0000-0000000000b1');
-select lives_ok($$select public.submit_for_review()$$, 'worker with everything but areas can submit');
+select throws_ok($$select public.submit_for_review()$$, null, 'choose at least one area', '0107: a worker with everything but an area cannot submit');
+select tests.back();
+select is((select verification_status::text from public.profiles where id = '00000000-0000-0000-0000-0000000000b1'), 'incomplete', 'the refused application stays incomplete');
+-- b1 and b5 now choose an area (the app does this on the Your work step, with set_my_areas).
+select tests.act('00000000-0000-0000-0000-0000000000b1');
+select lives_ok($$select public.set_my_areas(array[3]::smallint[])$$, 'the worker chooses an area before submitting');
+select lives_ok($$select public.submit_for_review()$$, 'worker with documents, a trade and an area can submit');
 select tests.back();
 select is((select verification_status from public.profiles where id = '00000000-0000-0000-0000-0000000000b1'),
   'pending'::public.verification_status, 'status is pending after submit');
@@ -80,6 +86,7 @@ select throws_ok($$select public.submit_for_review()$$, null, 'upload a police c
   'police certificate or two references is still required');
 
 select tests.act('00000000-0000-0000-0000-0000000000b5');
+select lives_ok($$select public.set_my_areas(array[4]::smallint[])$$, 'b5 chooses an area');
 select lives_ok($$select public.submit_for_review()$$, 'two references replace the police certificate');
 
 -- A worker missing CNIC details is still refused.

@@ -93,12 +93,14 @@ select tests.back();
 select ok((select 'audio/mp4' = any (allowed_mime_types) from storage.buckets where id = 'worker-media'), 'worker-media accepts m4a (audio/mp4)');
 select is((select file_size_limit from storage.buckets where id = 'worker-media'), 5242880::bigint, 'and limits files to 5 MB');
 
--- ---------------------------------------------------------------- submit_for_review (areas are not needed any more)
+-- ---------------------------------------------------------------- submit_for_review (an area is required again: migration 0107)
 select tests.act('00000000-0000-0000-0000-0000000000b2');
 select throws_ok($$select public.submit_for_review()$$, null, 'upload both sides of your CNIC', 'a worker without documents cannot submit');
 select tests.act('00000000-0000-0000-0000-0000000000b1');
 select is((select count(*) from public.worker_areas), 0::bigint, 'setup: no areas chosen');
-select lives_ok($$select public.submit_for_review()$$, 'a complete application submits without any area');
+select throws_ok($$select public.submit_for_review()$$, null, 'choose at least one area', 'a complete application without an area is refused (0107)');
+select lives_ok($$select public.set_my_areas(array[2]::smallint[])$$, 'the worker chooses an area');
+select lives_ok($$select public.submit_for_review()$$, 'a complete application with an area submits');
 select tests.back();
 select is((select verification_status::text from public.profiles where id = '00000000-0000-0000-0000-0000000000b1'), 'pending', 'status is pending');
 select ok((select verification_updated_at is not null and verification_updated_at > now() - interval '1 minute'

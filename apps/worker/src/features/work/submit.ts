@@ -2,6 +2,7 @@
 // Every step is safe to repeat, so a failure part-way just means "try again". Injectable for unit tests.
 export type SubmitErrorKey =
   | 'work.errors.trades'
+  | 'work.errors.areas'
   | 'work.errors.documents'
   | 'work.errors.identity'
   | 'work.errors.locked'
@@ -15,6 +16,7 @@ type Err = { name?: string; message?: string } | null;
 
 export type SubmitClient = {
   setCategories(ids: number[]): PromiseLike<{ error: Err }>;
+  setAreas(phases: number[]): PromiseLike<{ error: Err }>;
   /** about: null leaves the saved text alone; an empty string clears it */
   updateDetails(args: { years: number | null; fee: number | null; voicePath: string | null; about: string | null }): PromiseLike<{ error: Err }>;
   uploadVoice(bytes: ArrayBuffer): PromiseLike<{ path: string | null; error: Err }>;
@@ -24,6 +26,8 @@ export type SubmitClient = {
 
 export type SubmitInput = {
   tradeIds: number[];
+  /** the DHA phases the worker works in; at least one is required before submitting */
+  areas: number[];
   years: number | null;
   fee: number | null;
   /** a recording made in this session that still has to be uploaded */
@@ -37,6 +41,7 @@ export type SubmitInput = {
 export function submitErrorKey(error: Err): SubmitErrorKey {
   const text = `${error?.name ?? ''} ${error?.message ?? ''}`.toLowerCase();
   if (text.includes('choose at least one trade') || text.includes('unknown or inactive trade')) return 'work.errors.trades';
+  if (text.includes('choose at least one area') || text.includes('choose at least one phase') || text.includes('unknown or inactive phase')) return 'work.errors.areas';
   if (text.includes('both sides of your cnic') || text.includes('profile photo') || text.includes('police certificate')) {
     return 'work.errors.documents';
   }
@@ -50,6 +55,8 @@ export async function submitApplication(client: SubmitClient, input: SubmitInput
   try {
     const categories = await client.setCategories(input.tradeIds);
     if (categories.error) return { ok: false, key: submitErrorKey(categories.error) };
+    const areas = await client.setAreas(input.areas);
+    if (areas.error) return { ok: false, key: submitErrorKey(areas.error) };
 
     let voicePath: string | null = null;
     if (input.newVoice) {

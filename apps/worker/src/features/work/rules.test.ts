@@ -69,3 +69,11 @@ test('progress is clamped to the 30 s window', () => {
   assert.equal(voiceProgress(45_000), 1);
   assert.equal(voiceProgress(-1), 0);
 });
+
+test('Submit works only with at least one trade AND at least one area', async () => {
+  const { canSubmitWork } = await import('./rules.ts');
+  assert.equal(canSubmitWork([1], [3]), true);
+  assert.equal(canSubmitWork([], [3]), false, 'no trade');
+  assert.equal(canSubmitWork([1], []), false, 'no area');
+  assert.equal(canSubmitWork([], []), false);
+});

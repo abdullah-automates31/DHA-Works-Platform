@@ -3,13 +3,17 @@ import { test } from 'node:test';
 
 import { submitApplication, submitErrorKey, type SubmitClient, type SubmitInput } from './submit.ts';
 
-const input: SubmitInput = { tradeIds: [1, 3], years: 6, fee: 800, newVoice: null, previousVoicePath: null };
+const input: SubmitInput = { tradeIds: [1, 3], areas: [2, 6], years: 6, fee: 800, newVoice: null, previousVoicePath: null };
 
 function fake(overrides: Partial<SubmitClient> = {}) {
   const calls: string[] = [];
   const client: SubmitClient = {
     async setCategories(ids) {
       calls.push(`categories:${ids.join(',')}`);
+      return { error: null };
+    },
+    async setAreas(phases) {
+      calls.push(`areas:${phases.join(',')}`);
       return { error: null };
     },
     async updateDetails(a) {
@@ -35,14 +39,14 @@ function fake(overrides: Partial<SubmitClient> = {}) {
 test('without a recording: trades, details, submit', async () => {
   const { client, calls } = fake();
   assert.deepEqual(await submitApplication(client, input), { ok: true });
-  assert.deepEqual(calls, ['categories:1,3', 'details:6:800:null', 'submit']);
+  assert.deepEqual(calls, ['categories:1,3', 'areas:2,6', 'details:6:800:null', 'submit']);
 });
 
 test('a new recording is uploaded before the details, and the old file is deleted afterwards', async () => {
   const { client, calls } = fake();
   const r = await submitApplication(client, { ...input, newVoice: new ArrayBuffer(10), previousVoicePath: 'u/voice-old.m4a' });
   assert.deepEqual(r, { ok: true });
-  assert.deepEqual(calls, ['categories:1,3', 'uploadVoice', 'details:6:800:u/voice-new.m4a', 'deleteVoice:u/voice-old.m4a', 'submit']);
+  assert.deepEqual(calls, ['categories:1,3', 'areas:2,6', 'uploadVoice', 'details:6:800:u/voice-new.m4a', 'deleteVoice:u/voice-old.m4a', 'submit']);
 });
 
 test('blank experience and fee are sent as "unchanged"', async () => {
@@ -68,7 +72,7 @@ test('a failed voice upload stops before the details are touched', async () => {
     },
   });
   assert.deepEqual(await submitApplication(client, { ...input, newVoice: new ArrayBuffer(10) }), { ok: false, key: 'work.errors.voice' });
-  assert.deepEqual(calls, ['categories:1,3']);
+  assert.deepEqual(calls, ['categories:1,3', 'areas:2,6']);
 });
 
 test('the old voice file is kept when the new details were not saved', async () => {
@@ -114,4 +118,16 @@ test('a thrown network error maps to the network message', async () => {
     },
   });
   assert.deepEqual(await submitApplication(client, input), { ok: false, key: 'work.errors.network' });
+});
+
+test('the areas are saved right after the trades, and an area refusal maps to its own message', async () => {
+  const { client, calls } = fake({
+    async setAreas() {
+      calls.push('areas');
+      return { error: { message: 'choose at least one phase' } };
+    },
+  });
+  assert.deepEqual(await submitApplication(client, input), { ok: false, key: 'work.errors.areas' });
+  assert.deepEqual(calls, ['categories:1,3', 'areas'], 'nothing after the areas runs');
+  assert.equal(submitErrorKey({ message: 'choose at least one area' }), 'work.errors.areas');
 });

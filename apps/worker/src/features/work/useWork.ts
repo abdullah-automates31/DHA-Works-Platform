@@ -10,6 +10,9 @@ export type WorkData =
       status: 'ready';
       trades: Trade[];
       selected: number[];
+      /** every active DHA phase, and the ones this worker already chose */
+      phases: number[];
+      areas: number[];
       years: number | null;
       fee: number | null;
       voicePath: string | null;
@@ -20,11 +23,13 @@ export type WorkData =
 export async function fetchWork(): Promise<WorkData> {
   // RLS: categories are readable by every signed-in user; the worker's own choices and details only by them.
   // One join: every active trade, with this worker's own choice nested inside it (an empty list when not chosen).
-  const [categories, details] = await Promise.all([
+  const [categories, details, phaseRows, areaRows] = await Promise.all([
     supabase.from('categories').select('id, name, worker_categories(category_id)').eq('active', true).order('sort'),
     supabase.from('worker_details').select('experience_years, visit_fee, voice_intro_path, about').maybeSingle(),
+    supabase.from('service_areas').select('phase').eq('active', true).order('phase'),
+    supabase.from('worker_areas').select('phase'),
   ]);
-  if (categories.error || details.error) return { status: 'error' };
+  if (categories.error || details.error || phaseRows.error || areaRows.error) return { status: 'error' };
   const voicePath = details.data?.voice_intro_path ?? null;
   let voiceUrl: string | null = null;
   if (voicePath) {
@@ -36,6 +41,8 @@ export async function fetchWork(): Promise<WorkData> {
     status: 'ready',
     trades: (categories.data ?? []).map((c) => ({ id: c.id, name: c.name })),
     selected: (categories.data ?? []).filter((c) => c.worker_categories.length > 0).map((c) => c.id),
+    phases: (phaseRows.data ?? []).map((p) => p.phase),
+    areas: (areaRows.data ?? []).map((a) => a.phase),
     years: details.data?.experience_years ?? null,
     // The database default is 0 ("no visit fee"); show a field as empty rather than a fee the worker never entered.
     fee: fee === 0 ? null : fee,

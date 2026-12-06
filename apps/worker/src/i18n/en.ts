@@ -96,6 +96,8 @@ export const en = {
     subtitle: 'Customers see this on your profile.',
     expertise: 'Your expertise',
     expertiseHint: 'Pick every trade you do.',
+    areas: 'Where do you work?',
+    areasHint: 'Pick every DHA phase you can travel to. You only see jobs from these phases.',
     experience: 'Experience',
     years: 'years',
     submit: 'Submit application',
@@ -116,6 +118,7 @@ export const en = {
     },
     errors: {
       pickTrade: 'Pick at least one trade.',
+      areas: 'Pick at least one DHA phase.',
       years: 'Enter experience as a whole number from 0 to 70, or leave it empty.',
       trades: 'Pick at least one trade.',
       documents: 'Some documents are missing. Go back to the documents step and add them.',
