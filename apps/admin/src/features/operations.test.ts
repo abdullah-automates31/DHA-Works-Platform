@@ -114,6 +114,8 @@ test('helpline: choices, the outcome chip and the form check', () => {
   assert.equal(isReason('cash_price'), true);
   assert.equal(isOutcome('callback_pending'), true);
   assert.equal(reasonLabel('cash_price'), 'Cash and price');
+  assert.equal(isReason('other'), true, 'migration 0109: Other is a reason');
+  assert.equal(reasonLabel('other'), 'Other');
   assert.deepEqual(outcomeChip({ outcome: 'callback_pending', reportCode: null, callbackDoneAt: null }), { label: 'Callback pending', tone: 'red' });
   assert.deepEqual(outcomeChip({ outcome: 'callback_pending', reportCode: null, callbackDoneAt: T }), { label: 'Call-back done', tone: 'ok' });
   assert.equal(outcomeChip({ outcome: 'answered', reportCode: 'RP-0412', callbackDoneAt: null }).label, 'Case opened');

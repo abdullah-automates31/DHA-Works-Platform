@@ -10,6 +10,7 @@ export const REASONS = [
   { key: 'unsafe', label: 'Unsafe' },
   { key: 'cash_price', label: 'Cash and price' },
   { key: 'complaint', label: 'Complaint' },
+  { key: 'other', label: 'Other' },
 ] as const;
 
 export const OUTCOMES = [

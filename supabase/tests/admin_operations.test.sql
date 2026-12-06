@@ -366,6 +366,8 @@ select throws_ok($$select public.admin_helpline_list('year', false, null, 25, 0)
 select throws_ok(format($$select public.admin_helpline_callback_done(%L)$$, tests.scalar($$select id from public.helpline_calls where outcome = 'answered'$$)::uuid), 'P0001', 'no callback is waiting for this call', 'only a pending callback can be marked done');
 select public.admin_helpline_callback_done(tests.scalar($$select id from public.helpline_calls where outcome = 'callback_pending'$$)::uuid);
 select is((public.admin_helpline_summary() ->> 'callbacks_pending'), '0', 'the callback is done');
+select lives_ok($$select public.admin_log_call('Other Caller', '03005550000', 'other', 'other', 'advised', 'None of the usual reasons', null)$$, 'migration 0109: a call with the reason Other can be logged');
+select is((public.admin_helpline_list('all', false, 'other caller', 25, 0) -> 'rows' -> 0 ->> 'reason'), 'other', 'and it is listed with the reason Other');
 
 -- 5. Users ----------------------------------------------------------------------------------------------------------------
 select is((public.admin_users_counts() ->> 'workers'), '2', 'two approved workers');
