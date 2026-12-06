@@ -129,7 +129,7 @@ export async function QueueView({ role, params }: { role: Role; params: Params }
                       <Avatar initials={initials(r.name)} seed={r.id} src={avatars[r.id]} />
                       <div>
                         <div className="xb">{r.name ?? 'No name'}</div>
-                        {isWorker ? <div className="mut" style={{ fontSize: 12.5 }}>{phoneText(r.phone)}</div> : null}
+                        <div className="mut" style={{ fontSize: 12.5 }}>{phoneText(r.phone)}</div>
                       </div>
                     </div>
                   </td>
