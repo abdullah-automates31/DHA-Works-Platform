@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { PortalFrame } from '@/components/PortalFrame';
+import { ShowRows } from '@/components/ShowRows';
 import { Avatar, Chip, Icon, ICONS } from '@/components/ui';
 import { loadAvatarSrcs } from '@/lib/avatars';
 import { ClearAllBar } from '@/components/ListBits';
@@ -118,6 +119,7 @@ export async function QueueView({ role, params }: { role: Role; params: Params }
                 </td>
               </tr>
             ) : null}
+            <ShowRows cols={columns} noun="people">
             {rows.map((r) => {
               const docs = documentsChip(role, r.documents, r.worker?.references ?? 0);
               return (
@@ -152,6 +154,7 @@ export async function QueueView({ role, params }: { role: Role; params: Params }
                 </tr>
               );
             })}
+            </ShowRows>
           </tbody>
         </table>
       </div>

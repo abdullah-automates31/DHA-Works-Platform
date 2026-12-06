@@ -1,4 +1,5 @@
 import { ClearAllBar, EmptyRow, LoadError, PagerBar } from '@/components/ListBits';
+import { ShowRows } from '@/components/ShowRows';
 import { Select } from '@/components/Select';
 import { requireSession } from '@/lib/auth';
 import { buildHref, dateTime, lastPage, PAGE_SIZE, pageNumber } from '@/lib/format';
@@ -46,6 +47,7 @@ export async function AuditView({ params }: { params: AuditParams }) {
           <thead><tr><th>When</th><th>Who</th><th>What</th><th>Record</th><th>Change or reason</th></tr></thead>
           <tbody>
             {a.rows.length === 0 ? <EmptyRow cols={5} text={active.length > 0 ? 'Nothing matches these filters.' : 'No entries yet.'} /> : null}
+            <ShowRows cols={5} noun="entries">
             {a.rows.map((r) => (
               <tr key={r.id}>
                 <td style={{ whiteSpace: 'nowrap' }}><b>{dateTime(r.at)}</b></td>
@@ -55,6 +57,7 @@ export async function AuditView({ params }: { params: AuditParams }) {
                 <td style={{ overflowWrap: 'anywhere', maxWidth: 420 }}>{changeText(r) || <span className="mut">-</span>}</td>
               </tr>
             ))}
+            </ShowRows>
           </tbody>
         </table>
       </div>

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ActionForm } from '@/components/FormKit';
 import { EmptyRow } from '@/components/ListBits';
+import { ShowRows } from '@/components/ShowRows';
 import { Chip } from '@/components/ui';
 import { dateOnly } from '@/lib/format';
 import { setReviewHiddenAction } from './actions';
@@ -32,6 +33,7 @@ export function ReviewsTable({ rows, showWorker = true, empty }: { rows: ReviewR
         </thead>
         <tbody>
           {rows.length === 0 ? <EmptyRow cols={(showWorker ? 7 : 6) - (SHOW_REVIEW_TEXT ? 0 : 1)} text={empty} /> : null}
+          <ShowRows cols={(showWorker ? 7 : 6) - (SHOW_REVIEW_TEXT ? 0 : 1)} noun="reviews">
           {rows.map((r) => (
             <tr key={r.id} style={r.hiddenAt ? { opacity: 0.65 } : r.score < 2.5 ? { background: '#FDF1EF' } : undefined}>
               {showWorker ? <td><Link href={`/users/${r.workerId}`} className="xb" style={{ color: 'var(--g)', textDecoration: 'none' }}>{r.workerName}</Link><div className="mut" style={{ fontSize: 12.5 }}>{r.category ?? ''}</div></td> : null}
@@ -59,6 +61,7 @@ export function ReviewsTable({ rows, showWorker = true, empty }: { rows: ReviewR
               </td>
             </tr>
           ))}
+          </ShowRows>
         </tbody>
       </table>
     </div>

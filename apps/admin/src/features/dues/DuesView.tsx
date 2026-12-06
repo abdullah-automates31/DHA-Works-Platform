@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ActionForm } from '@/components/FormKit';
 import { EmptyRow, LoadError, PagerBar, PillRow, SearchBox, TabBar } from '@/components/ListBits';
+import { ShowRows } from '@/components/ShowRows';
 import { PortalFrame } from '@/components/PortalFrame';
 import { Chip } from '@/components/ui';
 import { requireSession } from '@/lib/auth';
@@ -95,6 +96,7 @@ export async function DuesView({ params }: { params: Params }) {
           <thead><tr><th>Worker</th><th>Owes</th><th>Overdue</th><th>Next due</th><th>Waiting</th><th>Paid so far</th><th>Account</th></tr></thead>
           <tbody>
             {list.rows.length === 0 ? <EmptyRow cols={7} text={q ? 'No worker with dues matches that search.' : EMPTY[tab]} /> : null}
+            <ShowRows cols={7} noun="workers">
             {list.rows.map((r) => (
               <tr key={r.id}>
                 <td>
@@ -109,6 +111,7 @@ export async function DuesView({ params }: { params: Params }) {
                 <td><Chip tone={r.suspended ? 'red' : 'ok'}>{r.suspended ? 'Suspended' : 'Active'}</Chip></td>
               </tr>
             ))}
+            </ShowRows>
           </tbody>
         </table>
       </div>

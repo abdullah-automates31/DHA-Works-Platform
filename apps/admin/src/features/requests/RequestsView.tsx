@@ -1,5 +1,6 @@
 import { ActionForm, ButtonForm } from '@/components/FormKit';
 import { EmptyRow, LoadError, PagerBar, PillRow, TabBar } from '@/components/ListBits';
+import { ShowRows } from '@/components/ShowRows';
 import { PortalFrame } from '@/components/PortalFrame';
 import { Avatar, Chip } from '@/components/ui';
 import { loadAvatarSrcs } from '@/lib/avatars';
@@ -82,7 +83,9 @@ export async function RequestsView({ params }: { params: Params }) {
         {rows.length === 0 ? (
           <table className="tbl"><tbody><EmptyRow cols={1} text={status === 'open' ? 'Nothing is waiting for you.' : 'Nothing closed yet.'} /></tbody></table>
         ) : null}
+        <ShowRows noun="requests">
         {rows.map((r) => <RequestCard key={r.id} r={r} url={r.path ? urls[r.path] ?? null : null} avatar={avatars[r.workerId] ?? null} facts={facts[r.id] ?? null} />)}
+        </ShowRows>
       </div>
       <PagerBar shown={rows.length} total={total} page={page} last={lastPage(total)} noun="requests" hrefFor={(p) => base({ page: p })} />
     </PortalFrame>

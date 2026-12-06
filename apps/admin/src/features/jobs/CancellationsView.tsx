@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ActionForm } from '@/components/FormKit';
 import { LoadError, PagerBar, PillRow } from '@/components/ListBits';
+import { ShowRows } from '@/components/ShowRows';
 import { PortalFrame } from '@/components/PortalFrame';
 import { Chip } from '@/components/ui';
 import { requireSession } from '@/lib/auth';
@@ -24,6 +25,7 @@ export async function CancellationsView({ params }: { params: { show?: string; p
       />
       {!result.ok ? <LoadError /> : null}
       {rows.length === 0 ? <div className="card mut">{show === 'pending' ? 'No cancellation request is waiting.' : 'No cancellation requests yet.'}</div> : null}
+      <ShowRows noun="requests">
       {rows.map((r) => {
         const st = jobStatus(r.jobStatus);
         return (
@@ -57,6 +59,7 @@ export async function CancellationsView({ params }: { params: { show?: string; p
           </div>
         );
       })}
+      </ShowRows>
       <PagerBar shown={rows.length} total={total} page={page} last={lastPage(total)} noun="requests" hrefFor={(p) => buildHref('/jobs/cancellations', { show: show === 'all' ? 'all' : null, page: p })} />
     </PortalFrame>
   );

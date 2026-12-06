@@ -2,6 +2,7 @@ import { AutoSubmitCheckbox } from '@/components/AutoSubmitCheckbox';
 import { Select } from '@/components/Select';
 import Link from 'next/link';
 import { PortalFrame } from '@/components/PortalFrame';
+import { ShowRows } from '@/components/ShowRows';
 import { ClearAllBar, EmptyRow, LoadError, PagerBar, PillRow, SearchBox } from '@/components/ListBits';
 import { Chip } from '@/components/ui';
 import { requireSession } from '@/lib/auth';
@@ -75,6 +76,7 @@ export async function JobsView({ params }: { params: Params }) {
           </thead>
           <tbody>
             {rows.length === 0 ? <EmptyRow cols={9} text={q || status || phase || category || today ? 'No job matches these filters.' : 'No jobs yet.'} /> : null}
+            <ShowRows cols={9} noun="jobs">
             {rows.map((j) => {
               const st = jobStatus(j.status);
               return (
@@ -97,6 +99,7 @@ export async function JobsView({ params }: { params: Params }) {
                 </tr>
               );
             })}
+            </ShowRows>
           </tbody>
         </table>
       </div>

@@ -1,6 +1,7 @@
 import { Select } from '@/components/Select';
 import Link from 'next/link';
 import { ClearAllBar, EmptyRow, LoadError, PagerBar, PillRow, SearchBox, TabBar } from '@/components/ListBits';
+import { ShowRows } from '@/components/ShowRows';
 import { PortalFrame } from '@/components/PortalFrame';
 import { Avatar, Chip } from '@/components/ui';
 import { loadAvatarSrcs } from '@/lib/avatars';
@@ -71,6 +72,7 @@ export async function UsersView({ params }: { params: Params }) {
           </thead>
           <tbody>
             {rows.length === 0 ? <EmptyRow cols={isWorker ? 8 : 6} text={q || state !== 'all' || phase ? 'Nobody matches these filters.' : 'No approved users yet.'} /> : null}
+            <ShowRows cols={isWorker ? 8 : 6} noun="people">
             {rows.map((r) => (
               <tr key={r.id}>
                 <td>
@@ -97,6 +99,7 @@ export async function UsersView({ params }: { params: Params }) {
                 <td style={{ textAlign: 'right' }}><Link className="btn out sm" href={`/users/${r.id}`}>View</Link></td>
               </tr>
             ))}
+            </ShowRows>
           </tbody>
         </table>
       </div>

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ButtonForm } from '@/components/FormKit';
 import { ClearAllBar, EmptyRow, LoadError, PagerBar, PillRow, SearchBox } from '@/components/ListBits';
+import { ShowRows } from '@/components/ShowRows';
 import { PortalFrame } from '@/components/PortalFrame';
 import { Chip } from '@/components/ui';
 import { requireSession } from '@/lib/auth';
@@ -65,6 +66,7 @@ export async function HelplineView({ params }: { params: Params }) {
               <thead><tr><th>Time</th><th>Caller</th><th>Reason</th><th>Linked</th><th>Outcome</th></tr></thead>
               <tbody>
                 {rows.length === 0 ? <EmptyRow cols={5} text={q || cb ? 'No call matches.' : 'No calls logged in this period.'} /> : null}
+                <ShowRows cols={5} noun="calls">
                 {rows.map((c) => {
                   const oc = outcomeChip(c);
                   const hot = c.outcome === 'callback_pending' && !c.callbackDoneAt;
@@ -87,6 +89,7 @@ export async function HelplineView({ params }: { params: Params }) {
                     </tr>
                   );
                 })}
+                </ShowRows>
               </tbody>
             </table>
           </div>

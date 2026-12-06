@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { PortalFrame } from '@/components/PortalFrame';
+import { ShowRows } from '@/components/ShowRows';
 import { ClearAllBar, EmptyRow, LoadError, PagerBar, PillRow, SearchBox, TabBar } from '@/components/ListBits';
 import { Chip, Icon, ICONS } from '@/components/ui';
 import { requireSession } from '@/lib/auth';
@@ -55,6 +56,7 @@ export async function ReportsView({ params }: { params: Params }) {
           </thead>
           <tbody>
             {rows.length === 0 ? <EmptyRow cols={8} text={q || kind ? 'No case matches this search.' : tab === 'open' ? 'No open cases. Nothing needs attention.' : 'Nothing here.'} /> : null}
+            <ShowRows cols={8} noun="cases">
             {rows.map((r) => {
               const k = reportKind(r.kind);
               const st = reportStatus(r.status);
@@ -72,6 +74,7 @@ export async function ReportsView({ params }: { params: Params }) {
                 </tr>
               );
             })}
+            </ShowRows>
           </tbody>
         </table>
       </div>
