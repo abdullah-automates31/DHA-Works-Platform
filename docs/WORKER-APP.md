@@ -68,6 +68,7 @@ Status at **5 Nov 2026**: all worker screens W01 to W08 and W10 to W18 are built
 | File | Content |
 | --- | --- |
 | 20261029000016 | `submit_for_review` no longer needs areas (areas are chosen after approval) |
+| 20261206110000 | `submit_for_review` needs at least one area again (0107, reverses 0016; areas are picked on the Your work step) |
 | 20261029000017 | `worker_feed.quote_count` |
 | 20261030000020 | adds `public.notifications` to the `supabase_realtime` publication |
 | 20261102000021 | `worker_details.about` and `update_worker_details(p_about)` (Introduction) |
