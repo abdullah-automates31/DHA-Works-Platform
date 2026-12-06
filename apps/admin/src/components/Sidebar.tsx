@@ -4,13 +4,14 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { signOutAction } from '@/app/signin/actions';
 import { initials } from '@/features/verification/rules';
+import { navActive } from '@/lib/navActive';
 import { Avatar, Icon, ICONS } from './ui';
 
 type Item = { href: string; label: string; icon: keyof typeof ICONS; badge?: number; red?: boolean };
 
-export function Sidebar({ name, workers, residents, reports, requests = 0, dues = 0 }: { name: string | null; workers: number; residents: number; reports: number; requests?: number; dues?: number }) {
+export function Sidebar({ name, workers, residents, reports, requests = 0, dues = 0, cancellations = 0 }: { name: string | null; workers: number; residents: number; reports: number; requests?: number; dues?: number; cancellations?: number }) {
   const pathname = usePathname();
-  const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  const isActive = (href: string) => navActive(pathname, href);
   const groups: { title?: string; items: Item[] }[] = [
     { items: [{ href: '/dashboard', label: 'Dashboard', icon: 'dashboard' }] },
     {
@@ -24,6 +25,7 @@ export function Sidebar({ name, workers, residents, reports, requests = 0, dues 
       title: 'Operations',
       items: [
         { href: '/jobs', label: 'Jobs', icon: 'jobs' },
+        { href: '/jobs/cancellations', label: 'Cancellations', icon: 'cancel', badge: cancellations },
         { href: '/reports', label: 'Reports', icon: 'reports', badge: reports, red: true },
         { href: '/helpline', label: 'Helpline log', icon: 'helpline' },
         { href: '/requests', label: 'Worker requests', icon: 'users', badge: requests },
