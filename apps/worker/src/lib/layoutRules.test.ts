@@ -30,3 +30,11 @@ test('job card: "Overdue by N days" is part of the visit paragraph and can never
 test('job screen: an expired job does not show two cards with the same title', () => {
   assert.ok(/hidesStatusNote\(kind, closure\)/.test(STATUS), 'the generic note steps aside when the closure card has the details');
 });
+
+test('iPhone tab bar is the system one (Liquid Glass on iOS 26); Android keeps the designed bar', () => {
+  const IOS = read('app/(app)/(tabs)/_layout.ios.tsx');
+  const BASE = read('app/(app)/(tabs)/_layout.tsx');
+  assert.ok(/from 'expo-router\/native-tabs'/.test(IOS), 'iOS uses the native tab bar');
+  for (const name of ['home', 'open-jobs', 'my-jobs', 'profile']) assert.ok(IOS.includes(`name="${name}"`), `iOS has the ${name} tab`);
+  assert.ok(/<Tabs\b/.test(BASE) && /TabBar/.test(BASE) && !/native-tabs/.test(BASE), 'the shared layout still draws the designed bar for Android');
+});
