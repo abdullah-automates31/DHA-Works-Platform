@@ -9,19 +9,11 @@ import { buildHref, dateTime, lastPage, pageNumber, phoneText, rupees } from '@/
 import { PAGE_SIZE } from '@/lib/format';
 import { safeStoragePath } from '@/features/verification/parse';
 import { approveAction, closureApproveAction, closureDeclineAction, rejectAction, replyAction, reviewedAction } from './actions';
-import { KIND_LABEL, blockerText, bucketForDoc, docLabel, parseClosureFacts, parseCounts, parseRequests, type ClosureFacts, type RequestRow } from './parse';
+import { KIND_LABEL, blockerText, bucketForDoc, docLabel, parseClosureFacts, parseCounts, parseRequests, statusChip, type ClosureFacts, type RequestRow } from './parse';
 
 type Params = { kind?: string; status?: string; page?: string };
 const TABS = ['all', 'support', 'document', 'changes', 'deactivation'] as const;
 type Tab = (typeof TABS)[number];
-
-const STATUS_CHIP: Record<string, { tone: 'wait' | 'ok' | 'red' | 'gray'; label: string }> = {
-  open: { tone: 'wait', label: 'Waiting' },
-  done: { tone: 'ok', label: 'Done' },
-  approved: { tone: 'ok', label: 'Approved' },
-  rejected: { tone: 'red', label: 'Rejected' },
-  withdrawn: { tone: 'gray', label: 'Withdrawn' },
-};
 
 /** Worker requests (migration 0067): messages to answer, replacement documents to approve, name and number changes to review. */
 export async function RequestsView({ params }: { params: Params }) {
@@ -93,7 +85,7 @@ export async function RequestsView({ params }: { params: Params }) {
 }
 
 function RequestCard({ r, url, avatar, facts }: { r: RequestRow; url: string | null; avatar: string | null; facts: ClosureFacts | null }) {
-  const chip = r.kind === 'deactivation' && r.status === 'approved' ? { tone: 'gray' as const, label: 'Account closed' } : (STATUS_CHIP[r.status] ?? { tone: 'gray' as const, label: r.status });
+  const chip = statusChip(r.kind, r.status);
   const open = r.status === 'open';
   return (
     <div className="card col" style={{ gap: 10 }}>
@@ -153,7 +145,7 @@ function RequestCard({ r, url, avatar, facts }: { r: RequestRow; url: string | n
             <s>{r.kind === 'phone_change' ? phoneText(r.oldValue) : r.oldValue}</s> &rarr; <b>{r.kind === 'phone_change' ? phoneText(r.newValue) : r.newValue}</b>
           </div>
           <div className="mut" style={{ fontSize: 12.5 }}>
-            {r.kind === 'name_change' ? 'Check the new name against the CNIC on the worker record.' : 'The worker confirmed the new number with a code sent to it.'}
+            {r.kind === 'name_change' ? 'The new name is already in use. Check it against the CNIC on the worker record, then mark it as reviewed.' : 'The new number is already in use: the worker confirmed it with a code sent to it. Marking this as reviewed only records that staff saw it.'}
           </div>
           {open ? <ButtonForm action={reviewedAction} hidden={{ requestId: r.id }} label="Mark as reviewed" tone="soft" /> : null}
         </>

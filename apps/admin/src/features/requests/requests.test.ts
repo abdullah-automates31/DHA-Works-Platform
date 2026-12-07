@@ -67,3 +67,14 @@ test('the closure checks: what blocks, what is only for review', () => {
   assert.equal(blockerText(['active_jobs', 'dues_owed', 'payments_pending']).length, 3);
   assert.equal(blockerText(['something_new'])[0], 'something_new');
 });
+
+test('a changed sign-in number or name says Changed, not Waiting (it is already in force); other requests keep their chips', async () => {
+  const { statusChip } = await import('./parse.ts');
+  assert.deepEqual(statusChip('phone_change', 'open'), { tone: 'ok', label: 'Changed' });
+  assert.deepEqual(statusChip('phone_change', 'done'), { tone: 'gray', label: 'Reviewed' });
+  assert.deepEqual(statusChip('name_change', 'open'), { tone: 'ok', label: 'Changed' });
+  assert.equal(statusChip('name_change', 'done').label, 'Reviewed');
+  assert.equal(statusChip('support', 'open').label, 'Waiting');
+  assert.equal(statusChip('document', 'rejected').label, 'Rejected');
+  assert.equal(statusChip('deactivation', 'approved').label, 'Account closed');
+});

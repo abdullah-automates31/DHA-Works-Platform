@@ -33,6 +33,27 @@ export function parseCounts(json: unknown): RequestCounts {
 
 export const KIND_LABEL: Record<Kind, string> = { support: 'Message', document: 'New document', name_change: 'Name changed', phone_change: 'Number changed', deactivation: 'Account closure' };
 
+export type ChipTone = 'wait' | 'ok' | 'red' | 'gray';
+const STATUS_CHIP: Record<string, { tone: ChipTone; label: string }> = {
+  open: { tone: 'wait', label: 'Waiting' },
+  done: { tone: 'ok', label: 'Done' },
+  approved: { tone: 'ok', label: 'Approved' },
+  rejected: { tone: 'red', label: 'Rejected' },
+  withdrawn: { tone: 'gray', label: 'Withdrawn' },
+};
+
+/**
+ * The status chip on a request card. A changed sign-in number or name is already in force when the card appears (the number was proved with a
+ * code, the name is saved at once), so "Waiting" would read as if something were pending: it says "Changed" until staff tick it as reviewed, then "Reviewed".
+ */
+export function statusChip(kind: Kind, status: string): { tone: ChipTone; label: string } {
+  const changed = kind === 'phone_change' || kind === 'name_change';
+  if (changed && status === 'open') return { tone: 'ok', label: 'Changed' };
+  if (changed && status === 'done') return { tone: 'gray', label: 'Reviewed' };
+  if (kind === 'deactivation' && status === 'approved') return { tone: 'gray', label: 'Account closed' };
+  return STATUS_CHIP[status] ?? { tone: 'gray', label: status };
+}
+
 const DOC_LABEL: Record<string, string> = { cnic_front: 'CNIC (front)', cnic_back: 'CNIC (back)', police_cert: 'Police certificate', profile_photo: 'Profile photo' };
 export const docLabel = (t: string | null): string => (t ? DOC_LABEL[t] ?? t : 'Document');
 
