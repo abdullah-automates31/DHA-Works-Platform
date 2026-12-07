@@ -470,3 +470,7 @@ A scheduled job whose agreed time passed used to stay "Scheduled" for ever (staf
 ## 6 Dec 2026: worker My jobs layout (owner: "fix the layout")
 
 No product rule changed. The owner sent a screenshot of My jobs on the Moto (large text) with a wrapped tab label and an overdue line running past the card edge; both were layout bugs and are fixed (dev `bdf9c44`). Rule kept for later screens: text in a row must shrink or wrap, never run past its card, because phones with 1.3x font are in use.
+
+## 7 Dec 2026: Worker requests chips and the iPhone tab bar
+
+No product rule changed. (1) The owner found "Waiting" on a Number changed card confusing, because the new number was already in use: a changed number or name now reads **Changed** and, after staff tick it, **Reviewed** (owner: "it create confusion"; same for name changes). (2) On iPhone the floating Liquid Glass tab bar hid the "Show more" button; the list now keeps its end clear of the bar. (3) DEV phone codes: only numbers on the dashboard test list receive a code, so a new number tried on DEV must be added there first.
