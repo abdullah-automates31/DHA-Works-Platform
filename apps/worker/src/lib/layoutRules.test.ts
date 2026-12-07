@@ -45,3 +45,10 @@ test('the Visit DHA HQ screen is the attention variant (green header, Action nee
   assert.ok(/variant=\{kind === 'visit_hq' \? 'attention' : 'plain'\}/.test(STATUS_SCREEN), 'only the visit HQ state is highlighted');
   assert.ok(/variant === 'attention'/.test(TEMP) && TEMP.includes('temp.status.actionNeeded'), 'the attention layout carries the Action needed tag');
 });
+
+test('iPhone: every tab list lets iOS keep its end clear of the floating tab bar (Show more was hidden behind it)', () => {
+  for (const name of ['home', 'open-jobs', 'my-jobs', 'profile']) {
+    const src = read(`app/(app)/(tabs)/${name}.tsx`);
+    assert.ok(/<ScrollView[^>]*contentInsetAdjustmentBehavior="automatic"/s.test(src), `${name}: the list has automatic content insets`);
+  }
+});

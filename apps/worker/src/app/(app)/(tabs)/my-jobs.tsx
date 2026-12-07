@@ -43,6 +43,8 @@ export default function MyJobsScreen() {
 
       {/* No automatic loading near the end: 20 cards, then the worker taps "Show more" (owner, 28 Nov). */}
       <ScrollView
+        // iPhone: the system tab bar floats over the list (Liquid Glass), so let iOS keep the end of the list clear of it.
+        contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={colors.green} />}
       >
