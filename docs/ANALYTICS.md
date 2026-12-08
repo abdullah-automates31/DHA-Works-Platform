@@ -1,0 +1,490 @@
+# Analytics and business reports (admin portal)
+
+Status: **Phase 0 (definitions) only, 8 Dec 2026.** No migration, no portal code and no deploy exists yet. This file is
+the specification that Phases 1 to 4 build against. When a number in the portal disagrees with this file, the portal is
+wrong. Owner decisions are marked **(owner)**. My proposals that still need a yes are marked **(proposal)** and are
+listed again in section 12.
+
+Approval rules for this feature (owner, 8 Dec 2026): all work stays on DEV and TEST first. No production migration, no
+production data change and no production deploy without the owner's explicit approval. Writing migrations starts only
+when Phase 1 begins (next free number when this was written: 0111; check `supabase/migrations` first, other sessions take
+numbers too).
+
+---
+
+## 1. Ground rules (apply to every metric)
+
+1. **Staff only, read only.** Each function is `public.admin_analytics_*`, `security definer`, `set search_path = ''`,
+   `stable`, and refuses with `42501` unless `public.is_admin()` (a verified session less than 2 days old, migration
+   0110). No grant to `anon`. Helpers live in `private` and have every grant revoked. No analytics function writes,
+   except the export audit and rate-limit row (section 9).
+2. **Karachi time throughout (owner).** Every bucket, day, week and month is a calendar period in `Asia/Karachi`
+   (UTC+5, no daylight saving). Windows are half open, `[from, to)`. A row stamped 18:59:59 UTC belongs to that Karachi
+   day; a row stamped 19:00:00 UTC belongs to the next one.
+3. **Ranges and buckets (owner).** Daily buckets for ranges up to 31 days, weekly up to 6 months (at most 27 weeks;
+   weeks start on Monday, Karachi), monthly up to 24 months. A request beyond those limits is refused (`22023`). The
+   period keys reuse migration 0103: `today`, `yesterday`, `7d`, `30d`, `90d`, `this_month`, `prev_month`,
+   `custom:YYYY-MM-DD:YYYY-MM-DD` (whole Karachi days, both ends included, not before 2020-01-01), plus new `6m` and
+   `12m`, `24m` for the trend views. Every series returns **every** bucket in the window, with zeros, so a chart never
+   skips a quiet day.
+4. **Always compare with the previous period (owner).** The previous period has the same length and ends where the
+   current one starts. For `this_month` and `prev_month` it is the previous calendar month, not "30 days before".
+   Shown as the absolute change and the percent change. When the previous value is 0 the percent is shown as "new",
+   never as infinity.
+5. **One helper decides the window:** `private.analytics_window(p_range text, p_grain text, p_now timestamptz)` returns
+   `from`, `to`, `prev_from`, `prev_to`, `grain`. The public functions pass `now()`; the tests pass a fixed `p_now`, so
+   rolling ranges are tested without waiting for the clock.
+6. **The date that decides the period is always the date of the thing being counted** (table in section 3), never
+   `updated_at` and never the date of a later status change.
+7. **History is not rewritten by current status (owner).** An approval is counted on the day staff approved, even if the
+   worker is now suspended or was later rejected after a reopen. A fee is counted as accrued on its accrual day even if
+   it was waived later (the waiver is its own number, on its own day).
+8. **Separate numbers stay separate (owner).** Accrued, collected, waived and outstanding DHA fees are never added
+   together or shown as one figure. Cancelled, expired, closed without a visit, and late visits or no-shows are never
+   combined into one rate.
+9. **Medians and the 90th percentile** use `percentile_cont(0.5)` and `percentile_cont(0.9)` over seconds and are shown
+   in minutes, hours or days. The average is shown next to them where the owner asked for it (staff response times).
+   With fewer than 5 values the function returns `null` and the portal shows "Too few to measure". The count `n` is
+   always returned.
+10. **Money is whole rupees** (the columns are integers). Sums are `bigint` in SQL and are never rounded twice.
+11. **Development data label (owner).** DEV holds seeded and test jobs. When the portal's Supabase URL is the DEV project
+    (ref `xiozwoocisesgmegewww`), every analytics page and the printed monthly report carry the banner "Development data:
+    test jobs and fake people, not business results". The check lives in the portal (one function, unit-tested), not in
+    the database, so the same migration can ship to production unchanged. Nothing on DEV is cleaned or re-seeded for
+    analytics (owner: "do nothing").
+
+---
+
+## 2. What the event history can and cannot carry (verified 8 Dec 2026)
+
+Read-only checks on DEV (counts only, no personal data):
+
+| Source | Result on DEV |
+|---|---|
+| `jobs.posted_at`, `started_at`, `completed_at` | Complete: 0 jobs missing the date for the stage they reached |
+| `job_events` `posted` | Missing for 71 jobs |
+| `job_events` `quote_accepted` | Missing for 27 jobs that have an accepted quote |
+| `job_events` `started` / `completed` / `cash_collected` | Missing for 5 paid jobs |
+| Cancellation date (`job_events` `cancelled` or `cancelled_by_staff`) | 20 of 20 cancelled jobs have it |
+| Expiry date (`job_events` `expired` or `closed_no_visit`) | 56 of 56 expired jobs have it |
+| `quotes.decided_at` for accepted quotes | 62 of 62 |
+| Approval date (`verification_decisions`, decision `approve`) | 8 of 10 approved accounts; 2 seeded accounts have no decision row |
+| Submission date (`audit_log` `submit_for_review`) | 10 of 10 accounts that have a decision |
+| Report decision (`audit_log` `report_resolved`, actor = staff) | 5 of 5 resolved reports |
+| Payment and cancellation-request decisions (`decided_at`, `decided_by`) | 7 of 7 each |
+
+Cause of the gaps: the scripts in `supabase/dev/` (`hosted_dev_fake_my_jobs`, `hosted_dev_fake_open_jobs`,
+`hosted_dev_fake_resident_jobs`, `hosted_dev_fake_time_jobs`, `seed_local_operations`, `seed_open_jobs`,
+`seed_worker_journey`) insert jobs straight into the table and write no `job_events`. Jobs made through the apps always
+have their events (`private.record` writes the event and the audit row in one transaction).
+
+**Rule that follows:** analytics reads the dated columns of the source tables (section 3). It reads `job_events` only
+for the two dates that have no column (cancellation and expiry/close-without-visit), and those two were complete on DEV.
+The two seeded accounts with no approval record are never counted as "approved" in any period; they still count in
+"approved now" (a point-in-time number).
+
+**Dashboard mismatch to fix in Phase 1 (proposal):** the dashboard's "Jobs completed" (period) and "Completed today"
+count `job_events` `completed`, so on DEV they undercount the 5 seeded jobs. Analytics counts `jobs.completed_at`. I
+propose switching the two dashboard numbers to `completed_at` in Phase 1 so the dashboard and analytics never disagree,
+with a pgTAP check that both give the same answer.
+
+---
+
+## 3. Which date counts for what
+
+| Thing counted | Table | Date that decides the period | Who did it (for staff workload) |
+|---|---|---|---|
+| Job posted | `jobs` (status not `draft`) | `posted_at` | - |
+| First quote received | `quotes` | `min(created_at)` per job | - |
+| Job booked (quote accepted) | `jobs.accepted_quote_id` -> `quotes` | `quotes.decided_at` | - |
+| Job started | `jobs` | `started_at` | - |
+| Job completed | `jobs` | `completed_at` | - |
+| Cash recorded by the worker | `cash_records` | `worker_recorded_at` | - |
+| Job cancelled | `job_events` `cancelled` (resident) or `cancelled_by_staff` | event `created_at` | event actor |
+| Expired without a booking | `jobs.status = 'expired'` with an `expired` event | event `created_at` | - |
+| Closed without a visit (auto-close, 0088) | `job_events` `closed_no_visit` | event `created_at` | - |
+| Review | `reviews` (`hidden_at is null`) | `created_at` | - |
+| Report filed | `reports` | `created_at` | - |
+| Report resolved | `reports` | `resolved_at` | `audit_log` `report_resolved` actor |
+| Cancellation request decided | `cancellation_requests` | `decided_at` | `decided_by` |
+| Application submitted | `audit_log` `submit_for_review` | `created_at` | - |
+| Verification decision | `verification_decisions` | `decided_at` | `decided_by` |
+| DHA fee accrued | `worker_dues` | `accrued_at` | - |
+| DHA fee waived | `worker_dues` (`waived_at` not null) | `waived_at` | `waived_by` |
+| Dues payment confirmed / rejected | `dues_payments` | `decided_at` | `decided_by` |
+| Office cash recorded by staff | `dues_payments` (`method = 'office_cash'`) | `created_at` | `created_by` |
+| Account suspended / reactivated | `audit_log` `account_suspended` / `account_reactivated` | `created_at` | actor |
+| Worker or resident registered | `profiles` (role `worker` / `resident`) | `created_at` | - |
+| Helpline call logged | `helpline_calls` | `called_at` | `logged_by` |
+
+Worker cash (`cash_records` amounts) is never used as a money figure (same rule as the dashboard fee card); only its date
+is used, to count paid jobs.
+
+---
+
+## 4. Overview and Jobs (Phase 1)
+
+### 4.1 Headline counts (dated, section 3)
+
+| Metric | Definition |
+|---|---|
+| Jobs posted | `jobs` with `status <> 'draft'` and `posted_at` in the window |
+| Jobs booked | jobs whose accepted quote has `decided_at` in the window |
+| Jobs completed | `completed_at` in the window. A job later disputed still counts: the work was marked complete that day |
+| Jobs paid | `cash_records.worker_recorded_at` in the window |
+| Jobs cancelled | cancellation events in the window, split into "by the resident" (`cancelled`) and "by staff" (`cancelled_by_staff`) |
+| Expired without a booking | `expired` events in the window |
+| Closed without a visit | `closed_no_visit` events in the window |
+
+These are **seven separate numbers**. None is derived from another, and none is subtracted from "posted".
+
+### 4.2 Outcome of the jobs posted in the window (cohort, "so far")
+
+For the jobs posted in the window, where each one stands now. Each job falls in exactly one bucket, so the buckets add up
+to "Jobs posted":
+
+1. Completed: `completed_at is not null`.
+2. Cancelled: status `cancelled`.
+3. Closed without a visit: status `expired` and a `closed_no_visit` event exists.
+4. Expired without a booking: status `expired` and no `closed_no_visit` event.
+5. Disputed before completion: status `disputed` and `completed_at is null`.
+6. Still open or in progress: everything else.
+
+- Completion rate (cohort) = bucket 1 / jobs posted.
+- Cancellation rate (cohort) = bucket 2 / jobs posted.
+- Expiry rate (cohort) = bucket 4 / jobs posted.
+
+Bucket 6 is always shown next to the rates, because a recent window still has open jobs. The page and the printed report
+show "as of <time>", since a month's rate can still rise while its last jobs finish. That is maturity, not a rewrite of
+history.
+
+### 4.3 Funnel (same cohort)
+
+The steps are posted, got at least one quote, booked (`accepted_quote_id is not null`), started (`started_at`), completed
+(`completed_at`), paid (`cash_records.worker_recorded_at`) and reviewed (a visible review exists). Each step counts jobs
+that reached it, whatever their status now. A booked job that was later cancelled still counts as booked.
+
+### 4.4 Speed (same cohort)
+
+| Metric | Definition |
+|---|---|
+| Time to first quote | `min(quotes.created_at) - posted_at`, jobs with at least one quote. A busy worker's held quote counts from its `created_at`. |
+| Time to booking | accepted quote `decided_at - posted_at` |
+| Visit to completion | `completed_at - started_at` |
+
+Each shows the median, the 90th percentile and n (rule 1.9).
+
+### 4.5 Breakdowns
+
+Every count in 4.1 and 4.2 is also available by category (`jobs.category_id`) and by DHA phase (`jobs.phase`) for the
+window. The jobs trend chart has posted, completed and cancelled per bucket, as three separate lines.
+
+---
+
+## 5. Money (Phase 2)
+
+There are two families of numbers, and they never share a total (owner).
+
+### 5.1 Accepted job value: an estimate, never money received
+
+| Metric | Definition |
+|---|---|
+| Accepted job value | `sum(quotes.total)` over `jobs.accepted_quote_id`, dated by `quotes.decided_at`. Labour, materials and other amounts are included. A replaced worker's old quote is not counted, because the job no longer points to it. |
+| ... of which later cancelled | the same sum for those jobs that now have status `cancelled`, shown under it |
+| Completed job value | `sum(quotes.total)` for jobs with `completed_at` in the window |
+| Average booked job | accepted job value / jobs booked |
+
+Always labelled **"Estimated job value (from accepted quotes, not money paid)"**. Nothing here reads `cash_records`.
+
+### 5.2 DHA fee: the verified platform money
+
+| Metric | Definition | Kind |
+|---|---|---|
+| Fees accrued | `sum(worker_dues.amount)` by `accrued_at`, including dues later waived | period |
+| Fees waived | `sum(worker_dues.amount)` by `waived_at` | period |
+| Fees collected | `sum(dues_payments.amount)`, `status = 'confirmed'`, by `decided_at`, split by `method` (office cash separate) | period |
+| Payments rejected | count and sum, `status = 'rejected'`, by `decided_at` (not money) | period |
+| Outstanding now | `private.dues_workers(null)`: owed minus awaiting, the same rule as the dashboard card | now only |
+| Awaiting confirmation now | pending payments up to what is owed | now only |
+| Worker credit now | overpayments held as credit | now only |
+
+A payment sent on 31 March at 23:00 (Karachi) and confirmed on 1 April counts as collected in **April** (the
+confirmation date). Collected can be more than accrued in a month: that is payment of older dues, or credit, and is
+expected. The "now only" figures are never shown for a past month, because the pooled oldest-first ledger has no
+month-end snapshot. The monthly report therefore prints accrued, waived and collected for the month, and outstanding
+only "as of printing".
+
+The fee stays invisible to residents: these functions are staff only, and `quotes.dha_fee` keeps its column grants
+(0072).
+
+---
+
+## 6. Quality (Phase 2)
+
+| Metric | Definition |
+|---|---|
+| Review score | per review `(behaviour + completeness + quality) / 3.0`, from 1 to 5, the same formula as `private.recompute_worker_rating` |
+| Average rating | mean review score of visible reviews (`hidden_at is null`) created in the window, with n |
+| Rating spread | count of reviews by score rounded to a whole star |
+| Would hire again | share of visible reviews with `hire_again` |
+| Reports filed | by `created_at`, split by `kind`. `unsafe` is always its own line, at the top |
+| Reports resolved | by `resolved_at`, split by `action` (no action, warning, suspend) |
+| Time to resolve | `resolved_at - created_at` for reports resolved in the window (median, 90th percentile, n) |
+| Open reports now | `status <> 'resolved'` (now only) |
+| No-show reports | `kind = 'no_show'`, by `created_at` |
+| Late visits | booked jobs with `scheduled_start` in the window and at least 2 hours in the past, where `started_at` is null or more than 2 hours after `scheduled_start`. Split into "started late" and "never started". This is the historical form of the 2-hour rule in `private.overdue_visits()` (0088). |
+
+No-show reports, late visits and closed without a visit are three separate numbers (rule 1.8). A late visit uses the
+final agreed start; an earlier time that was later moved is not kept.
+
+---
+
+## 7. Workers and residents (Phase 3)
+
+### 7.1 Workers
+
+| Metric | Definition |
+|---|---|
+| Registered | `profiles.created_at`, role `worker` |
+| Applications submitted | first `submit_for_review` audit row per worker, in the window |
+| Newly approved | workers whose **first ever** `approve` decision is in the window. A re-approval after a reopen is not counted again. |
+| Rejected / asked for changes / asked to visit HQ | decision rows in the window, by `decided_at` (each decision counts) |
+| Active in the window | workers who sent at least one quote (`quotes.created_at`) in the window |
+| Workers who completed a job | distinct `accepted_worker_id` over jobs completed in the window |
+| Approved now / suspended now | current `verification_status` and `account_status` (now only, labelled so) |
+| Suspensions | `account_suspended` audit rows in the window |
+
+**Coverage (now plus the last 30 days):** for each category and phase, the number of approved, active workers (through
+`worker_categories` and `worker_areas`) beside the jobs posted in the last 30 days and the jobs that expired without a
+booking. A cell with demand and no worker is highlighted. The query is grouped first and joined after, the form measured
+at about 20 ms in section 10. The first form, a subquery per cell, took about 700 ms and must not be used.
+
+### 7.2 Top workers (admin only, internal)
+
+Names are visible to staff only. No list is shown to workers or residents. A worker suspended now is left out of the
+ranking (owner), but their past jobs, reviews and fees stay in every total.
+
+- **By completed jobs:** ranked by jobs completed in the window. To appear, a worker needs **at least 10 completed jobs
+  in all time** (owner). Ties are broken by the higher average rating, then by worker id, so the order never changes
+  between page loads.
+- **By rating:** a worker needs **at least 5 visible reviews in all time** (owner). Shown: the average rating and the
+  number of reviews. **Order (proposal):** a weighted score, `(n * average + 10 * 3.5) / (n + 10)`, so that a few
+  perfect reviews cannot beat a long good record. Example: 5 reviews at 5.0 score 4.00; 100 reviews at 4.8 score 4.68,
+  so the second worker ranks higher (owner's requirement). A plain average with only the 5-review minimum would rank 5
+  reviews at 5.0 above 100 at 4.8. The constant 3.5 and the weight 10 are fixed rather than taken from the platform
+  average, so the order is the same on every server and in the tests. Ties: more reviews first, then worker id.
+- Each list shows the top 10.
+
+### 7.3 Residents
+
+| Metric | Definition |
+|---|---|
+| Registered | `profiles.created_at`, role `resident` |
+| Newly approved | first `approve` decision in the window |
+| Posting residents | distinct `resident_id` over jobs posted in the window |
+| New vs returning | returning = posted in the window **and** posted an earlier job before the window |
+| Jobs per posting resident | jobs posted / posting residents |
+
+No resident phone, plot, lane or address appears on any analytics screen.
+
+---
+
+## 8. Operations and staff workload (Phase 3; internal, never a public leaderboard)
+
+| Metric, per admin | Source |
+|---|---|
+| Verification decisions (approve / reject / changes / visit HQ) | `verification_decisions.decided_by` |
+| Cancellation requests handled (approved / declined) | `cancellation_requests.decided_by` |
+| Reports resolved (by action) | `audit_log` `report_resolved` actor |
+| Payments decided (confirmed / rejected) | `dues_payments.decided_by` |
+| Office cash recorded | `dues_payments.created_by`, `method = 'office_cash'` |
+| Fees waived | `worker_dues.waived_by` |
+| Helpline calls logged | `helpline_calls.logged_by` |
+
+**Response times** (average and median, owner; n shown):
+
+| Kind | From | To |
+|---|---|---|
+| Verification | the latest `submit_for_review` before the decision | `decided_at` |
+| Cancellation request | `created_at` | `decided_at` |
+| Report | `created_at` | `resolved_at` |
+| Dues payment | `created_at` | `decided_at` |
+
+**Pending workload now:** the number waiting and the oldest waiting time for applications, cancellation requests, open
+reports and pending payments (the same rules as the dashboard's Needs attention).
+
+The table is sorted by admin name, never by volume, and has no "best" or "worst" wording. A decision whose admin account
+was removed shows as "Former staff".
+
+---
+
+## 9. CSV exports (Phase 4)
+
+Six exports (owner): **Jobs, Workers, Residents, Worker dues, Payments, Audit log.** Each one is for the chosen window and
+date column from section 3.
+
+**Never exported (owner):** phone numbers, CNIC, email addresses, full residential addresses, plot numbers, lane, OTPs,
+codes or any sign-in or session data, document or photo paths, and other sensitive personal information.
+
+| Export | Columns |
+|---|---|
+| Jobs | job code, status, category, phase, posted, booked, started, completed, cancelled or expired date, outcome bucket (4.2), accepted job value, worker code and name, resident code |
+| Workers | worker code, name, verification status, account status, categories, phases, registered, first approved, completed jobs, average rating, visible reviews |
+| Residents | resident code, name, verification status, registered, first approved, jobs posted |
+| Worker dues | worker code and name, job code, amount, accrued, due, waived date, waive reason |
+| Payments | worker code and name, amount, method, status, sent, decided, decided by (staff name) |
+| Audit log | time, staff or user code and role, action, table, record id. No `old_data` or `new_data`, because those can hold phone numbers (for example `worker_changed_phone`), and no free-text `reason`. |
+
+Safeguards:
+
+- At most 10,000 rows per export (owner). The reply says when the list was cut, and the file name says "first 10000".
+- Database rate limit (owner): 10 exports per admin per hour **(proposal for the number)**, kept in a closed table, refused
+  with a clear message.
+- Every export writes an audit row (`analytics_exported`: kind, window, row count). No row contents go into the audit.
+- The portal builds the file from the rows: UTF-8 with a byte-order mark (so Excel shows Urdu names), and any cell starting
+  with `=`, `+`, `-`, `@`, a tab or a carriage return gets a leading `'` (formula injection guard). Unit-tested in the
+  admin app.
+
+---
+
+## 10. Performance baseline (measured 8 Dec 2026, before any optimisation)
+
+Measured on the hosted TEST project, inside one transaction that was rolled back (0 rows left afterwards, checked). The
+seed had 40,050 jobs over 24 months, 51,771 quotes, 159,737 events, 12,670 reviews, 24,833 dues, 9,000 payments,
+1,599 reports, 400 workers and 3,000 residents. Times are the warm median of 3 runs of the draft query, in ms:
+
+| Draft query | Indexes as today | With the trial indexes |
+|---|---|---|
+| Overview, daily, 31 days | 36 | 36 |
+| Jobs funnel, monthly, 24 months | 78 | 77 |
+| Time to first quote, 6 months | 96 | 104 |
+| Jobs by category, 90 days | 19 | 22 |
+| Coverage grid, a subquery per cell | 709 | 795 |
+| **Coverage grid, grouped then joined** | **20** | **4** |
+| Top workers by jobs, 90 days | 19 | 22 |
+| Top workers by rating (weighted) | 14 | 15 |
+| Fees, monthly, 24 months | 41 | 41 |
+| Outstanding now (`dashboard_fees`) | 98 | 93 |
+| Accepted job value, 24 months | 65 | 75 |
+| Ratings, monthly, 12 months | 11 | 11 |
+| Reports, monthly, 12 months | 1 | 1 |
+
+Trial indexes: `jobs(posted_at)`, `jobs(completed_at)`, `reviews(created_at)`, `worker_dues(accrued_at)`,
+`worker_dues(waived_at)`, `dues_payments(decided_at)` and `quotes(job_id, created_at)`.
+
+Conclusions:
+
+- At this size every query is under about 100 ms without new indexes, apart from the per-cell coverage query, which must
+  use the grouped form.
+- The trial indexes give no gain, so **Phase 1 adds no index and no summary table** (owner rule: measure first). Measure
+  again with the real functions, and add an index only when a measurement shows a need.
+- Budget: each analytics function under 300 ms on this seed. The seed script lives in the job tmp folder; Phase 1 moves it
+  to `scripts/audit/analytics-perf.sql` (rollback only, TEST only, refuses DEV).
+
+---
+
+## 11. pgTAP test plan
+
+All files run on the hosted TEST project (`node scripts/test-db-hosted.cjs --only <name>`). Each test runs as the app role
+(`set local role authenticated` with JWT claims for a verified admin, worker, resident or anon), never as the owner role.
+The `quotes` column grants (0087) caught a bug only that way. Fixtures use **custom windows in 2021**, so nothing else on
+TEST and no `now()` can change the expected answers. Rolling ranges are tested through `private.analytics_window(...,
+p_now)`.
+
+**Proved able to fail:** before a file is accepted, it is run once against a deliberately wrong version of the function
+(listed per file as "must catch"), and the failing assertion is noted in the commit message.
+
+### `analytics_access.test.sql` (every phase adds its functions)
+- Every `admin_analytics_*` function refuses anon, a resident, a worker, a password-only admin, and an admin verified 49
+  hours ago (`42501`). It answers for an admin verified 47 hours ago.
+- `private.analytics_*` helpers are not executable by `anon` or `authenticated`.
+- Every function is `security definer`, `stable` and has `search_path = ''` (catalog check).
+- Must catch: a function without the `is_admin()` check.
+
+### `analytics_windows.test.sql` (Phase 1)
+- 2021-03-14 18:59:59 UTC falls on 14 March; 19:00:00 UTC falls on 15 March (Karachi).
+- 2021-03-31 18:59:59 UTC falls in March; 19:00:00 UTC falls in April.
+- Weeks start on Monday (Karachi). A 31-day daily range is accepted and a 32-day one refused; 27 weeks accepted, 28
+  refused; 24 months accepted, 25 refused.
+- Refused: `custom` before 2020-01-01, from after to, and garbage values (`22023`).
+- The previous period has the same length and ends at `from`; `prev_month` compares with the calendar month before it.
+- A window with no data returns every bucket, with zeros.
+- Must catch: bucketing in UTC, and a series that skips empty days.
+
+### `analytics_jobs.test.sql` (Phase 1)
+Fixture: 12 jobs in March 2021, one February job completed in March, and one draft.
+- Posted = 12 (the draft and the February job are left out). Completed in March includes the February job.
+- A job with **no `job_events` at all** is still counted as posted and completed (proves the columns, not the events,
+  are read).
+- The outcome buckets add up to posted. Cancelled, closed without a visit and expired without a booking land in
+  separate buckets.
+- A booked job that was cancelled later counts in the funnel as booked.
+- Time to first quote over gaps of 1, 2, 3, 4 and 10 hours: median 3 h, 90th percentile 7.6 h, n = 5. With 4 values the
+  answer is `null`.
+- The dashboard's completed count equals the analytics count (after the Phase 1 dashboard fix).
+- Must catch: completion read from `job_events`, and a `closed_no_visit` job counted as plain expired.
+
+### `analytics_money.test.sql` (Phase 2)
+- A due of Rs 1,000 accrued in March and waived in April: March shows accrued 1,000 and waived 0; April shows accrued 0
+  and waived 1,000.
+- A payment sent on 31 March at 23:00 Karachi and confirmed on 1 April counts as collected in April. Pending and rejected
+  payments are never counted as collected; rejected appears in its own line.
+- Accepted job value equals the accepted quote's `total` (materials included). A `not_selected` quote and a replaced
+  worker's earlier quote are left out.
+- Outstanding now equals `private.dashboard_fees()->'outstanding'`.
+- No reply field adds accrued, collected, waived and outstanding into one number (key check on the JSON).
+- Must catch: collected dated by `created_at`, and waived dues subtracted from accrued.
+
+### `analytics_quality.test.sql` (Phase 2)
+- A hidden review is left out. The average equals the mean of `(b + c + q) / 3`.
+- A report resolved in March but filed in February counts as resolved in March, with the right resolution time.
+- A visit 3 hours past its start that never started counts as "never started"; a visit started 1 hour late is not late;
+  one started 3 hours late counts as "started late". A `no_show` report is counted on its own line.
+- Must catch: hidden reviews included, and late visits merged with no-show reports.
+
+### `analytics_workers.test.sql` (Phase 3)
+- A worker approved in March and suspended in April still counts as newly approved in March.
+- A worker approved, reopened and approved again counts once (on the first approval).
+- Ranking: 2 reviews at 5.0 are not listed; 5 reviews at 5.0 rank **below** 100 reviews at 4.8; a suspended worker is
+  not listed but their jobs stay in the totals; 9 completed jobs are not listed, 10 are; ties keep a stable order.
+- Returning residents: a resident whose first job was in February and second in March counts as returning in March.
+- Must catch: approval counted from the current status, and a plain-average rating order.
+
+### `analytics_staff.test.sql` (Phase 3)
+- Two admins with known decisions: exact counts per admin and kind.
+- Response times of 1, 2, 3, 4 and 10 hours: average 4 h and median 3 h. The verification clock starts at the latest
+  submission before the decision.
+- Pending workload equals the dashboard's attention counts.
+- Must catch: verification time measured from `profiles.created_at`.
+
+### `analytics_exports.test.sql` (Phase 4)
+- No export's column list contains `phone`, `cnic`, `email`, `plot`, `lane`, `address`, `old_data`, `new_data`, `otp`,
+  `token` or `path`.
+- 10,001 matching rows return 10,000 and `truncated = true`.
+- The 11th export within an hour is refused, and a different admin is not affected.
+- Every export writes exactly one `analytics_exported` audit row with the row count.
+- Must catch: the phone number in the Workers export, and an export without an audit row.
+
+### `analytics_monthly_report.test.sql` (Phase 4)
+- A March 2021 fixture with a known answer for every line of the report (jobs posted, completed, completion rate, fees
+  accrued and collected, new approved workers, new residents, average rating, cancellation rate), plus February for the
+  comparison.
+- Every number matches the matching analytics function for the same window. The report never computes on its own.
+
+Admin app unit tests (node --test): the CSV formula guard, the byte-order mark, the DEV-banner check, the number and
+percent-change formatting ("new" when the previous value is 0), and "Too few to measure".
+
+---
+
+## 12. Open points for the owner
+
+1. **Rating order** (7.2): the weighted score with a fixed 3.5-star prior of weight 10. A plain average with only the
+   5-review minimum would not meet your "2 reviews at 5 stars must not beat 100 at 4.8" rule once the reviews reach 5.
+2. **"At least 10 completed jobs"** read as all time, with the ranking itself by jobs in the chosen window (most windows
+   are too short for 10 jobs).
+3. **Dashboard fix** (section 2): switch "Jobs completed" and "Completed today" to `completed_at`.
+4. **Exports:** lane, email, payment transaction reference and the audit log's free-text reason are left out as
+   sensitive. Say if any of them should be included.
+5. **Export rate limit:** 10 per admin per hour.
+6. **Sidebar name:** "Analytics" (the word "Reports" already means complaints in the portal), with the printable
+   "Monthly report" inside it.
