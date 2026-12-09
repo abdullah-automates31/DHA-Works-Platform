@@ -189,6 +189,7 @@ Deno.serve(async (req) => {
       // The job code and the agreed visit time (expiry and overdue notices, 0098).
       code: text(row.payload?.code),
       start: text(row.payload?.start),
+      moved: row.payload?.moved === true,
     });
     if (!message) {
       skipped++;

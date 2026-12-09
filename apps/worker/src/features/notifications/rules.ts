@@ -108,6 +108,12 @@ export function describe(n: Notice, now: Date = new Date()): NoticeView {
       if (d === 'visit_hq') return { title: t('notices.verifyHqTitle'), body: reason ? t('notices.verifyHqReasonBody', { reason }) : t('notices.verifyHqBody'), icon: 'alert', opensJob: false };
       return { title: t('notices.verifyRejectedTitle'), body: reason ? t('notices.verifyRejectedReasonBody', { reason }) : t('notices.verifyRejectedBody'), icon: 'alert', opensJob: false };
     }
+    case 'hq_visit_scheduled': {
+      // The DHA office visit staff booked or moved (0115): only the time is sent, never the staff note.
+      const start = text(n.payload?.start);
+      const title = n.payload?.moved === true ? t('notices.hqVisitMovedTitle') : t('notices.hqVisitTitle');
+      return { title, body: start ? t('notices.hqVisitBody', { when: `${dayWord(start, now)}, ${windowText(start, null)}` }) : t('notices.hqVisitBodyNoTime'), icon: 'alert', opensJob: false };
+    }
     case 'account_reactivated':
       return { title: t('notices.accountReactivatedTitle'), body: n.payload?.expired === true ? t('notices.accountExpiredBody') : t('notices.accountReactivatedBody'), icon: 'check', opensJob: false };
     case 'account_suspended': {

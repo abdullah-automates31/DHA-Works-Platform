@@ -2871,6 +2871,10 @@ export type Database = {
         Args: { p_profile: string; p_reason: string }
         Returns: undefined
       }
+      admin_reopen_approved: {
+        Args: { p_profile: string; p_reason: string }
+        Returns: undefined
+      }
       admin_reopen_rejected: {
         Args: { p_profile: string; p_reason: string }
         Returns: undefined

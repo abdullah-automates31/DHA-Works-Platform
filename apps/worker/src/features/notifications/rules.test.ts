@@ -202,3 +202,13 @@ test('complaint notices open My reports and never say who complained or what was
   assert.equal(describe(n({ type: 'report_about_review', jobId: null }), now).title, 'A complaint is being reviewed');
   assert.equal(describe(n({ type: 'report_about_closed', jobId: null }), now).title, 'Complaint closed');
 });
+
+test('hq_visit_scheduled: the booked or moved DHA office visit, with the time only', () => {
+  const booked = describe(n({ type: 'hq_visit_scheduled', jobId: null, payload: { start: '2026-11-08T05:30:00Z', moved: false } }), now);
+  assert.equal(booked.title, 'Your DHA office visit is booked');
+  assert.match(booked.body, /^Please come to the DHA office .+\.$/);
+  assert.doesNotMatch(booked.body, /\{/);
+  assert.equal(booked.opensJob, false);
+  assert.equal(describe(n({ type: 'hq_visit_scheduled', jobId: null, payload: { start: '2026-11-08T05:30:00Z', moved: true } }), now).title, 'Your DHA office visit was moved');
+  assert.match(describe(n({ type: 'hq_visit_scheduled', jobId: null, payload: {} }), now).body, /booked your office visit/);
+});

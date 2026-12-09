@@ -135,3 +135,19 @@ export async function recordVisitAction(_prev: ActionState, formData: FormData):
   backTo(role, profileId);
   return { ok: 'Visit recorded. You can now approve or reject.' };
 }
+
+/**
+ * Sends an APPROVED worker back to Visit HQ when a genuine issue is found (0115). The database refuses while the
+ * worker has a scheduled or in-progress job or a quote waiting for a customer (owner decision, 9 Dec 2026).
+ */
+export async function reopenApprovedAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { supabase } = await requireAdmin();
+  const profileId = formData.get('profileId');
+  const reason = field(formData, 'reason', REASON_MAX);
+  if (!isUuid(profileId)) return BAD_REQUEST;
+  if (reason.length < REASON_MIN) return { error: 'Write a reason the worker will see.' };
+  const { error } = await supabase.rpc('admin_reopen_approved', { p_profile: profileId, p_reason: reason });
+  if (error) return (await refusal(error))!;
+  revalidatePath('/', 'layout');
+  redirect('/workers?tab=visit_hq&done=visit_hq');
+}

@@ -30,6 +30,8 @@ export interface PushContext {
   code?: string | null;
   /** The agreed visit time (ISO text) of an overdue job (0098). */
   start?: string | null;
+  /** For an HQ visit notice (0115): true when staff moved a visit that was already booked. */
+  moved?: boolean | null;
 }
 
 export interface PushText {
@@ -272,6 +274,14 @@ const staff: Record<string, Template> = {
           body: why("Open the app to see why."),
         };
     }
+  },
+  // The HQ visit time staff booked for an applicant (0115). Only the time is sent, never the staff note.
+  hq_visit_scheduled: (c) => {
+    const when = karachiTime(c.start);
+    return {
+      title: c.moved ? "Your DHA office visit was moved" : "Your DHA office visit is booked",
+      body: when ? `Please come to the DHA office on ${when}.` : "Open the app to see the time of your visit.",
+    };
   },
   report_received: () => ({
     title: "We received your report",

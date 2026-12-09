@@ -6,7 +6,7 @@ import { Avatar, Chip, Icon, ICONS } from '@/components/ui';
 import { avatarSrc } from '@/lib/avatars';
 import { requireSession } from '@/lib/auth';
 import { dateOnly, dateTime } from '@/lib/format';
-import { addNoteAction, recordVisitAction, reviewDocumentAction } from './actions';
+import { addNoteAction, recordVisitAction, reopenApprovedAction, reviewDocumentAction } from './actions';
 import { DecisionForm } from './DecisionForm';
 import { ReopenForm } from './ReopenForm';
 import { isUuid, type Detail, type DetailDoc } from './parse';
@@ -315,6 +315,20 @@ export async function ReviewView({ role, id }: { role: Role; id: string }) {
             </div>
           )}
           {detail.status === 'rejected' ? <ReopenForm role={role} profileId={detail.id} /> : null}
+          {isWorker && detail.status === 'approved' ? (
+            <div className="card col" style={{ gap: 10 }}>
+              <h2 className="h2">Send back to verification</h2>
+              <span className="mut b" style={{ fontSize: 13 }}>
+                Only when a genuine issue is found after approval. The worker goes to Visit HQ, stops seeing new jobs and is told your reason. Not possible while the worker has a scheduled or in-progress job or a quote waiting for a customer: sort those out on the Jobs page first.
+              </span>
+              <details>
+                <summary className="btn out sm" style={{ cursor: 'pointer' }}>Send to HQ for verification</summary>
+                <div style={{ marginTop: 10 }}>
+                  <ActionForm action={reopenApprovedAction} hidden={{ profileId: detail.id }} submit="Send worker to HQ" tone="red" full fields={[{ name: 'reason', kind: 'textarea', label: 'Reason (the worker will see this)', required: true, maxLength: 500, placeholder: 'For example: please bring your original CNIC to the DHA office.' }]} />
+                </div>
+              </details>
+            </div>
+          ) : null}
         </div>
       </div>
     </PortalFrame>

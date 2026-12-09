@@ -363,3 +363,23 @@ Deno.test("a declined cancellation carries the staff note, in both apps, and wor
   const long = render("cancellation_declined", "worker", { ...ctx, message: "x".repeat(400) })?.body ?? "";
   assertEquals(long.length < 220, true);
 });
+
+Deno.test("hq_visit_scheduled: the booked or moved visit time, in Karachi time, for both apps", () => {
+  for (const role of ["resident", "worker"]) {
+    assertEquals(
+      render("hq_visit_scheduled", role, { ...ctx, start: "2026-12-10T05:30:00Z" }),
+      {
+        title: "Your DHA office visit is booked",
+        body: "Please come to the DHA office on Thu, Dec 10, 10:30 AM.",
+      },
+    );
+    assertEquals(
+      render("hq_visit_scheduled", role, { ...ctx, start: "2026-12-10T05:30:00Z", moved: true })?.title,
+      "Your DHA office visit was moved",
+    );
+    assertEquals(
+      render("hq_visit_scheduled", role, { ...ctx, start: null })?.body,
+      "Open the app to see the time of your visit.",
+    );
+  }
+});
