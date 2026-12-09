@@ -31,10 +31,23 @@ numbers too).
    `prev_month`, `6m`, `12m`, `24m` and `custom:YYYY-MM-DD:YYYY-MM-DD` (whole Karachi days, both ends included, from 2020-01-01, at
    most 731 days, i.e. 24 months); anything else is refused (`22023`). Exports also accept `all` (from 2020). Every series returns
    **every** bucket in the window, with zeros, so a chart never skips a quiet day.
-4. **Always compare with the previous period (owner).** The previous period has the same length and ends where the
-   current one starts. For `this_month` and `prev_month` it is the previous calendar month, not "30 days before".
-   Shown as the absolute change and the percent change. When the previous value is 0 the percent is shown as "new",
-   never as infinity.
+4. **Always compare with the previous period (owner).** Shown as the absolute change and the percent change. When the
+   previous value is 0 the percent is shown as "new", never as infinity. Exactly what each period covers (as built in
+   `private.analytics_window`, 0111; "today" is the Karachi day; every window ends at the end of today unless stated):
+
+   | Period | Window | Compared with | Bucket |
+   |---|---|---|---|
+   | `today`, `yesterday` | that Karachi day | the day before | day |
+   | `7d`, `30d`, `90d` | the last 7, 30 or 90 days, today included | the same number of days just before | day, day, week |
+   | `this_month` | the 1st of this month to today | **the same days of last month** (1 to 9 Dec against 1 to 9 Nov), never past its end | day |
+   | `prev_month` | all of last month | the whole month before it | day |
+   | `6m` | the Monday 25 weeks before this week's Monday, to today (26 whole weeks) | the same number of days just before | week |
+   | `12m`, `24m` | the 1st of the month 11 or 23 months ago, to today | the same number of days just before | month |
+   | `custom:A:B` | A to B, both included | the same number of days just before | by length (rule 3) |
+   | `all` (exports only) | 2020-01-01 to today | – | – |
+
+   The monthly report (`admin_analytics_monthly`) always compares a whole month with the whole month before; a month
+   that is not over yet is marked "not over yet".
 5. **One helper decides the window:** `private.analytics_window(p_range text, p_now timestamptz)` returns the window, the
    previous window, the bucket and the first and last day. The public functions pass `now()`; the tests pass a fixed `p_now`, so
    rolling ranges are tested without waiting for the clock.
@@ -480,7 +493,7 @@ percent-change formatting ("new" when the previous value is 0), and "Too few to 
 
 ---
 
-## 12. Open points for the owner
+## 12. Open points for the owner (all DECIDED 9 Dec 2026: the owner accepted every proposal below; built as written)
 
 1. **Rating order** (7.2): the weighted score with a fixed 3.5-star prior of weight 10. A plain average with only the
    5-review minimum would not meet your "2 reviews at 5 stars must not beat 100 at 4.8" rule once the reviews reach 5.
@@ -492,3 +505,50 @@ percent-change formatting ("new" when the previous value is 0), and "Too few to 
 5. **Export rate limit:** 10 per admin per hour.
 6. **Sidebar name:** "Analytics" (the word "Reports" already means complaints in the portal), with the printable
    "Monthly report" inside it.
+
+## 13. Production release checklist and rollback (written 9 Dec 2026; nothing here is approved yet)
+
+Analytics runs only on DEV and TEST today. **No production Supabase project exists yet**, so "check against production"
+cannot be done until it does. Every step below that touches production needs the owner's explicit yes in chat
+(owner rule of 8 Dec: no production migration, data change or deploy without approval).
+
+**A. Before the release (on the production project, read-only)**
+
+1. `supabase migration list` on production: every migration up to and including 0110 must be applied, in order. Analytics
+   reads objects from many earlier migrations, not only its own:
+   - tables `jobs`, `quotes`, `job_events`, `profiles`, `categories`, `worker_areas`, `worker_categories`, `worker_details`,
+     `verification_decisions`, `cancellation_requests` (0001 to 0017), `reviews`, `reports`, `cash_records`,
+     `service_areas`, `audit_log`, `helpline_calls`, `worker_dues`, `dues_payments` (0071 onwards);
+   - functions `public.is_admin()` (the 2-day rule of 0110), `private.dashboard_fees()` (0094) and
+     `private.overdue_visits()` (0094, last changed by 0106); `public.admin_dashboard` (0103) is replaced by 0112;
+   - the `closed_no_visit` job event (0088) and `jobs.completed_at`.
+2. Run the same drift check as on 6 Dec: the five read views must have `security_invoker = false` (DEV had drifted).
+3. Check that pgTAP passes on TEST at the same migration set as production (`node scripts/test-db-hosted.cjs`, all files,
+   including `admin_analytics`, `admin_dashboard*`, `tenant_isolation`).
+4. Time `admin_analytics` for every section on production-sized data (baseline: section 10; budget under 1 s each).
+
+**B. Release order (each step needs the owner's go)**
+
+1. Apply 0111, 0112, then 0114 to production (0113 is the worker verification workflow, a separate feature; it may go
+   with them only if that feature is also approved).
+2. Check grants: the 16 `private.analytics_*` helpers callable by nobody; `admin_analytics`, `admin_analytics_monthly`
+   and `admin_analytics_export` executable by `authenticated` only (each refuses a non-admin with 42501), none by `anon`.
+3. Deploy the portal build that matches (standalone `main` at or after `485e633`), pointing at production.
+4. Smoke test signed in: each section on 30 days, one custom range, the monthly report, one export (row count and header).
+   The "Development data" banner must NOT show (it appears only for the DEV project ref).
+5. **Print / Save as PDF:** open Monthly report, press "Print or save as PDF", check that the sidebar, buttons and
+   month links are hidden and the table fits the page. (Not yet done by hand on DEV either: the browser test tools cannot
+   open the print dialog.)
+
+**C. Rollback**
+
+- **Portal:** Vercel "Instant rollback" to the previous deployment, or `git revert` the analytics commits on standalone
+  `main`. The rest of the portal does not depend on Analytics; only the sidebar entry and `/analytics` go away.
+- **Database:** everything Analytics added is read-only functions, no tables and no data, so removing it loses nothing:
+  - undo 0114 and 0111: `drop function` the three `public.admin_analytics*` functions and the 16
+    `private.analytics_*` helpers (do this together with the portal rollback, or the page shows "could not be loaded");
+    never undo 0114 alone by re-running the 0111 export, because that brings back the free-text `waive_reason`;
+  - undo 0112: re-run the `admin_dashboard` definition from 0103 (`20261205170000_dashboard_date_filters.sql`). The
+    dashboard then counts completed jobs from `job_events` again (the old, lower count).
+  - The audit rows written by exports (`analytics_exported`) stay; they are history, not configuration.
+- Write each rollback as a new migration file (never edit or delete an applied one), tested on TEST first.
