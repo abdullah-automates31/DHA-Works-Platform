@@ -372,8 +372,13 @@ create temp table ex as
 select tests.back();
 select is((select (j ->> 'count')::int from ex where k = 'jobs'), 10, 'the jobs export holds the 10 March jobs');
 select ok(not exists (select 1 from ex, jsonb_array_elements(j -> 'rows') r, jsonb_object_keys(r) key
-                       where key ~ '(phone|cnic|email|plot|lane|address|old_data|new_data|otp|token|path|reference)'),
-          'no export has a phone, CNIC, email, plot, lane, address, audit payload, OTP, token, file path or payment reference column');
+                       where key ~ '(phone|cnic|email|plot|lane|address|old_data|new_data|otp|token|path|reference|reason|note|text)'),
+          'no export has a phone, CNIC, email, plot, lane, address, audit payload, OTP, token, file path, payment reference or free-text (reason, note) column');
+select is((select count(*)::int from ex where jsonb_array_length(j -> 'rows') > 0
+             and (select array_agg(c order by c) from jsonb_array_elements_text(j -> 'columns') c)
+              <> (select array_agg(key order by key) from jsonb_object_keys(j -> 'rows' -> 0) key)), 0,
+          'every export names exactly the columns its rows have (the CSV header order)');
+select is((select count(*)::int from ex where jsonb_array_length(j -> 'rows') > 0), 6, 'all six exports have rows to compare');
 select is((select count(*)::int from public.audit_log where action = 'analytics_exported' and actor_id = 'a7a7a7a7-0000-0000-0000-0000000000a1'), 6,
           'each export wrote exactly one audit row');
 select is((select new_data ->> 'rows' from public.audit_log where action = 'analytics_exported' and record_id = 'jobs'

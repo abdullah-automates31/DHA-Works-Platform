@@ -155,9 +155,10 @@ export function csvCell(v: unknown): string {
 }
 
 /** UTF-8 with a byte-order mark (Excel then shows Urdu names), CRLF line ends, the columns of the first row. */
-export function toCsv(rows: Record<string, unknown>[]): string {
+/** Rows to CSV. The columns come in the order the database names them; any key it did not name is never written. */
+export function toCsv(rows: Record<string, unknown>[], columns?: string[]): string {
   const first = rows[0];
-  const cols = first ? Object.keys(first) : [];
+  const cols = columns && columns.length ? columns : first ? Object.keys(first) : [];
   const lines = [cols.map(csvCell).join(','), ...rows.map((r) => cols.map((c) => csvCell(r[c])).join(','))];
   return `﻿${lines.join('\r\n')}\r\n`;
 }
@@ -165,4 +166,14 @@ export function toCsv(rows: Record<string, unknown>[]): string {
 export function csvFileName(kind: string, dayFrom: string | null, dayTo: string | null, truncated: boolean): string {
   const span = dayFrom && dayTo ? `${dayFrom}_to_${dayTo}` : 'export';
   return `dha-works-${kind}-${span}${truncated ? '-first-10000' : ''}.csv`.replace(/[^a-z0-9._-]/gi, '-');
+}
+
+/** A whole-number axis step of 1, 2 or 5 x 10^n with at most 5 intervals, and the top tick (at least 4). */
+export function niceAxis(v: number): { top: number; step: number } {
+  if (v <= 4) return { top: 4, step: 1 };
+  const raw = v / 5;
+  const p = 10 ** Math.floor(Math.log10(raw));
+  const n = raw / p;
+  const step = Math.max(1, (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p);
+  return { top: Math.ceil(v / step) * step, step };
 }

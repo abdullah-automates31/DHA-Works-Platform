@@ -15,6 +15,7 @@ import {
   parseMonth,
   parseRange,
   parseSection,
+  niceAxis,
   pct,
   shiftMonth,
   toCsv,
@@ -93,6 +94,7 @@ test('the CSV file has a byte-order mark, a header and CRLF lines', () => {
   assert.ok(csv.startsWith('﻿code,name\r\n'));
   assert.ok(csv.includes("DW-2,'=cmd\r\n"));
   assert.equal(toCsv([]), '﻿\r\n');
+  assert.equal(toCsv([{ b: 2, a: 1, secret: 'x' }], ['a', 'b']), '﻿a,b\r\n1,2\r\n', 'database column order; an unnamed key is never written');
   assert.equal(csvFileName('jobs', '2021-03-01', '2021-03-31', true), 'dha-works-jobs-2021-03-01_to_2021-03-31-first-10000.csv');
 });
 
@@ -116,4 +118,16 @@ test('export links are plain download links, never prefetched Next links (a pref
   const page = readFileSync(new URL('../../app/(portal)/analytics/page.tsx', import.meta.url), 'utf8');
   assert.ok(!/<Link[^>]*analytics\/export/.test(page), 'no <Link> points at the export route');
   assert.ok(/<a [^>]*analytics\/export/.test(page), 'the export buttons are <a> elements');
+});
+
+test('chart axes use whole, round steps and fit the data', () => {
+  assert.deepEqual(niceAxis(26), { top: 30, step: 10 });
+  assert.deepEqual(niceAxis(3), { top: 4, step: 1 });
+  assert.deepEqual(niceAxis(7), { top: 8, step: 2 });
+  assert.deepEqual(niceAxis(410), { top: 500, step: 100 });
+  assert.deepEqual(niceAxis(71070), { top: 80000, step: 20000 });
+  for (const v of [5, 9, 11, 49, 51, 99, 101, 999, 12345]) {
+    const a = niceAxis(v);
+    assert.ok(a.top >= v && a.top / a.step <= 6 && Number.isInteger(a.step), `axis for ${v}: ${JSON.stringify(a)}`);
+  }
 });

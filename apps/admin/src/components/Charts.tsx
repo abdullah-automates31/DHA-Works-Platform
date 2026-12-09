@@ -1,7 +1,7 @@
 // Charts for Analytics: server-rendered SVG, no chart library, no client JavaScript. Colours are the validated categorical
 // slots 1 to 3 (dataviz reference palette); identity never rests on colour alone: a legend, an end label per line, a hover
 // title on every bucket and a table view under each chart. One axis only; a chart never mixes two units.
-import { bucketLabel, fmtNum } from '@/features/analytics/rules';
+import { bucketLabel, fmtNum, niceAxis } from '@/features/analytics/rules';
 
 export const SERIES_COLORS = ['#257de0', '#f47230', '#00b894'] as const;
 
@@ -10,26 +10,18 @@ type Series = { key: string; label: string };
 
 const W = 760;
 const H = 240;
-const PAD = { l: 52, r: 96, t: 14, b: 30 };
-
-function niceMax(v: number): number {
-  if (v <= 4) return 4;
-  const p = 10 ** Math.floor(Math.log10(v));
-  const n = v / p;
-  const step = n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10;
-  return step * p;
-}
+const PAD = { l: 52, r: 132, t: 14, b: 30 };
 
 /** A line chart of counts or rupees per bucket (day, week or month). */
 export function TrendChart({ rows, series, grain, title, money = false }: { rows: Row[]; series: Series[]; grain: string; title: string; money?: boolean }) {
   const fmt = (n: number) => (money ? `Rs ${fmtNum(n)}` : fmtNum(n));
   const val = (r: Row, k: string) => (typeof r[k] === 'number' ? (r[k] as number) : 0);
-  const max = niceMax(Math.max(0, ...rows.flatMap((r) => series.map((s) => val(r, s.key)))));
+  const { top: max, step } = niceAxis(Math.max(0, ...rows.flatMap((r) => series.map((s) => val(r, s.key)))));
   const iw = W - PAD.l - PAD.r;
   const ih = H - PAD.t - PAD.b;
   const x = (i: number) => PAD.l + (rows.length <= 1 ? iw / 2 : (i * iw) / (rows.length - 1));
   const y = (v: number) => PAD.t + ih - (v / max) * ih;
-  const ticks = [0, max / 4, max / 2, (3 * max) / 4, max];
+  const ticks = Array.from({ length: Math.round(max / step) + 1 }, (_, k) => k * step);
   const labelEvery = Math.max(1, Math.ceil(rows.length / 8));
   const empty = rows.every((r) => series.every((s) => val(r, s.key) === 0));
   // end labels: one per series, pushed apart when they would collide
@@ -41,6 +33,13 @@ export function TrendChart({ rows, series, grain, title, money = false }: { rows
     const before = ends[k - 1];
     if (before && e.y - before.y < 14) e.y = before.y + 14;
   });
+  // ...then pulled back up so the lowest label never falls below the plot
+  for (let k = ends.length - 1, floor = PAD.t + ih; k >= 0; k--) {
+    const e = ends[k];
+    if (!e) continue;
+    if (e.y > floor) e.y = floor;
+    floor = e.y - 14;
+  }
 
   return (
     <figure className="chart" style={{ margin: 0 }}>

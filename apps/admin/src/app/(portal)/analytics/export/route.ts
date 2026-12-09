@@ -15,12 +15,13 @@ export async function GET(request: Request) {
 
   const { data, error } = await supabase.rpc('admin_analytics_export', { p_kind: kind, p_range: range });
   if (error) return back(error.code === '54000' ? 'limit' : 'export');
-  const reply = (data ?? {}) as { rows?: unknown; truncated?: unknown; day_from?: unknown; day_to?: unknown };
+  const reply = (data ?? {}) as { rows?: unknown; columns?: unknown; truncated?: unknown; day_from?: unknown; day_to?: unknown };
+  const columns = Array.isArray(reply.columns) ? reply.columns.filter((c): c is string => typeof c === 'string') : undefined;
   const rows = Array.isArray(reply.rows) ? (reply.rows as Record<string, unknown>[]) : [];
   const truncated = reply.truncated === true;
   const name = csvFileName(kind, typeof reply.day_from === 'string' ? reply.day_from : null, typeof reply.day_to === 'string' ? reply.day_to : null, truncated);
 
-  return new Response(toCsv(rows), {
+  return new Response(toCsv(rows, columns), {
     headers: {
       'Content-Type': 'text/csv; charset=utf-8',
       'Content-Disposition': `attachment; filename="${name}"`,
