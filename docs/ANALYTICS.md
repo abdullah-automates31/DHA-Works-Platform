@@ -1,10 +1,13 @@
 # Analytics and business reports (admin portal)
 
 Status: **Built 9 Dec 2026** (all phases, owner: "all phases and create the analytics page"). Migrations **0111**
-(`20261209100000_admin_analytics.sql`) and **0112** (`20261209110000_dashboard_completed_from_jobs.sql`) are applied on TEST and
-DEV; pgTAP `supabase/tests/admin_analytics.test.sql` (proved able to fail with three wrong versions: UTC buckets, last approval
+(`20261209100000_admin_analytics.sql`) and **0112** (`20261209110000_dashboard_completed_from_jobs.sql`) and **0114**
+(`20261209140000_analytics_export_no_free_text.sql`, found in the live check: the dues export still carried the free-text
+`waive_reason`; exports now also return their column order) are applied on TEST and DEV (next free migration: 0115); pgTAP `supabase/tests/admin_analytics.test.sql` (proved able to fail with three wrong versions: UTC buckets, last approval
 instead of first, plain average instead of the weighted score); portal `/analytics` (seven sections, CSV exports) and
-`/analytics/monthly` (printable). The owner accepted every proposal of section 12 on 9 Dec. When a number in the portal disagrees
+`/analytics/monthly` (printable). Checked live on 9 Dec in Chrome against DEV: all 7 sections x 10 periods load, the
+figures match independent SQL counts (jobs, completed, fees, rating), Dashboard and Analytics agree on completed jobs, and
+all six exports download with a BOM, no forbidden column and no formula cell. The owner accepted every proposal of section 12 on 9 Dec. When a number in the portal disagrees
 with this file, the portal is wrong. Owner decisions are marked **(owner)**; **(proposal)** marks what the owner accepted on 9 Dec.
 
 Approval rules for this feature (owner, 8 Dec 2026): all work stays on DEV and TEST first. No production migration, no
