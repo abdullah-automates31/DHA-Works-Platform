@@ -239,6 +239,28 @@ Applied on DEV, committed and pushed on 5 to 6 Dec 2026 on the owner's instructi
 - Tests: pgTAP `admin_job_schedule.test.sql` (wrong callers, a job whose time was changed, a declined request, jobs 3 hours and 90 minutes late, stuck and cancelled jobs, no phone numbers; proved able to fail with a weakened function); admin `schedule.test.ts` (parse, wording).
 - `packages/supabase/database.types.ts` (and the standalone `vendor/supabase/database.types.ts`) gained one hand-added line for `admin_job_schedule`.
 
+## Analytics (9 Dec 2026, migrations 0111, 0112 and 0114)
+
+Full specification, definitions, period table, performance baseline, pgTAP plan, release checklist and rollback:
+**docs/ANALYTICS.md** (it wins over this summary). Sidebar entry "Analytics" under Dashboard (icon `chart`).
+
+- **Pages:** `(portal)/analytics/page.tsx` (tabs Overview, Jobs, Money, Quality, Workers, Residents, Staff workload; period
+  pills and a Custom date form; a yellow "Development data" banner when the portal reads the DEV project ref),
+  `analytics/monthly/page.tsx` (printable month against the month before, `PrintButton` client component, print rules
+  at the end of `admin.css`), `analytics/export/route.ts` (GET, `requireAdmin`, CSV with a BOM and CRLF, error 54000
+  redirects to `/analytics?e=limit`).
+- **Code:** `features/analytics/rules.ts` (periods, custom range check, months, change text, durations, CSV cell guard,
+  `niceAxis`), `parse.ts` (safe JSON reading), `components/Charts.tsx` (server SVG `TrendChart`, `BarRows`; one axis,
+  legend, end labels, hover titles, "Show as a table"), `components/AnalyticsBits.tsx` (`Tile`, `Panel`, `Tiles`,
+  `DevBanner`). Tests: `features/analytics/analytics.test.ts`.
+- **Rules kept in code:** export links are plain `<a download>` links, never Next `<Link>` (a prefetch would spend
+  the hourly export limit and write audit rows; a unit test fails otherwise). The CSV header follows the `columns`
+  list the database returns (0114). Numbers come only from the database functions; the portal never computes a metric.
+- **Database:** `admin_analytics`, `admin_analytics_monthly` and `admin_analytics_export` are SECURITY DEFINER,
+  `is_admin()`-gated (2-day session rule), executable by `authenticated` only; the 16 `private.analytics_*` helpers
+  by nobody. 0112 changed the dashboard's "Jobs completed" and "Completed today" to `jobs.completed_at`.
+- **Live check 9 Dec:** see docs/ANALYTICS.md status and docs/ADMIN-QA.md (9 Dec section).
+
 ## Workers page: verification workflow (9 Dec 2026, migrations 0113 and 0115)
 
 Owner request (a pasted recommendation for the Workers page). On DEV and TEST; monorepo `dev` `012e2c2` and `ce46459`, standalone portal `main` `b7613fb` and `9eead7f` (checked live in the owner's Chrome on 9 Dec: list codes and flags, the review page sections, the duplicate box and the Send back box). `send-push` redeployed on DEV for the visit notice.

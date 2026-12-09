@@ -482,3 +482,18 @@ The owner asked for the Workers page to become a full verification workflow (doc
 - Workers can be asked to resubmit (needs changes), reachable under Pending rather than as a fifth tab.
 - An approved worker can be sent back to verification when a genuine issue is found: the worker goes to **Visit HQ**, and it is **refused while the worker has a scheduled or in-progress job or a quote waiting** (owner's choice of the two options offered on 9 Dec).
 - The HQ visit time is sent to the worker as a notice; the staff note is never sent.
+
+## 9 Dec 2026: Analytics (owner)
+
+- Build all phases and the Analytics page; commit and push to the standalone admin repo and apply the migrations on DEV
+  without asking again (this task only). All work stays on DEV and TEST; **no production migration, data change or
+  deploy without the owner's explicit approval** (owner, 8 Dec, repeated 9 Dec: "DEV approved as release candidate,
+  production deployment not approved").
+- Adopted all proposals of docs/ANALYTICS.md section 12: best-rated ranking by the weighted score
+  (reviews x rating + 10 x 3.5) / (reviews + 10) with at least 5 reviews; "most jobs" needs at least 10 completed jobs in
+  all time and ranks by jobs in the chosen period; the dashboard counts completed jobs from `jobs.completed_at` (0112);
+  exports never carry lane, email, payment transaction reference or any free-text reason; 10 exports per admin per hour.
+- Keep migration 0113 (worker verification) out of an Analytics production release unless that feature is approved
+  separately. Never reverse 0114 on its own to the 0111 export (it would bring back the free-text `waive_reason`).
+- The Analytics period rules are as built in 0111 (table in docs/ANALYTICS.md rule 4): `this_month` is compared with the
+  same days of last month; buckets by day up to 31 days, by week up to 190 days, by month beyond; at most 731 days.

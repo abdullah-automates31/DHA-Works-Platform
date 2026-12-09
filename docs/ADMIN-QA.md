@@ -99,3 +99,18 @@ Requested by the owner ("audit the whole E2E admin portal, hunt bugs"). A live b
 ## 20 Nov 2026: Forgot password checks
 
 Database: pgTAP `admin_password_reset` and `admin_reset_skip_code`. Functions: 17 Deno tests. Drill `scripts/challenge-admin-reset-local.cjs --hosted`: 71 checks, all pass (limits, locks, replay, built-in recover and magic links refused, direct password change refused, session kill, bot check, first sign-in after a reset). Live: reset worked on the Vercel site (owner, 20 Nov); Turnstile box checked by clicking forgot and sign-in back and forth.
+
+## 9 Dec 2026: Analytics live check (Chrome, owner's signed-in session, DEV data)
+
+- All 7 sections x 10 periods (70 pages) answered 200 with no error, NaN, undefined or Infinity.
+- Cross-checked against independent SQL on DEV (30 days to 9 Dec): jobs posted 108, completed 25, completion 24/108 =
+  22.2%, fees accrued Rs 410 over 8 jobs, collected Rs 360, 2 payments rejected, Rs 50 outstanding. Breakdowns add up
+  (categories and phases to 108, cohort outcomes to 108, stars to the review count, report kinds and outcomes, staff
+  actions to the total). Monthly report for November = Analytics custom 1 to 30 Nov (125 posted). Dashboard and
+  Analytics agree on completed jobs (0112).
+- Exports (7 used in the hour): all six kinds download with a BOM, `no-store`, no forbidden column and no formula cell.
+  Not tried live: the 11th export in an hour (pgTAP covers it, so the owner was not locked out).
+- Bugs found and fixed the same day: free-text `waive_reason` in the dues export (0114), chart axis 0-50 with ticks
+  13/25/38 (now whole round steps), chart end labels below the plot.
+- Print: simulated at A4 width (print rules applied): sidebar, buttons and month links hidden, table fits, no cell cut.
+  The real print dialog is the owner's check.

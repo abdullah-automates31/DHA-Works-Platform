@@ -288,3 +288,13 @@ Owner request: "make sure users only access their own data, close all the doors"
 - **Doors left as they are (no exploit; OPEN-QUESTIONS 41 to 47):** `anon` holds database privileges on `cron.*`, `extensions.*` and `storage.*` objects and may execute three trigger functions (`audit_log_immutable`, `cash_records_write_once`, `set_updated_at`). The API does not expose those schemas, so nothing is reachable; a revoke migration (0100) is defence in depth and needs the owner's go for a DEV push. The Supabase Auth minimum password length is 6 in `config.toml` (the portal and the database already require 12); the hosted dashboard value was not visible.
 - **Limits of this audit:** TEST uses simulated sign-in claims (no real OTP login on DEV); hosted dashboard settings (Vercel environment variables, Auth rate limits, leaked-password protection, key ages) were not visible; the customer app was not tested (the database rules hold whatever the app does); this is not a penetration test.
 - **Other changes the same day:** `admin-2fa` and `admin-password-reset` now pin supabase-js 2.118.0 like `send-push` (`2c37bdd`, deno tests 15 and 17 pass, **committed but not deployed**: a function deploy needs the owner's go). The unused-dependency scan found no safe removal (the candidates are peers of Expo Router, React or TypeScript); major upgrades (ESLint 10, TypeScript 7) were skipped as risky with no security reason.
+
+## 23. Analytics exports (9 Dec 2026, migrations 0111 and 0114)
+
+- `admin_analytics_export` is staff only (`is_admin()`, 2-day session), 10 exports per admin per hour (errcode 54000),
+  one `analytics_exported` audit row per export, at most 10,000 rows.
+- Columns are chosen in the database; never a phone, CNIC, email, address, plot, lane, payment reference, file path,
+  audit payload or free-text reason/note (0114 removed `waive_reason`; pgTAP fails on any such column name).
+- The portal writes CSV cells with a leading `'` before `=`, `+`, `-`, `@`, tab or carriage return (formula injection),
+  sends `Cache-Control: no-store` and `nosniff`, and links to exports only with plain links (no prefetch).
+- Aggregates never show resident or worker contact details; worker names appear only in staff-only rankings.

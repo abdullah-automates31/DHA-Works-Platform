@@ -298,3 +298,11 @@ Plan and bug log: [DEMO-SCRIPT.md](DEMO-SCRIPT.md). Decisions: DECISIONS.md 21 N
 | 45 | The repository is public and docs/SECURITY.md describes the defences in detail. Keep it public? | Owner |
 | 46 | The customer app (Shariq's repository) was not tested by the 5 Dec audit; the database rules hold whatever the app does. Ask Shariq to run the same attack matrix through the app? | Shariq |
 | 47 | Hosted settings the audit could not see: Vercel environment variables, Supabase Auth rate limits, leaked-password protection (needs Pro), Brevo and Firebase key ages. Check them in the dashboards; the audit also used simulated sign-in claims on TEST, not a real OTP login on DEV | Owner |
+
+## 9 Dec 2026: Analytics
+
+1. **Owner:** open the real Print / Save as PDF preview of Analytics > Monthly report and check page breaks (a simulated
+   print layout at A4 width passed; the browser test tools cannot open the print dialog).
+2. **Production:** no production Supabase project exists, so the production checks of docs/ANALYTICS.md section 13
+   cannot be run yet; production deployment is not approved.
+3. Not built (by design for now): scheduled or emailed reports, saved filters, charts in the exports.
