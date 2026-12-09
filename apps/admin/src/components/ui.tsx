@@ -76,6 +76,7 @@ export const ICONS = {
       <path d="M20 20l-4-4" />
     </>
   ),
+  chart: <path d="M4 20V4M4 20h16M8 16l4-5 3 3 5-6" />,
   back: <path d="M15 5l-7 7 7 7" />,
   info: (
     <>

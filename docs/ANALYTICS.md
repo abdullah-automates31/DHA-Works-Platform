@@ -1,9 +1,11 @@
 # Analytics and business reports (admin portal)
 
-Status: **Phase 0 (definitions) only, 8 Dec 2026.** No migration, no portal code and no deploy exists yet. This file is
-the specification that Phases 1 to 4 build against. When a number in the portal disagrees with this file, the portal is
-wrong. Owner decisions are marked **(owner)**. My proposals that still need a yes are marked **(proposal)** and are
-listed again in section 12.
+Status: **Built 9 Dec 2026** (all phases, owner: "all phases and create the analytics page"). Migrations **0111**
+(`20261209100000_admin_analytics.sql`) and **0112** (`20261209110000_dashboard_completed_from_jobs.sql`) are applied on TEST and
+DEV; pgTAP `supabase/tests/admin_analytics.test.sql` (proved able to fail with three wrong versions: UTC buckets, last approval
+instead of first, plain average instead of the weighted score); portal `/analytics` (seven sections, CSV exports) and
+`/analytics/monthly` (printable). The owner accepted every proposal of section 12 on 9 Dec. When a number in the portal disagrees
+with this file, the portal is wrong. Owner decisions are marked **(owner)**; **(proposal)** marks what the owner accepted on 9 Dec.
 
 Approval rules for this feature (owner, 8 Dec 2026): all work stays on DEV and TEST first. No production migration, no
 production data change and no production deploy without the owner's explicit approval. Writing migrations starts only
@@ -21,18 +23,17 @@ numbers too).
 2. **Karachi time throughout (owner).** Every bucket, day, week and month is a calendar period in `Asia/Karachi`
    (UTC+5, no daylight saving). Windows are half open, `[from, to)`. A row stamped 18:59:59 UTC belongs to that Karachi
    day; a row stamped 19:00:00 UTC belongs to the next one.
-3. **Ranges and buckets (owner).** Daily buckets for ranges up to 31 days, weekly up to 6 months (at most 27 weeks;
-   weeks start on Monday, Karachi), monthly up to 24 months. A request beyond those limits is refused (`22023`). The
-   period keys reuse migration 0103: `today`, `yesterday`, `7d`, `30d`, `90d`, `this_month`, `prev_month`,
-   `custom:YYYY-MM-DD:YYYY-MM-DD` (whole Karachi days, both ends included, not before 2020-01-01), plus new `6m` and
-   `12m`, `24m` for the trend views. Every series returns **every** bucket in the window, with zeros, so a chart never
-   skips a quiet day.
+3. **Ranges and buckets (owner).** The bucket follows the length of the period: by day up to 31 days, by week up to 190 days
+   (6 months; weeks start on Monday, Karachi), by month beyond that. Periods: `today`, `yesterday`, `7d`, `30d`, `90d`, `this_month`,
+   `prev_month`, `6m`, `12m`, `24m` and `custom:YYYY-MM-DD:YYYY-MM-DD` (whole Karachi days, both ends included, from 2020-01-01, at
+   most 731 days, i.e. 24 months); anything else is refused (`22023`). Exports also accept `all` (from 2020). Every series returns
+   **every** bucket in the window, with zeros, so a chart never skips a quiet day.
 4. **Always compare with the previous period (owner).** The previous period has the same length and ends where the
    current one starts. For `this_month` and `prev_month` it is the previous calendar month, not "30 days before".
    Shown as the absolute change and the percent change. When the previous value is 0 the percent is shown as "new",
    never as infinity.
-5. **One helper decides the window:** `private.analytics_window(p_range text, p_grain text, p_now timestamptz)` returns
-   `from`, `to`, `prev_from`, `prev_to`, `grain`. The public functions pass `now()`; the tests pass a fixed `p_now`, so
+5. **One helper decides the window:** `private.analytics_window(p_range text, p_now timestamptz)` returns the window, the
+   previous window, the bucket and the first and last day. The public functions pass `now()`; the tests pass a fixed `p_now`, so
    rolling ranges are tested without waiting for the clock.
 6. **The date that decides the period is always the date of the thing being counted** (table in section 3), never
    `updated_at` and never the date of a later status change.
@@ -404,8 +405,8 @@ p_now)`.
 ### `analytics_windows.test.sql` (Phase 1)
 - 2021-03-14 18:59:59 UTC falls on 14 March; 19:00:00 UTC falls on 15 March (Karachi).
 - 2021-03-31 18:59:59 UTC falls in March; 19:00:00 UTC falls in April.
-- Weeks start on Monday (Karachi). A 31-day daily range is accepted and a 32-day one refused; 27 weeks accepted, 28
-  refused; 24 months accepted, 25 refused.
+- Weeks start on Monday (Karachi). 31 days are shown by day, 32 by week, 12 months by month; 731 days are accepted and 732
+  refused.
 - Refused: `custom` before 2020-01-01, from after to, and garbage values (`22023`).
 - The previous period has the same length and ends at `from`; `prev_month` compares with the calendar month before it.
 - A window with no data returns every bucket, with zeros.

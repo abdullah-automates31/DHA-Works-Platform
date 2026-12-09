@@ -13,7 +13,7 @@ export function Sidebar({ name, workers, residents, reports, requests = 0, dues 
   const pathname = usePathname();
   const isActive = (href: string) => navActive(pathname, href);
   const groups: { title?: string; items: Item[] }[] = [
-    { items: [{ href: '/dashboard', label: 'Dashboard', icon: 'dashboard' }] },
+    { items: [{ href: '/dashboard', label: 'Dashboard', icon: 'dashboard' }, { href: '/analytics', label: 'Analytics', icon: 'chart' }] },
     {
       title: 'Verification',
       items: [

@@ -170,6 +170,10 @@ insert into public.job_events (job_id, event_type, created_at) values
   ((select id from t where n = 'done'), 'completed', now()),
   ((select id from t where n = 'prog'), 'completed', (select d0 from b) - interval '1 second'),
   ((select id from t where n = 'canc'), 'posted', now());
+-- Since 0112 the dashboard counts jobs.completed_at (the events above stay, to prove they are no longer what is counted):
+-- today (counted) and one second before Karachi midnight (not counted).
+update public.jobs set completed_at = now() where id = (select id from t where n = 'done');
+update public.jobs set completed_at = (select d0 from b) - interval '1 second' where id = (select id from t where n = 'nostart');
 grant select on t to authenticated;
 select tests.act('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000a101');
 create temp table d2 as select public.admin_dashboard('today') as j;
