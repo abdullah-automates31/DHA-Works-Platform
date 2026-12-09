@@ -260,3 +260,7 @@ My jobs has an **Overdue** tab and every overdue visit shows "Overdue by N hours
 ## 6 Dec 2026: My jobs layout on large-text phones
 
 On a phone with a large system font the four My jobs tabs wrapped ("Complet / ed") and "Overdue by N days" ran off the card. The tab labels are now one line that shrinks a little (`adjustsFontSizeToFit`, `minimumFontScale` 0.75; each tab has equal width and 4 px padding) and the visit row of a card wraps (`flexWrap`, labels `flexShrink: 1`). Files: `(tabs)/my-jobs.tsx`, `components/MyJobParts.tsx`. Not yet seen on a phone (needs a new build).
+
+## HQ visit notice (9 Dec 2026, migration 0115)
+
+When DHA staff book or move an applicant's HQ visit, the worker gets the notice `hq_visit_scheduled` ("Your DHA office visit is booked / was moved", "Please come to the DHA office <day>, <time>."; `features/notifications/rules.ts`, `i18n/en.ts`). It carries the time only, never the staff note, and no notification switch can turn it off. The push wording is in `send-push` (deployed on DEV 9 Dec); the in-app text needs a new worker build. An approved worker sent back to verification gets the existing "Please visit the DHA office" notice with the staff reason.

@@ -474,3 +474,11 @@ No product rule changed. The owner sent a screenshot of My jobs on the Moto (lar
 ## 7 Dec 2026: Worker requests chips and the iPhone tab bar
 
 No product rule changed. (1) The owner found "Waiting" on a Number changed card confusing, because the new number was already in use: a changed number or name now reads **Changed** and, after staff tick it, **Reviewed** (owner: "it create confusion"; same for name changes). (2) On iPhone the floating Liquid Glass tab bar hid the "Show more" button; the list now keeps its end clear of the bar. (3) DEV phone codes: only numbers on the dashboard test list receive a code, so a new number tried on DEV must be added there first.
+
+## 9 Dec 2026: worker verification workflow (owner)
+
+The owner asked for the Workers page to become a full verification workflow (document-level checks, HQ visit records, staff notes, verification history, duplicate CNIC check, clear approval rules), keeping the four tabs and keeping suspension, jobs, dues, reports and reviews on their own pages. Built as migrations 0113 and 0115 (details: docs/ADMIN-PORTAL.md, 9 Dec). Rules decided:
+- A worker is approved only when the mandatory documents are there, no document is marked invalid or needing a new upload, and no scheduled HQ visit is left unrecorded.
+- Workers can be asked to resubmit (needs changes), reachable under Pending rather than as a fifth tab.
+- An approved worker can be sent back to verification when a genuine issue is found: the worker goes to **Visit HQ**, and it is **refused while the worker has a scheduled or in-progress job or a quote waiting** (owner's choice of the two options offered on 9 Dec).
+- The HQ visit time is sent to the worker as a notice; the staff note is never sent.
