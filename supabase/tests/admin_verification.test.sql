@@ -143,6 +143,11 @@ select throws_ok($$select public.admin_decide_verification('00000000-0000-0000-0
 select throws_ok($$select public.admin_decide_verification('00000000-0000-0000-0000-0000000000b4', 'reject', 'changed my mind', '{"a":false}')$$, 'P0001', 'this application is not waiting for a decision', 'an approved worker cannot be rejected here');
 select is((select count(*) from public.verification_decisions), 0::bigint, 'none of the refused calls left a decision behind');
 
+-- Since 0113 approval also needs the mandatory documents: b1 has no profile photo yet.
+select throws_ok($$select public.admin_decide_verification('00000000-0000-0000-0000-0000000000b1', 'approve', null, '{"cnic":true,"photo":true,"police":true,"voice":true}')$$, 'P0001', 'cannot approve: missing profile photo', 'approve without a profile photo is refused (0113)');
+select tests.back();
+insert into public.verification_documents (profile_id, doc_type, storage_path) values ('00000000-0000-0000-0000-0000000000b1', 'profile_photo', '00000000-0000-0000-0000-0000000000b1/photo.jpg');
+select tests.act('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000a101');
 select lives_ok($$select public.admin_decide_verification('00000000-0000-0000-0000-0000000000b1', 'approve', null, '{"cnic":true,"photo":true,"police":true,"voice":true}')$$, 'approve with everything ticked');
 select is((select verification_status::text from public.profiles where id = '00000000-0000-0000-0000-0000000000b1'), 'approved', 'the worker is approved');
 select is((select count(*) from public.verification_decisions where profile_id = '00000000-0000-0000-0000-0000000000b1' and decision = 'approve'), 1::bigint, 'the decision and its checklist are kept');
@@ -161,6 +166,13 @@ select is((select payload ->> 'decision' from public.notifications where user_id
 select is((select payload ->> 'reason' from public.notifications where user_id = '00000000-0000-0000-0000-0000000000b2' and type = 'verification_decided'), 'CNIC photo is unreadable. Upload a clear one.', 'a rejection carries its reason too');
 select is((select payload ? 'reason' from public.notifications where user_id = '00000000-0000-0000-0000-0000000000b1' and type = 'verification_decided'), false, 'an approval carries no reason');
 select is((select count(*) from public.notifications where user_id = '00000000-0000-0000-0000-0000000000c2' and type = 'verification_decided'), 1::bigint, 'and the decision is announced once');
+select tests.act('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000a101');
+select tests.back();
+insert into public.verification_documents (profile_id, doc_type, storage_path) values
+  ('00000000-0000-0000-0000-0000000000b5', 'cnic_front', '00000000-0000-0000-0000-0000000000b5/cnic_front.jpg'),
+  ('00000000-0000-0000-0000-0000000000b5', 'cnic_back', '00000000-0000-0000-0000-0000000000b5/cnic_back.jpg'),
+  ('00000000-0000-0000-0000-0000000000b5', 'police_cert', '00000000-0000-0000-0000-0000000000b5/police.jpg'),
+  ('00000000-0000-0000-0000-0000000000b5', 'profile_photo', '00000000-0000-0000-0000-0000000000b5/photo.jpg');
 select tests.act('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000a101');
 select lives_ok($$select public.admin_decide_verification('00000000-0000-0000-0000-0000000000b5', 'approve', null, '{"cnic":true}')$$, 'a worker who visited HQ can be approved afterwards');
 select tests.back();

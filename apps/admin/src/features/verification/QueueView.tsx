@@ -6,7 +6,8 @@ import { loadAvatarSrcs } from '@/lib/avatars';
 import { ClearAllBar } from '@/components/ListBits';
 import { requireSession } from '@/lib/auth';
 import { loadCounts, loadFilters, loadQueue } from './queries';
-import { documentsChip, initials, PAGE_SIZE, parsePositiveInt, parseTab, phasesText, phoneText, showsWaiting, tabsFor, waitingText, type Role } from './rules';
+import { dateOnly, dateTime } from '@/lib/format';
+import { documentsChip, initials, maskCnicText, PAGE_SIZE, parsePositiveInt, parseTab, phasesText, phoneText, showsWaiting, tabsFor, waitingText, type Role } from './rules';
 
 type Params = { tab?: string; q?: string; f?: string; page?: string; done?: string };
 
@@ -41,8 +42,10 @@ export async function QueueView({ role, params }: { role: Role; params: Params }
   const last = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const isWorker = role === 'worker';
   const waiting = showsWaiting(tab);
-  const columns = (isWorker ? 7 : 6) - (waiting ? 0 : 1);
-  const activeFilters = [q ? `"${q}"` : null, filter ? (filters.find((x) => x.id === filter)?.label ?? (isWorker ? 'Category' : 'Phase')) : null].filter((x): x is string => x !== null);
+  const columns = isWorker ? 7 : 6;
+  const decided = tab === 'approved' || tab === 'rejected';
+  const needsChanges = isWorker ? counts.needs_changes ?? 0 : 0;
+  const activeFilters = [q ? `"${maskCnicText(q)}"` : null, filter ? (filters.find((x) => x.id === filter)?.label ?? (isWorker ? 'Category' : 'Phase')) : null].filter((x): x is string => x !== null);
 
   return (
     <PortalFrame
@@ -54,7 +57,7 @@ export async function QueueView({ role, params }: { role: Role; params: Params }
       right={
         <form className="srch" action={`/${role}s`} method="get" role="search">
           <Icon>{ICONS.search}</Icon>
-          <input key={q} name="q" defaultValue={q} placeholder={isWorker ? 'Search by name or CNIC' : 'Search by name or plot'} aria-label={`Search ${role}s`} maxLength={80} />
+          <input key={q} name="q" defaultValue={q} placeholder={isWorker ? 'Search by name, phone, CNIC or W- code' : 'Search by name or plot'} aria-label={`Search ${role}s`} maxLength={80} />
           <input type="hidden" name="tab" value={tab} />
           {filter ? <input type="hidden" name="f" value={filter} /> : null}
         </form>
@@ -69,6 +72,22 @@ export async function QueueView({ role, params }: { role: Role; params: Params }
           </Link>
         ))}
       </div>
+      {isWorker && (tab === 'pending' || tab === 'needs_changes') && (needsChanges > 0 || tab === 'needs_changes') ? (
+        <div className="note y" role="status">
+          <Icon>{ICONS.info}</Icon>
+          {tab === 'needs_changes' ? (
+            <span>
+              Workers asked to fix or upload something again. They come back to Pending when they send the application again.{' '}
+              <Link href={href(role, { tab: 'pending' })} className="b">Back to Pending</Link>
+            </span>
+          ) : (
+            <span>
+              {needsChanges} {needsChanges === 1 ? 'worker is' : 'workers are'} fixing their application after a resubmission request.{' '}
+              <Link href={href(role, { tab: 'needs_changes' })} className="b">Show them</Link>
+            </span>
+          )}
+        </div>
+      ) : null}
       <div className="row wrap g8">
         <Link className={`pill${filter === null ? ' on' : ''}`} href={href(role, { tab, q })}>
           {isWorker ? 'All categories' : 'All phases'}
@@ -107,7 +126,7 @@ export async function QueueView({ role, params }: { role: Role; params: Params }
                   <th>Documents</th>
                 </>
               )}
-              {waiting ? <th>Waiting</th> : null}
+              {waiting ? <th>Waiting</th> : decided ? <th>{tab === 'approved' ? 'Approved' : 'Rejected'}</th> : <th>Changed</th>}
               <th />
             </tr>
           </thead>
@@ -129,7 +148,14 @@ export async function QueueView({ role, params }: { role: Role; params: Params }
                       <Avatar initials={initials(r.name)} seed={r.id} src={avatars[r.id]} />
                       <div>
                         <div className="xb">{r.name ?? 'No name'}</div>
-                        <div className="mut" style={{ fontSize: 12.5 }}>{phoneText(r.phone)}</div>
+                        <div className="mut" style={{ fontSize: 12.5 }}>{[r.code, phoneText(r.phone)].filter(Boolean).join(' · ')}</div>
+                        {r.flags.duplicate || r.flags.docIssues > 0 || r.flags.hqVisitAt ? (
+                          <div className="row wrap g4" style={{ marginTop: 4 }}>
+                            {r.flags.docIssues > 0 ? <Chip tone="red">{r.flags.docIssues === 1 ? '1 document flagged' : `${r.flags.docIssues} documents flagged`}</Chip> : null}
+                            {r.flags.duplicate ? <Chip tone="wait">CNIC on another account</Chip> : null}
+                            {r.flags.hqVisitAt ? <Chip tone="blue">HQ visit {dateTime(r.flags.hqVisitAt)}</Chip> : null}
+                          </div>
+                        ) : null}
                       </div>
                     </div>
                   </td>
@@ -147,7 +173,7 @@ export async function QueueView({ role, params }: { role: Role; params: Params }
                       <td><Chip tone={docs.tone}>{docs.label}</Chip></td>
                     </>
                   )}
-                  {waiting ? <td><b>{waitingText(r.waitingSince)}</b></td> : null}
+                  {waiting ? <td><b>{waitingText(r.waitingSince)}</b></td> : <td className="mut b">{dateOnly(r.waitingSince)}</td>}
                   <td style={{ textAlign: 'right' }}>
                     <Link className="btn sm" href={`/${role}s/${r.id}`}>Review</Link>
                   </td>

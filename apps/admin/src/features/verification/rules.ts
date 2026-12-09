@@ -24,8 +24,12 @@ export function tabsFor(role: Role) {
   return role === 'worker' ? WORKER_TABS : RESIDENT_TABS;
 }
 
-/** The tab named in the address, or "pending" for anything that is not one of this role's tabs. */
+/**
+ * The tab named in the address, or "pending" for anything that is not one of this role's tabs. Workers keep the four
+ * tabs above; "needs_changes" (sent back for a new upload, 0113) is reachable by its own link under Pending.
+ */
 export function parseTab(role: Role, value: unknown): Tab {
+  if (role === 'worker' && value === 'needs_changes') return 'needs_changes';
   const found = tabsFor(role).find((t) => t.key === value);
   return found ? found.key : 'pending';
 }
@@ -133,7 +137,8 @@ export const CHECKLIST: Record<Role, { key: string; label: string }[]> = {
 export const DECISIONS: Record<Role, { key: Decision; label: string; hint: string; cta: string; tone: 'go' | 'stop' }[]> = {
   worker: [
     { key: 'approve', label: 'Approve', hint: 'The worker goes live and can see open jobs.', cta: 'Approve worker', tone: 'go' },
-    { key: 'visit_hq', label: 'Visit HQ', hint: 'The worker is asked to come to the DHA office to sort it out in person.', cta: 'Ask worker to visit HQ', tone: 'go' },
+    { key: 'visit_hq', label: 'Send to HQ', hint: 'The worker is asked to come to the DHA office to sort it out in person.', cta: 'Ask worker to visit HQ', tone: 'go' },
+    { key: 'ask_for_changes', label: 'Request resubmission', hint: 'The worker is told what to fix or upload again, then sends the application again.', cta: 'Send request to worker', tone: 'go' },
     { key: 'reject', label: 'Reject', hint: 'The application is closed. Give a reason.', cta: 'Reject application', tone: 'stop' },
   ],
   resident: [
@@ -195,4 +200,94 @@ export function statusChip(status: string): { label: string; tone: Tone | 'blue'
     default:
       return { label: status, tone: 'wait' };
   }
+}
+
+// ---------------------------------------------------------------- 0113: document checks, HQ visits, history
+export type DocVerdict = 'verified' | 'invalid' | 'needs_resubmission';
+export const DOC_VERDICTS: { key: DocVerdict; label: string }[] = [
+  { key: 'verified', label: 'Verified' },
+  { key: 'invalid', label: 'Invalid' },
+  { key: 'needs_resubmission', label: 'Needs a new upload' },
+];
+export function isDocVerdict(value: unknown): value is DocVerdict {
+  return DOC_VERDICTS.some((v) => v.key === value);
+}
+
+/** The chip under a document: its current check, or "Not checked", or "New upload" when the file changed after the check. */
+export function docCheckChip(check: { verdict: string; stale: boolean } | undefined): { label: string; tone: Tone | 'blue' | 'gray' } {
+  if (!check) return { label: 'Not checked', tone: 'gray' };
+  if (check.stale) return { label: 'New upload since the check', tone: 'blue' };
+  if (check.verdict === 'verified') return { label: 'Verified', tone: 'ok' };
+  if (check.verdict === 'invalid') return { label: 'Invalid', tone: 'red' };
+  return { label: 'Needs a new upload', tone: 'wait' };
+}
+
+export const VISIT_OUTCOMES = [
+  { value: 'completed', label: 'Came to HQ' },
+  { value: 'missed', label: 'Did not come' },
+  { value: 'cancelled', label: 'Visit cancelled' },
+] as const;
+
+export function visitStatusText(status: string): string {
+  switch (status) {
+    case 'scheduled':
+      return 'Scheduled';
+    case 'completed':
+      return 'Came to HQ';
+    case 'missed':
+      return 'Did not come';
+    case 'cancelled':
+      return 'Cancelled';
+    default:
+      return status;
+  }
+}
+
+/**
+ * A "datetime-local" value typed by staff (Karachi wall time, no zone) as an ISO time. Karachi is UTC+5 all year.
+ * Returns null for anything that is not a real date and time.
+ */
+export function karachiInputToIso(value: unknown): string | null {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null;
+  const ms = Date.parse(`${value}:00+05:00`);
+  if (!Number.isFinite(ms)) return null;
+  const iso = new Date(ms).toISOString();
+  // Reject dates the browser would roll over (31 Feb): converting back must give the same wall time.
+  const back = new Date(ms + 5 * 3600_000).toISOString().slice(0, 16);
+  return back === value ? iso : null;
+}
+
+/** Masks a CNIC-looking search so it never shows in full on screen: 42101-*******-7. Anything else is unchanged. */
+export function maskCnicText(text: string): string {
+  return text.replace(/\b(\d{5})-?(\d{7})-?(\d)\b/g, '$1-*******-$3');
+}
+
+export type TimelineEvent = { at: string; title: string; detail: string | null; by: string | null };
+
+const DECISION_TEXT: Record<string, string> = {
+  approve: 'Approved',
+  ask_for_changes: 'Asked to fix or upload again',
+  visit_hq: 'Sent to HQ',
+  reject: 'Rejected',
+};
+
+/** One list, newest first, of everything that happened to an application: sent, documents checked, decided, HQ visits. */
+export function timeline(d: {
+  submissions: string[];
+  history: { decision: string; reason: string | null; decidedAt: string; by: string | null }[];
+  docCheckLog: { type: DocType; verdict: string; note: string | null; at: string; by: string | null }[];
+  hqVisits: { scheduledFor: string | null; status: string; note: string | null; outcomeNote: string | null; createdAt: string; createdBy: string | null; recordedAt: string | null; recordedBy: string | null }[];
+}): TimelineEvent[] {
+  const out: TimelineEvent[] = [];
+  for (const at of d.submissions) out.push({ at, title: 'Application sent for review', detail: null, by: null });
+  for (const h of d.history) out.push({ at: h.decidedAt, title: DECISION_TEXT[h.decision] ?? h.decision.replaceAll('_', ' '), detail: h.reason, by: h.by });
+  for (const c of d.docCheckLog) {
+    const verdict = DOC_VERDICTS.find((v) => v.key === c.verdict)?.label ?? c.verdict;
+    out.push({ at: c.at, title: `${DOC_LABEL[c.type]}: ${verdict}`, detail: c.note, by: c.by });
+  }
+  for (const v of d.hqVisits) {
+    if (v.scheduledFor) out.push({ at: v.createdAt, title: 'HQ visit scheduled', detail: v.note, by: v.createdBy });
+    if (v.recordedAt) out.push({ at: v.recordedAt, title: `HQ visit: ${visitStatusText(v.status)}`, detail: v.outcomeNote, by: v.recordedBy });
+  }
+  return out.filter((e) => Number.isFinite(Date.parse(e.at))).sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 }

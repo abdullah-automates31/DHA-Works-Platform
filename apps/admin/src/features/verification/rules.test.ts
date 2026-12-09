@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  bucketFor, canSubmit, CHECKLIST, DECISIONS, documentsChip, emptyChecks, initials, isDecision, normaliseChecks, parsePositiveInt,
+  bucketFor, canSubmit, CHECKLIST, DECISIONS, docCheckChip, documentsChip, isDocVerdict, karachiInputToIso, maskCnicText, timeline, tabsFor, emptyChecks, initials, isDecision, normaliseChecks, parsePositiveInt,
   parseTab, phasesText, phoneText, showsWaiting, statusChip, waitingText,
 } from './rules.ts';
 
@@ -10,7 +10,8 @@ const ago = (h: number) => new Date(now.getTime() - h * 3_600_000).toISOString()
 
 test('tabs: unknown values fall back to pending, and each role has its own tabs', () => {
   assert.equal(parseTab('worker', 'visit_hq'), 'visit_hq');
-  assert.equal(parseTab('worker', 'needs_changes'), 'pending'); // a resident-only tab
+  assert.equal(parseTab('worker', 'needs_changes'), 'needs_changes'); // reachable by link under Pending (0113), not a fifth tab
+  assert.equal(tabsFor('worker').length, 4);
   assert.equal(parseTab('resident', 'needs_changes'), 'needs_changes');
   for (const bad of [undefined, null, '', 'PENDING', '../x', 'approved; drop', ['approved']]) assert.equal(parseTab('worker', bad), 'pending');
 });
@@ -79,7 +80,7 @@ test('every role has four checklist items and three decisions, with approve firs
   }
   assert.ok(DECISIONS.worker.some((d) => d.key === 'visit_hq'));
   assert.ok(DECISIONS.resident.some((d) => d.key === 'ask_for_changes'));
-  assert.equal(isDecision('worker', 'ask_for_changes'), false);
+  assert.equal(isDecision('worker', 'ask_for_changes'), true); // "Request resubmission" (0113)
   assert.equal(isDecision('resident', 'visit_hq'), false);
   assert.equal(isDecision('resident', 'DROP'), false);
 });
@@ -95,7 +96,8 @@ test('approve needs every item ticked; every other decision needs a reason of 3 
   assert.equal(canSubmit('worker', 'reject', none, 'CNIC is blurry').ok, true);
   assert.equal(canSubmit('worker', 'visit_hq', none, 'x'.repeat(501)).ok, false);
   assert.equal(canSubmit('worker', 'visit_hq', none, 'x'.repeat(500)).ok, true);
-  assert.equal(canSubmit('worker', 'ask_for_changes' as never, none, 'a reason').ok, false); // not a worker decision
+  assert.equal(canSubmit('worker', 'ask_for_changes', none, 'a reason').ok, true); // a resubmission request needs only a reason
+  assert.equal(canSubmit('worker', 'ask_for_changes', none, ' ').ok, false);
 });
 
 test('the checklist sent to the database holds exactly this role keys, as booleans', () => {
@@ -109,4 +111,43 @@ test('status chips', () => {
   assert.equal(statusChip('approved').tone, 'ok');
   assert.equal(statusChip('rejected').tone, 'red');
   assert.equal(statusChip('visit_hq').tone, 'blue');
+});
+
+test('document check chip: not checked, verdicts, and a new upload after the check', () => {
+  assert.deepEqual(docCheckChip(undefined), { label: 'Not checked', tone: 'gray' });
+  assert.equal(docCheckChip({ verdict: 'verified', stale: false }).label, 'Verified');
+  assert.equal(docCheckChip({ verdict: 'invalid', stale: false }).tone, 'red');
+  assert.equal(docCheckChip({ verdict: 'needs_resubmission', stale: false }).label, 'Needs a new upload');
+  assert.equal(docCheckChip({ verdict: 'invalid', stale: true }).label, 'New upload since the check');
+  assert.equal(isDocVerdict('verified'), true);
+  assert.equal(isDocVerdict('VERIFIED'), false);
+});
+
+test('karachiInputToIso: Karachi wall time to UTC, and nonsense is refused', () => {
+  assert.equal(karachiInputToIso('2026-12-10T10:30'), '2026-12-10T05:30:00.000Z');
+  assert.equal(karachiInputToIso('2026-12-10T02:00'), '2026-12-09T21:00:00.000Z');
+  for (const bad of ['', '2026-12-10', '2026-02-31T10:00', '2026-12-10T25:00', '2026-12-10 10:30', null, 5]) assert.equal(karachiInputToIso(bad), null);
+});
+
+test('maskCnicText hides the middle of a CNIC', () => {
+  assert.equal(maskCnicText('42101-5550114-7'), '42101-*******-7');
+  assert.equal(maskCnicText('4210155501147'), '42101-*******-7');
+  assert.equal(maskCnicText('Ali Raza'), 'Ali Raza');
+});
+
+test('timeline: everything that happened, newest first, with who did it', () => {
+  const t = timeline({
+    submissions: ['2026-12-01T10:00:00Z'],
+    history: [{ decision: 'visit_hq', reason: 'Bring the original CNIC', decidedAt: '2026-12-02T10:00:00Z', by: 'Staff A' }],
+    docCheckLog: [{ type: 'police_cert', verdict: 'needs_resubmission', note: 'Stamp unreadable', at: '2026-12-01T12:00:00Z', by: 'Staff B' }],
+    hqVisits: [{ scheduledFor: '2026-12-04T05:00:00Z', status: 'completed', note: null, outcomeNote: 'Matches', createdAt: '2026-12-02T11:00:00Z', createdBy: 'Staff A', recordedAt: '2026-12-04T06:00:00Z', recordedBy: 'Staff C' }],
+  });
+  assert.deepEqual(t.map((e) => e.title), ['HQ visit: Came to HQ', 'HQ visit scheduled', 'Sent to HQ', 'Police character certificate: Needs a new upload', 'Application sent for review']);
+  assert.equal(t[0]!.by, 'Staff C');
+  assert.equal(t[3]!.detail, 'Stamp unreadable');
+});
+
+test('a walk-in visit (never scheduled) shows only its outcome', () => {
+  const t = timeline({ submissions: [], history: [], docCheckLog: [], hqVisits: [{ scheduledFor: null, status: 'completed', note: null, outcomeNote: 'Walked in', createdAt: '2026-12-04T06:00:00Z', createdBy: 'A', recordedAt: '2026-12-04T06:00:00Z', recordedBy: 'A' }] });
+  assert.deepEqual(t.map((e) => e.title), ['HQ visit: Came to HQ']);
 });

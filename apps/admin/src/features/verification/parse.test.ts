@@ -64,3 +64,32 @@ test('storage paths must be "<uuid>/<file>" with nothing clever in them', () => 
     assert.equal(safeStoragePath(bad), false, bad);
   }
 });
+
+test('0113 detail fields: checks, notes, visits, duplicates and queue flags are parsed and checked', () => {
+  const d = parseDetail({
+    id: ID, role: 'worker', code: 'W-2001', created_at: '2026-12-01T10:00:00Z', account_status: 'active', status: 'visit_hq',
+    documents: [{ type: 'police_cert', path: `${ID}/p.jpg`, uploaded_at: '2026-12-01T10:00:00Z' }],
+    doc_checks: [{ type: 'police_cert', verdict: 'invalid', note: 'Blurry', stale: false }, { type: 'passport', verdict: 'verified' }],
+    doc_check_log: [{ type: 'police_cert', verdict: 'invalid', at: '2026-12-01T11:00:00Z', by: 'Staff' }, { type: 'police_cert', verdict: 'x' }],
+    missing: ['profile photo', 3],
+    submissions: ['2026-12-01T10:00:00Z'],
+    notes: [{ body: 'Called him', at: '2026-12-01T12:00:00Z', by: 'Staff' }, { body: null }],
+    hq_visits: [{ status: 'scheduled', scheduled_for: '2026-12-03T05:00:00Z', created_at: '2026-12-01T12:00:00Z' }, { status: 'completed' }],
+    duplicates: [{ id: '00000000-0000-4000-8000-0000000000c1', code: 'R-2001', role: 'resident', match: 'cnic' }, { id: 'bad' }],
+    worker: { available_today: false },
+  })!;
+  assert.equal(d.code, 'W-2001');
+  assert.equal(d.documents[0]?.uploadedAt, '2026-12-01T10:00:00Z');
+  assert.equal(d.docChecks.length, 1);
+  assert.equal(d.docCheckLog.length, 1);
+  assert.deepEqual(d.missing, ['profile photo']);
+  assert.equal(d.notes.length, 1);
+  assert.equal(d.hqVisits.length, 1);
+  assert.equal(d.duplicates.length, 1);
+  assert.equal(d.duplicates[0]?.match, 'cnic');
+  assert.equal(d.worker?.availableToday, false);
+
+  const q = parseQueue({ total: 1, rows: [{ id: ID, code: 'W-2001', flags: { doc_issues: 2, duplicate: true, hq_visit_at: '2026-12-03T05:00:00Z' } }, { id: '00000000-0000-4000-8000-0000000000b2' }] });
+  assert.deepEqual(q.rows[0]?.flags, { docIssues: 2, duplicate: true, hqVisitAt: '2026-12-03T05:00:00Z' });
+  assert.deepEqual(q.rows[1]?.flags, { docIssues: 0, duplicate: false, hqVisitAt: null });
+});

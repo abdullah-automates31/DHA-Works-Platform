@@ -2,10 +2,10 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { refusal } from '@/lib/action';
+import { BAD_REQUEST, field, refusal, type ActionState } from '@/lib/action';
 import { requireAdmin } from '@/lib/auth';
 import { isUuid } from './parse';
-import { canSubmit, isDecision, normaliseChecks, REASON_MAX, REASON_MIN, type Role } from './rules';
+import { canSubmit, isDecision, isDocType, isDocVerdict, karachiInputToIso, normaliseChecks, REASON_MAX, REASON_MIN, VISIT_OUTCOMES, type Role } from './rules';
 
 export type DecideState = { error?: string };
 
@@ -69,4 +69,69 @@ export async function reopenAction(_prev: DecideState, formData: FormData): Prom
   if (error) return (await refusal(error))!;
   revalidatePath('/', 'layout');
   redirect(`/${role}s?tab=rejected&done=reopened`);
+}
+
+// ---------------------------------------------------------------- 0113: document checks, notes, HQ visits
+// Each one is checked here and again by the database (verified admin, application status, note length, audit row).
+// They stay on the review page and refresh it, so staff see the result next to the document or visit.
+
+function backTo(role: unknown, id: string) {
+  revalidatePath(`/${role === 'resident' ? 'residents' : 'workers'}/${id}`);
+  revalidatePath('/', 'layout');
+}
+
+export async function reviewDocumentAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { supabase } = await requireAdmin();
+  const profileId = formData.get('profileId');
+  const role = formData.get('role');
+  const doc = formData.get('doc');
+  const verdict = formData.get('verdict');
+  const note = field(formData, 'note', 500);
+  if (!isUuid(profileId) || !isDocType(doc) || !isDocVerdict(verdict)) return BAD_REQUEST;
+  if (verdict !== 'verified' && note.length < REASON_MIN) return { error: 'Write what is wrong with this document.' };
+  const { error } = await supabase.rpc('admin_verification_review_document', { p_profile: profileId, p_doc: doc, p_verdict: verdict, p_note: note });
+  if (error) return (await refusal(error))!;
+  backTo(role, profileId);
+  return { ok: 'Saved.' };
+}
+
+export async function addNoteAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { supabase } = await requireAdmin();
+  const profileId = formData.get('profileId');
+  const role = formData.get('role');
+  const body = field(formData, 'body', 1000);
+  if (!isUuid(profileId)) return BAD_REQUEST;
+  if (body.length < REASON_MIN) return { error: 'Write a note.' };
+  const { error } = await supabase.rpc('admin_verification_add_note', { p_profile: profileId, p_body: body });
+  if (error) return (await refusal(error))!;
+  backTo(role, profileId);
+  return { ok: 'Note saved. Only staff can see it.' };
+}
+
+export async function scheduleVisitAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { supabase } = await requireAdmin();
+  const profileId = formData.get('profileId');
+  const role = formData.get('role');
+  const when = karachiInputToIso(formData.get('when'));
+  const note = field(formData, 'note', 500);
+  if (!isUuid(profileId)) return BAD_REQUEST;
+  if (!when) return { error: 'Choose the day and time of the visit.' };
+  const { error } = await supabase.rpc('admin_hq_visit_schedule', { p_profile: profileId, p_when: when, p_note: note });
+  if (error) return (await refusal(error))!;
+  backTo(role, profileId);
+  return { ok: 'Visit saved. Call the applicant to tell them the time.' };
+}
+
+export async function recordVisitAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { supabase } = await requireAdmin();
+  const profileId = formData.get('profileId');
+  const role = formData.get('role');
+  const outcome = formData.get('outcome');
+  const note = field(formData, 'note', 1000);
+  if (!isUuid(profileId) || !VISIT_OUTCOMES.some((o) => o.value === outcome)) return BAD_REQUEST;
+  if (note.length < REASON_MIN) return { error: 'Write what happened at the visit.' };
+  const { error } = await supabase.rpc('admin_hq_visit_record', { p_profile: profileId, p_outcome: outcome as string, p_note: note });
+  if (error) return (await refusal(error))!;
+  backTo(role, profileId);
+  return { ok: 'Visit recorded. You can now approve or reject.' };
 }
