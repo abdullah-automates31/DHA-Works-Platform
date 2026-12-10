@@ -1,6 +1,7 @@
 import 'server-only'; // the guards (requireAdmin, requireSession) can only run on the server
 import { cache } from 'react';
 import { redirect } from 'next/navigation';
+import { CODE_PAGE_AUTO_SEND } from './codeRequest.ts';
 import { parseStatus, statusFailure } from './status.ts';
 import { createClient } from './supabase/server.ts';
 
@@ -32,6 +33,7 @@ export const requireAdmin = cache(async function requireAdmin() {
   if (failure === 'unavailable') throw new Error('The session check could not be completed');
   const s = parseStatus(status);
   if (s === 'not_admin') redirect('/signin?e=notadmin');
-  if (s === 'needs_code') redirect('/signin/code');
+  // The session's emailed code has expired (2-day rule): the code page emails a new one by itself.
+  if (s === 'needs_code') redirect(CODE_PAGE_AUTO_SEND);
   return session;
 });

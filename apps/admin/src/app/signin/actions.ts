@@ -5,7 +5,8 @@ import { redirect } from 'next/navigation';
 import { cleanCode, cleanEmail, codeMessage, GENERIC_SIGN_IN_ERROR, sendMessage, validPassword } from '@/features/auth/messages';
 import { startActivity } from '@/lib/activity';
 import { parseStatus } from '@/lib/status';
-import { publicEnv } from '@/lib/env';
+import { requestAdminCode } from '@/lib/adminCode';
+import { CODE_PAGE_AUTO_SEND } from '@/lib/codeRequest';
 import { safeNext } from '@/lib/stepup';
 import { createClient } from '@/lib/supabase/server';
 import { clientIp, verifyTurnstile } from '@/lib/turnstile';
@@ -14,23 +15,8 @@ export type FormState = { error?: string; info?: string };
 
 /** Asks the admin-2fa function to email a code. Returns an error text, or null when a code was sent. */
 async function requestCode(): Promise<string | null> {
-  const supabase = await createClient();
-  const { data } = await supabase.auth.getSession();
-  const token = data.session?.access_token;
-  if (!token) return sendMessage(401);
-  const { url, anonKey } = publicEnv();
-  try {
-    const res = await fetch(`${url}/functions/v1/admin-2fa`, {
-      method: 'POST',
-      headers: { authorization: `Bearer ${token}`, apikey: anonKey, 'content-type': 'application/json' },
-      body: '{}',
-      cache: 'no-store',
-      signal: AbortSignal.timeout(15_000),
-    });
-    return res.ok ? null : sendMessage(res.status);
-  } catch {
-    return sendMessage(500);
-  }
+  const status = await requestAdminCode();
+  return status >= 200 && status < 300 ? null : sendMessage(status || 500);
 }
 
 export async function signInAction(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -98,7 +84,7 @@ export async function stepUpResendAction(): Promise<FormState> {
   const supabase = await createClient();
   const { data: status } = await supabase.rpc('admin_session_status');
   const st = parseStatus(status);
-  if (st === 'needs_code') redirect('/signin/code');
+  if (st === 'needs_code') redirect(CODE_PAGE_AUTO_SEND);
   if (st !== 'verified') redirect('/signin');
   const failure = await requestCode();
   return failure ? { error: failure } : { info: 'A new code is on its way. It works for 10 minutes.' };
@@ -111,7 +97,7 @@ export async function stepUpVerifyAction(_prev: FormState, formData: FormData): 
   const supabase = await createClient();
   const { data: status } = await supabase.rpc('admin_session_status');
   const st = parseStatus(status);
-  if (st === 'needs_code') redirect('/signin/code');
+  if (st === 'needs_code') redirect(CODE_PAGE_AUTO_SEND);
   if (st !== 'verified') redirect('/signin');
   const { data, error } = await supabase.rpc('admin_verify_code', { p_code: code });
   if (error) redirect('/signin');
