@@ -306,3 +306,13 @@ Plan and bug log: [DEMO-SCRIPT.md](DEMO-SCRIPT.md). Decisions: DECISIONS.md 21 N
 2. **Production:** no production Supabase project exists, so the production checks of docs/ANALYTICS.md section 13
    cannot be run yet; production deployment is not approved.
 3. Not built (by design for now): scheduled or emailed reports, saved filters, charts in the exports.
+
+## 11 Dec 2026: Analytics speed (load test, migration 0116)
+
+1. **Owner:** approve 0116 for DEV (today on TEST only, not committed). It changes speed only, not any figure.
+2. **Owner:** Overview for 12 and 24 months still takes about 1.2 s on 40,000 jobs. Going under 1 s needs a daily summary
+   table (more moving parts: a trigger or a nightly job, and its own tests). Build it now, or wait until real data grows?
+3. **Owner:** production compute size. On the smallest free compute, 10 or more staff opening Dashboard and Analytics
+   together hit the 8 s limit. Choose the paid size before release and re-run `scripts/audit/analytics-concurrency.cjs`.
+4. **Me, next:** one full pgTAP run with 0116 reported 1 failing file of 75 (name lost; re-run stopped by low memory).
+   Re-run on TEST and fix or explain it before committing 0116.

@@ -100,6 +100,15 @@ Requested by the owner ("audit the whole E2E admin portal, hunt bugs"). A live b
 
 Database: pgTAP `admin_password_reset` and `admin_reset_skip_code`. Functions: 17 Deno tests. Drill `scripts/challenge-admin-reset-local.cjs --hosted`: 71 checks, all pass (limits, locks, replay, built-in recover and magic links refused, direct password change refused, session kill, bot check, first sign-in after a reset). Live: reset worked on the Vercel site (owner, 20 Nov); Turnstile box checked by clicking forgot and sign-in back and forth.
 
+## 10 and 11 Dec 2026: load test (TEST project, 40,000 fake jobs)
+
+Scripts in `scripts/audit/` (`analytics-load-seed.sql`, `analytics-function-timing.sql`, `analytics-concurrency.cjs`);
+full tables in docs/ANALYTICS.md section 10a. Single admin, database time: job page, person page, lists, search and audit
+log 1 to 31 ms; Dashboard 183 to 233 ms; Jobs and Dues lists about 255 ms; Analytics 20 ms to 1.2 s after migration 0116
+(monthly report 3.4 s before, 0.41 s after). Several admins at once on the smallest free compute: 5 fine, 10 with 3 to 8 s
+pauses 10 of 90 pages hit the 8 s statement limit after 0116 (30 of 90 before), 20 overloaded. Not tested: the portal on
+Vercel under load (the test calls the database API directly from this PC), and any paid compute size.
+
 ## 9 Dec 2026: Analytics live check (Chrome, owner's signed-in session, DEV data)
 
 - All 7 sections x 10 periods (70 pages) answered 200 with no error, NaN, undefined or Infinity.

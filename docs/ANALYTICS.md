@@ -3,7 +3,9 @@
 Status: **Built 9 Dec 2026** (all phases, owner: "all phases and create the analytics page"). Migrations **0111**
 (`20261209100000_admin_analytics.sql`) and **0112** (`20261209110000_dashboard_completed_from_jobs.sql`) and **0114**
 (`20261209140000_analytics_export_no_free_text.sql`, found in the live check: the dues export still carried the free-text
-`waive_reason`; exports now also return their column order) are applied on TEST and DEV (next free migration: 0115); pgTAP `supabase/tests/admin_analytics.test.sql` (proved able to fail with three wrong versions: UTC buckets, last approval
+`waive_reason`; exports now also return their column order) are applied on TEST and DEV. **0116**
+(`20261211100000_analytics_speed.sql`, 11 Dec: monthly report 3.4 s to 0.4 s, event index) is written and applied on TEST
+only, NOT committed and NOT on DEV (section 10a). pgTAP `supabase/tests/admin_analytics.test.sql` (proved able to fail with three wrong versions: UTC buckets, last approval
 instead of first, plain average instead of the weighted score); portal `/analytics` (seven sections, CSV exports) and
 `/analytics/monthly` (printable). Checked live on 9 Dec in Chrome against DEV: all 7 sections x 10 periods load, the
 figures match independent SQL counts (jobs, completed, fees, rating), Dashboard and Analytics agree on completed jobs, and
@@ -398,6 +400,71 @@ Conclusions:
 - Budget: each analytics function under 300 ms on this seed. The seed script lives in the job tmp folder; Phase 1 moves it
   to `scripts/audit/analytics-perf.sql` (rollback only, TEST only, refuses DEV).
 
+## 10a. Load test of the finished functions and migration 0116 (10 and 11 Dec 2026)
+
+Owner, 10 Dec: "test by yourself" the two things never measured (the finished functions on large data, and several staff
+at once); then "yes" to finding the cause and building the fix as migration 0116 **on TEST only**.
+
+**Setup.** TEST project only, smallest free Supabase compute (`max_connections` 60, `shared_buffers` 224 MB; the same plan
+class as DEV). Seed `scripts/audit/analytics-load-seed.sql` (it commits; 40,000 jobs over 24 months, about 47,000 quotes,
+160,000 events, 12,700 reviews, 25,000 dues, 9,000 payments, 1,600 reports, 400 workers, 3,000 residents; DEV has 131
+jobs). Timing `scripts/audit/analytics-function-timing.sql` (database time as a verified admin, rolled back). Several staff
+at once `scripts/audit/analytics-concurrency.cjs` (real sign-ins of the fake admin, then PostgREST calls from this PC;
+`--pause` adds 3 to 8 s between pages). TEST was wiped (`--reset`) after each run.
+
+**Single admin, database time, warm median of 3 runs (ms):**
+
+| Function | Before 0116 | After 0116 |
+|---|---|---|
+| Monthly report (`admin_analytics_monthly`, one month and the month before) | 3,415 | **411** |
+| Analytics Jobs 6 / 12 / 24 months | 566 / 976 / 1,152 | 395 / 673 / 726 |
+| Analytics Overview 6 / 12 / 24 months | 962 / 1,484 / 1,598 | 780 / 1,157 / 1,212 |
+| Analytics Overview 7 / 30 days | 403 / 488 | 373 / 430 |
+| Analytics Money 12 / 24 months | 332 / 377 | unchanged |
+| Analytics Workers, Residents, Quality, Staff (any period) | 20 to 205 | unchanged |
+| Dashboard (any period) | 183 to 233 | unchanged |
+| Jobs list, Dues list (first page) | 256, 251 | unchanged |
+| Job page, person page, lists, audit log, search | 1 to 31 | unchanged |
+| Exports, 24 months (jobs is 4 MB) | 2 to 515 | unchanged |
+
+**What was slow and why.**
+1. The monthly report helper held its four helper calls in CTEs that Postgres inlined into every figure it read, so
+   `analytics_jobs` ran about 11 times per month. 0116 makes the CTEs `MATERIALIZED` (each helper runs once).
+2. `analytics_jobs` and `analytics_jobs_series` read the cancelled, expired and closed-without-visit events by type and
+   date with a full scan of `job_events` (no index on `event_type`). 0116 adds the partial index
+   `job_events_outcome_idx (event_type, created_at)` for those four types only.
+3. Tried and dropped: rewriting `analytics_jobs` with grouped joins instead of the per-job first-quote lookup (same
+   answers, but 5 to 20% SLOWER); switching JIT off (JIT is already off on Supabase).
+
+**Still over the 1 s budget after 0116:** Overview for 12 and 24 months (about 1.2 s). It is the sum of the jobs, money,
+quality and people helpers for the period and the period before, plus the fees now. Going lower needs a different design
+(for example a daily summary table kept by a trigger or a nightly job), which is the owner's call (section 12 said: no
+summary table until a measurement shows the need; this is that measurement).
+
+**Several staff at once (each simulated admin opens Dashboard, Jobs, Workers, Dues, Reports, three Analytics pages and a
+job page).** Failures are the 8-second statement limit of the `authenticated` role (error 57014).
+
+| Run | Before 0116 | After 0116 |
+|---|---|---|
+| 10 admins, 3 to 8 s pause | typical 3.8 s, 30 of 90 failed | typical 0.7 s, 10 of 90 failed |
+| 20 admins, 3 to 8 s pause | typical 4.0 s, 64 of 180 failed | typical 4.2 s, 65 of 180 failed |
+| 5 admins, no pause | typical 1.0 s, 0 failed | typical 3.5 s, 4 of 90 failed (see below) |
+| 10 admins, no pause | typical 8.9 s, 95 of 180 failed | typical 7.9 s, 78 of 180 failed |
+| 20 admins, no pause | typical 11 s, 168 of 360 failed | typical 12.3 s, 151 of 360 failed |
+
+The "after" no-pause run started straight after the pause runs; the free compute shares and throttles its CPU under
+sustained load, so back-to-back runs are not comparable and the no-pause numbers are noise above 5 admins. What the
+test does show: **on the smallest compute, with 40,000 jobs, the database runs out of CPU when about 10 or more staff
+open Dashboard and Analytics pages together.** The code fix helps a single request; capacity under load needs a paid
+compute size, and this test must be run again on it before release (section 13, A.4).
+
+**Tests.** `supabase/tests/analytics_speed.test.sql` (5 checks: four materialized CTEs, still security definer, the index
+exists and is partial, the helper not callable by app roles); proved able to fail on the 0111 definitions without the
+index (3 of 5 failed). `admin_analytics.test.sql` (known figures, including the monthly report) passes with 0116. The
+new and old functions returned identical JSON for 7 periods (7 days to 24 months, last month, an empty period).
+**Open:** one run of all 75 pgTAP files on TEST with 0116 reported "1 of 75 file(s) did not pass", and the line naming
+the file was lost; the re-run was stopped by the PC running out of memory. Find that file before 0116 is committed.
+
 ---
 
 ## 11. pgTAP test plan
@@ -525,12 +592,14 @@ cannot be done until it does. Every step below that touches production needs the
 2. Run the same drift check as on 6 Dec: the five read views must have `security_invoker = false` (DEV had drifted).
 3. Check that pgTAP passes on TEST at the same migration set as production (`node scripts/test-db-hosted.cjs`, all files,
    including `admin_analytics`, `admin_dashboard*`, `tenant_isolation`).
-4. Time `admin_analytics` for every section on production-sized data (baseline: section 10; budget under 1 s each).
+4. Time `admin_analytics` for every section on production-sized data (baseline: sections 10 and 10a; budget under 1 s
+   each), and run `scripts/audit/analytics-concurrency.cjs --pause` against a copy at the production compute size: on
+   the smallest free compute 10 staff at once already hit the 8 s limit (section 10a).
 
 **B. Release order (each step needs the owner's go)**
 
-1. Apply 0111, 0112, then 0114 to production (0113 is the worker verification workflow, a separate feature; it may go
-   with them only if that feature is also approved).
+1. Apply 0111, 0112, 0114, then 0116 (`20261211100000_analytics_speed.sql`, the speed fix) to production (0113 is the
+   worker verification workflow, a separate feature; it may go with them only if that feature is also approved).
 2. Check grants: the 16 `private.analytics_*` helpers callable by nobody; `admin_analytics`, `admin_analytics_monthly`
    and `admin_analytics_export` executable by `authenticated` only (each refuses a non-admin with 42501), none by `anon`.
 3. Deploy the portal build that matches (standalone `main` at or after `485e633`), pointing at production.
@@ -550,5 +619,7 @@ cannot be done until it does. Every step below that touches production needs the
     never undo 0114 alone by re-running the 0111 export, because that brings back the free-text `waive_reason`;
   - undo 0112: re-run the `admin_dashboard` definition from 0103 (`20261205170000_dashboard_date_filters.sql`). The
     dashboard then counts completed jobs from `job_events` again (the old, lower count).
+  - undo 0116: `drop index public.job_events_outcome_idx;` and re-run the `analytics_month_report` definition of 0111.
+    Each half is safe on its own; only the speed changes (the answers are the same);
   - The audit rows written by exports (`analytics_exported`) stay; they are history, not configuration.
 - Write each rollback as a new migration file (never edit or delete an applied one), tested on TEST first.

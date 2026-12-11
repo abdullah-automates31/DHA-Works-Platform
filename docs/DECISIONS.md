@@ -501,3 +501,11 @@ The owner asked for the Workers page to become a full verification workflow (doc
 ## 10 Dec 2026: emailed code after the 2-day limit
 
 - When an admin session's code has expired (2-day rule, 0110), the code page emails a new code by itself, once; the admin no longer has to press "Send a new code". The password step still sends exactly one code. Owner reported the bug; no rule changed (the 2-day limit and "no idle logout" stay).
+
+## 10 and 11 Dec 2026: Analytics speed (owner)
+
+- The owner asked me to load-test the admin portal myself (finished Analytics functions on large data, several staff at
+  once) and then said "yes" to finding the cause and building the fix as migration 0116, **applied on TEST only, DEV not
+  touched**. 0116 needs its own approval before it goes to DEV (results: docs/ANALYTICS.md section 10a).
+- A summary table for Analytics (to bring Overview for 12 and 24 months under 1 s) is NOT built: it is the owner's call
+  (docs/OPEN-QUESTIONS.md, 11 Dec).

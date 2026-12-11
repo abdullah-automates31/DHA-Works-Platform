@@ -72,3 +72,13 @@ Looked at and left alone on purpose:
 1. Done 5 Nov: `supabase db push --linked` (0027, 0028, 0029). Order matters: database first, then the app.
 2. Phone test: skeletons on slow network, scroll the feed to the end ("Show more"), voice intro record and play back, profile photo upload, bill photo legibility at 1280 px, My Jobs tabs.
 3. Done 5 Nov: committed and pushed to `dev` (`1ea890b`) on the user's yes.
+
+## Admin portal load test (10 and 11 Dec 2026)
+
+Measured on the hosted TEST project (smallest free compute) with 40,000 fake jobs over 24 months; scripts in
+`scripts/audit/analytics-*`; full tables in docs/ANALYTICS.md section 10a. Single admin, database time: everyday pages
+(job page, person page, lists, search) 1 to 31 ms, Dashboard about 200 ms, Jobs and Dues lists about 255 ms. Two fixes in
+migration 0116 (TEST only so far): the monthly report ran its jobs helper about 11 times (inlined CTEs, now
+`MATERIALIZED`), and `job_events` had no index for the outcome event types (partial index added). Under load the free
+compute runs out of CPU at about 10 staff opening Dashboard and Analytics together: choose a paid size before release and
+re-run the concurrency script on it.
