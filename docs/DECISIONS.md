@@ -509,3 +509,8 @@ The owner asked for the Workers page to become a full verification workflow (doc
   touched**. 0116 needs its own approval before it goes to DEV (results: docs/ANALYTICS.md section 10a).
 - A summary table for Analytics (to bring Overview for 12 and 24 months under 1 s) is NOT built: it is the owner's call
   (docs/OPEN-QUESTIONS.md, 11 Dec).
+
+## 11 Dec 2026: no rescheduling after acceptance (owner, relaying Shariq)
+
+- A visit time is NOT renegotiated once a quote is accepted. Shariq said the customer can simply replace the worker or click cancel, so the worker app gets no "propose a new time" flow, there is no migration or customer-app screen for it, and the 0085 time requests stay quote-stage only.
+- An overdue visit (more than 2 hours after the agreed time) stays an active job. The worker can call the customer, contact DHA support, start the job, or ask to cancel ("I could not come"); the customer can replace the worker or cancel; staff decide cancellation requests. Auto-close stays the admin rule `visit_auto_close_days` (0 = never, max 30).
