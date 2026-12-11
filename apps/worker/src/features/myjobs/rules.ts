@@ -185,6 +185,11 @@ export function isOverdue(kind: JobKind, start: string | null | undefined, now: 
   return !Number.isNaN(at) && now.getTime() > at + OVERDUE_HOURS * 3_600_000;
 }
 
+/** A tab name with a number behind it, only when the number is above 0 ("Overdue 2"); otherwise just the name. */
+export function tabLabel(label: string, count: number): string {
+  return count > 0 ? t('myjobs.tabWithCount', { label, n: String(count) }) : label;
+}
+
 /** The chip shown instead of "Scheduled" while a visit is overdue. */
 export function overdueChip(): ChipStyle {
   return { label: t('myjobs.chip.overdue'), bg: '#FADCDA', fg: '#99191A' };

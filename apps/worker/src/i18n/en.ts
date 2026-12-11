@@ -403,6 +403,11 @@ export const en = {
     overdueTitle: 'This visit is overdue',
     overdueBody: 'The agreed time has passed. If you did this job, tap Start job to record it, then complete it and record the cash. If you could not come, tell DHA: staff will review it. Nothing is closed without a decision.',
     overdueCouldNot: 'I could not come',
+    // Overdue visit, what the worker can do besides starting the job: call the customer to agree a new time, or ask DHA for help.
+    callCustomer: 'Call customer',
+    overdueCallHint: 'Call the customer to explain the delay or agree another time. DHA support can help if they do not answer.',
+    // A tab with a number behind it, shown only when the number is above 0: "Overdue 2".
+    tabWithCount: '{label} {n}',
     // How long the visit has been overdue, counted from the agreed time (audit item 1).
     overdueByHour: 'Overdue by {n} hour',
     overdueByHours: 'Overdue by {n} hours',

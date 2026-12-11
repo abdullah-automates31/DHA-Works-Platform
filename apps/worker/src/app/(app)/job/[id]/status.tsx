@@ -296,7 +296,19 @@ export default function JobStatusScreen() {
                 <Text style={styles.noteHead}>{t('myjobs.overdueTitle')}</Text>
                 <Text style={styles.noteHead}>{overdueByText(ready?.extras.visitStart, now)}</Text>
                 <Text style={styles.noteBody}>{t('myjobs.overdueBody')}</Text>
-                <Pressable accessibilityRole="button" onPress={() => router.push(cancelHref(job.id))} style={[styles.reportBtn, styles.outline]}>
+                <Text style={styles.noteBody}>{t('myjobs.overdueCallHint')}</Text>
+                {/* Ways to manage a late visit: call the customer (explain, agree another time), ask DHA, or say the visit cannot happen. Nothing here closes the job. */}
+                <View style={styles.overdueRow}>
+                  {phone ? (
+                    <Pressable accessibilityRole="button" onPress={() => void callPhone(phone)} style={[styles.reportBtn, { backgroundColor: colors.mint }]}>
+                      <Text style={[styles.reportText, { color: colors.greenDark }]}>{t('myjobs.callCustomer')}</Text>
+                    </Pressable>
+                  ) : null}
+                  <Pressable accessibilityRole="button" onPress={() => router.push('/help')} style={[styles.reportBtn, styles.outline, { backgroundColor: '#fff' }]}>
+                    <Text style={[styles.reportText, { color: colors.green }]}>{t('myjobs.contactSupport')}</Text>
+                  </Pressable>
+                </View>
+                <Pressable accessibilityRole="button" onPress={() => router.push(cancelHref(job.id))} style={[styles.reportBtn, styles.outline, { backgroundColor: '#fff' }]}>
                   <Text style={[styles.reportText, { color: colors.green }]}>{t('myjobs.overdueCouldNot')}</Text>
                 </Pressable>
               </View>
@@ -413,6 +425,7 @@ const styles = StyleSheet.create({
   noteBody: { fontFamily: fontFamily.regular, fontSize: 13, lineHeight: 20, color: colors.ink },
   billCard: { backgroundColor: '#fff', borderRadius: 20, paddingVertical: 14, paddingHorizontal: 16, gap: 8 },
   reportRow: { flexDirection: 'row', gap: 8 },
+  overdueRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 },
   // minHeight, not height: on a large system font "Report a problem" wraps to two lines and must not be clipped.
   reportBtn: { flex: 1, minHeight: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, paddingVertical: 8 },
   outline: { borderWidth: 2, borderColor: colors.green },

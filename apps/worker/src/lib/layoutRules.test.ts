@@ -21,10 +21,21 @@ test('My jobs: four tabs flow onto a second row instead of breaking a word or sh
 });
 
 test('job card: "Overdue by N days" is part of the visit paragraph and can never reach the card edge', () => {
-  assert.ok(/<Text style=\{styles\.visitText\}>\s*\{visit\}\s*\{isOverdue\([^)]*\) \? <Text style=\{styles\.overdueText\}>/.test(PARTS), 'the overdue text is nested inside the visit text');
+  assert.ok(/<Text style=\{styles\.visitText\}>\s*\{visit\}\s*\{overdue \? <Text style=\{styles\.overdueText\}>/.test(PARTS), 'the overdue text is nested inside the visit text');
   assert.ok(/visitText:\s*\{\s*flex:\s*1/.test(PARTS), 'the visit text takes the row width and wraps inside it');
   assert.ok(!/columnGap|rowGap/.test(PARTS), 'no side-by-side texts that can overflow the padding');
   assert.ok(PARTS.includes("replace(/ /g, '\\u00A0')"), 'the overdue phrase never splits across two lines');
+});
+
+test('overdue visit: Call customer and Contact DHA support are on the card and in the red box, and wrap instead of being clipped (11 Dec)', () => {
+  assert.ok(/overdueActions:\s*\{[^}]*flexWrap:\s*'wrap'/.test(PARTS), 'the card buttons wrap onto a second row');
+  assert.ok(/overdueBtn:\s*\{[^}]*minHeight/.test(PARTS) && !/overdueBtn:\s*\{[^}]*\bheight:/.test(PARTS), 'minHeight, not height: large text is never clipped');
+  assert.ok(/\{overdue \? \(\s*<View style=\{styles\.overdueActions\}>/.test(PARTS), 'only an overdue card has the buttons');
+  assert.ok(PARTS.includes("t('myjobs.callCustomer')") && PARTS.includes("t('myjobs.contactSupport')"), 'the card has both buttons');
+  assert.ok(MY_JOBS.includes('onSupport={openSupport}') && MY_JOBS.includes("router.push('/help')"), 'the list opens Help and support');
+  assert.ok(STATUS.includes("router.push('/help')") && STATUS.includes("t('myjobs.callCustomer')"), 'the red box on the job screen has Call customer and Contact DHA support');
+  assert.ok(/overdueRow:\s*\{[^}]*flexWrap:\s*'wrap'/.test(STATUS), 'the buttons in the red box wrap');
+  assert.ok(STATUS.includes("t('myjobs.overdueCouldNot')"), 'I could not come stays (the normal cancellation request; nothing is cancelled silently)');
 });
 
 test('job screen: an expired job does not show two cards with the same title', () => {

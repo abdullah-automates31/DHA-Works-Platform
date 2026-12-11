@@ -326,6 +326,18 @@ test('the Overdue tab lists only scheduled visits more than two hours late, and 
   assert.equal(inTabJob(late, 'completed', clock), false);
 });
 
+test('the Overdue tab shows a number only when it is above 0 (11 Dec)', async () => {
+  const { tabLabel } = await import('./rules.ts');
+  assert.equal(tabLabel('Overdue', 0), 'Overdue', 'no "Overdue 0"');
+  assert.equal(tabLabel('Overdue', 1), 'Overdue 1');
+  assert.equal(tabLabel('Overdue', 12), 'Overdue 12');
+  // the number comes from a count-only query with the same rule as the list (no rows loaded just for a number)
+  const { readFileSync } = await import('node:fs');
+  const source = readFileSync(new URL('./useMyJobs.ts', import.meta.url), 'utf8');
+  assert.match(source, /export function useOverdueCount/);
+  assert.match(source, /count: 'exact', head: true/);
+});
+
 test('an overdue visit does not say "Visit today ... when you arrive": the green card says the time has passed (audit item 1)', () => {
   const clock = new Date(2026, 9, 24, 14, 0);
   const overdue = noteFor(j({ scheduledStart: at(24, 10), scheduledEnd: at(24, 11) }), 'scheduled', clock);

@@ -8,8 +8,8 @@ import { LoadMoreFooter } from '@/components/LoadMoreFooter';
 import { JobCardSkeleton, SkeletonGroup } from '@/components/Skeleton';
 import { MyJobCard } from '@/components/MyJobParts';
 import { statusHref } from '@/features/job/routes';
-import { inTabJob, type MyJobsTab } from '@/features/myjobs/rules';
-import { useMyJobs } from '@/features/myjobs/useMyJobs';
+import { inTabJob, tabLabel, type MyJobsTab } from '@/features/myjobs/rules';
+import { useMyJobs, useOverdueCount } from '@/features/myjobs/useMyJobs';
 import { t } from '@/i18n';
 import { useNow } from '@/lib/useNow';
 import { colors, fontFamily } from '@/theme';
@@ -34,6 +34,10 @@ export default function MyJobsScreen() {
   const openJob = useCallback((id: string) => router.push(statusHref(id)), [router]);
 
   const jobs = data.status === 'ready' ? data.jobs.filter((j) => inTabJob(j, tab, now)) : [];
+  // The number behind "Overdue" (only above 0). On the Overdue tab itself the list on screen is the truth.
+  const loadedOverdue = useOverdueCount();
+  const overdueCount = tab === 'overdue' && data.status === 'ready' ? jobs.length : loadedOverdue;
+  const openSupport = useCallback(() => router.push('/help'), [router]);
 
   return (
     <View style={styles.root}>
@@ -58,7 +62,7 @@ export default function MyJobsScreen() {
               style={[styles.segButton, tab === key && styles.segOn]}
             >
               <Text style={[styles.segText, tab === key && { color: '#fff' }]} numberOfLines={1}>
-                {t(label)}
+                {key === 'overdue' ? tabLabel(t(label), overdueCount) : t(label)}
               </Text>
             </Pressable>
           ))}
@@ -89,7 +93,7 @@ export default function MyJobsScreen() {
 
         {/* Every job the worker engaged with opens its status screen (W12); a rejected quote is a plain record. */}
         {jobs.map((job, index) => (
-          <MyJobCard key={job.id} job={job} index={index} now={now} onOpen={openJob} />
+          <MyJobCard key={job.id} job={job} index={index} now={now} onOpen={openJob} onSupport={openSupport} />
         ))}
 
         {data.status === 'ready' ? (
