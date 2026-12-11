@@ -497,3 +497,7 @@ The owner asked for the Workers page to become a full verification workflow (doc
   separately. Never reverse 0114 on its own to the 0111 export (it would bring back the free-text `waive_reason`).
 - The Analytics period rules are as built in 0111 (table in docs/ANALYTICS.md rule 4): `this_month` is compared with the
   same days of last month; buckets by day up to 31 days, by week up to 190 days, by month beyond; at most 731 days.
+
+## 10 Dec 2026: emailed code after the 2-day limit
+
+- When an admin session's code has expired (2-day rule, 0110), the code page emails a new code by itself, once; the admin no longer has to press "Send a new code". The password step still sends exactly one code. Owner reported the bug; no rule changed (the 2-day limit and "no idle logout" stay).
