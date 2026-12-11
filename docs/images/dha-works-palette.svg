@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="860" viewBox="0 0 1200 860" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="1200" height="860" fill="#EEF4F1"/>
+  <text x="40" y="58" font-size="30" font-weight="800" fill="#10261C">DHA Works palette</text>
+  <text x="40" y="84" font-size="14" fill="#4F6A5C">Worker app theme (apps/worker/src/theme/colors.ts). The admin portal uses the same greens, gold, background and ink.</text>
+
+  <text x="40" y="122" font-size="15" font-weight="800" fill="#10261C">BRAND</text>
+  <g>
+    <rect x="40" y="134" width="268" height="110" rx="14" fill="#0E5A3A"/><text x="54" y="204" font-size="15" font-weight="700" fill="#fff">green</text><text x="54" y="226" font-size="13" fill="#DCEBE2">#0E5A3A</text>
+    <rect x="324" y="134" width="268" height="110" rx="14" fill="#0A3D28"/><text x="338" y="204" font-size="15" font-weight="700" fill="#fff">greenDark</text><text x="338" y="226" font-size="13" fill="#DCEBE2">#0A3D28</text>
+    <rect x="608" y="134" width="268" height="110" rx="14" fill="#E0B43A"/><text x="622" y="204" font-size="15" font-weight="700" fill="#10261C">gold</text><text x="622" y="226" font-size="13" fill="#10261C">#E0B43A</text>
+    <rect x="892" y="134" width="268" height="110" rx="14" fill="#EBCB62"/><text x="906" y="204" font-size="15" font-weight="700" fill="#10261C">goldOnDark</text><text x="906" y="226" font-size="13" fill="#10261C">#EBCB62</text>
+  </g>
+
+  <text x="40" y="282" font-size="15" font-weight="800" fill="#10261C">NEUTRALS</text>
+  <g stroke="#DCE6E0" stroke-width="1.5">
+    <rect x="40" y="294" width="132" height="96" rx="14" fill="#EEF4F1"/>
+    <rect x="186" y="294" width="132" height="96" rx="14" fill="#FFFFFF"/>
+    <rect x="332" y="294" width="132" height="96" rx="14" fill="#10261C" stroke="none"/>
+    <rect x="478" y="294" width="132" height="96" rx="14" fill="#4F6A5C" stroke="none"/>
+    <rect x="624" y="294" width="132" height="96" rx="14" fill="#DCE6E0"/>
+    <rect x="770" y="294" width="132" height="96" rx="14" fill="#DCEBE2" stroke="none"/>
+    <rect x="916" y="294" width="112" height="96" rx="14" fill="#BFDACB" stroke="none"/>
+    <rect x="1042" y="294" width="118" height="96" rx="14" fill="#CFE0D6" stroke="none"/>
+  </g>
+  <g font-size="14" font-weight="700" fill="#10261C">
+    <text x="52" y="350">background</text><text x="198" y="350">surface</text><text x="344" y="350" fill="#fff">ink</text><text x="490" y="350" fill="#fff">muted</text><text x="636" y="350">line</text><text x="782" y="350">mint</text><text x="928" y="350">onGreenMuted</text><text x="1054" y="350">placeholder</text>
+  </g>
+  <g font-size="12.5" fill="#4F6A5C">
+    <text x="52" y="370">#EEF4F1</text><text x="198" y="370">#FFFFFF</text><text x="344" y="370" fill="#DCEBE2">#10261C</text><text x="490" y="370" fill="#DCEBE2">#4F6A5C</text><text x="636" y="370">#DCE6E0</text><text x="782" y="370">#DCEBE2</text><text x="928" y="370">#BFDACB</text><text x="1054" y="370">#CFE0D6</text>
+  </g>
+
+  <text x="40" y="430" font-size="15" font-weight="800" fill="#10261C">STATUS CHIPS (background / text)</text>
+  <g font-size="15" font-weight="700">
+    <rect x="40" y="446" width="200" height="56" rx="28" fill="#F6E7B4"/><text x="64" y="470" fill="#5C4300">Waiting</text><text x="64" y="490" font-size="12" fill="#5C4300">#F6E7B4 / #5C4300</text>
+    <rect x="256" y="446" width="200" height="56" rx="28" fill="#D6E6F7"/><text x="280" y="470" fill="#17406B">Scheduled</text><text x="280" y="490" font-size="12" fill="#17406B">#D6E6F7 / #17406B</text>
+    <rect x="472" y="446" width="220" height="56" rx="28" fill="#E5DDF5"/><text x="496" y="470" fill="#44297A">In progress</text><text x="496" y="490" font-size="12" fill="#44297A">#E5DDF5 / #44297A</text>
+    <rect x="708" y="446" width="200" height="56" rx="28" fill="#C9E8D5"/><text x="732" y="470" fill="#0A5530">Done</text><text x="732" y="490" font-size="12" fill="#0A5530">#C9E8D5 / #0A5530</text>
+    <rect x="924" y="446" width="236" height="56" rx="28" fill="#FADCDA"/><text x="948" y="470" fill="#99191A">Declined / Overdue</text><text x="948" y="490" font-size="12" fill="#99191A">#FADCDA / #99191A</text>
+  </g>
+
+  <text x="40" y="548" font-size="15" font-weight="800" fill="#10261C">SIGN-IN SCREEN</text>
+  <g>
+    <rect x="40" y="560" width="210" height="96" rx="14" fill="#0F4F31"/><text x="54" y="616" font-size="14" font-weight="700" fill="#fff">hero</text><text x="54" y="636" font-size="12.5" fill="#B9D3C4">#0F4F31</text>
+    <rect x="266" y="560" width="210" height="96" rx="14" fill="#F7F8F4" stroke="#DCE6E0" stroke-width="1.5"/><text x="280" y="616" font-size="14" font-weight="700" fill="#10261C">paper</text><text x="280" y="636" font-size="12.5" fill="#4F6A5C">#F7F8F4</text>
+    <rect x="492" y="560" width="210" height="96" rx="14" fill="#B9D3C4"/><text x="506" y="616" font-size="14" font-weight="700" fill="#10261C">heroSubtitle</text><text x="506" y="636" font-size="12.5" fill="#10261C">#B9D3C4</text>
+    <rect x="718" y="560" width="210" height="96" rx="14" fill="#D3E4D9"/><text x="732" y="616" font-size="14" font-weight="700" fill="#10261C">heroBody</text><text x="732" y="636" font-size="12.5" fill="#10261C">#D3E4D9</text>
+    <rect x="944" y="560" width="216" height="96" rx="14" fill="#C9CFCB"/><text x="958" y="616" font-size="14" font-weight="700" fill="#10261C">fieldBorder</text><text x="958" y="636" font-size="12.5" fill="#10261C">#C9CFCB</text>
+  </g>
+
+  <text x="40" y="700" font-size="15" font-weight="800" fill="#10261C">IN USE (example)</text>
+  <rect x="40" y="712" width="1120" height="124" rx="18" fill="#fff"/>
+  <rect x="64" y="732" width="104" height="26" rx="13" fill="#FADCDA"/><text x="80" y="750" font-size="12" font-weight="700" fill="#99191A">Overdue</text>
+  <text x="64" y="790" font-size="18" font-weight="800" fill="#10261C">AC Repair</text>
+  <text x="64" y="812" font-size="13" fill="#4F6A5C">Overdue by 3 hours · 11 December, 10:00 AM</text>
+  <rect x="700" y="760" width="200" height="48" rx="12" fill="#DCEBE2"/><text x="800" y="790" font-size="14" font-weight="800" fill="#0A3D28" text-anchor="middle">Call customer</text>
+  <rect x="920" y="760" width="220" height="48" rx="12" fill="#fff" stroke="#0E5A3A" stroke-width="2"/><text x="1030" y="790" font-size="14" font-weight="800" fill="#0E5A3A" text-anchor="middle">Contact DHA support</text>
+</svg>
