@@ -4,7 +4,7 @@ import './admin.css';
 import './signin.css';
 import './portal.css';
 
-const jakarta = Plus_Jakarta_Sans({ subsets: ['latin'], weight: ['400', '500', '600', '700', '800'], variable: '--font-jakarta', display: 'swap' });
+const jakarta = Plus_Jakarta_Sans({ subsets: ['latin'], weight: ['400', '500', '600', '700', '800'], style: ['normal', 'italic'], variable: '--font-jakarta', display: 'swap' });
 
 export const metadata: Metadata = {
   title: { default: 'DHA Works Admin', template: '%s | DHA Works Admin' },

@@ -1,20 +1,20 @@
 /* Staff sign-in (design A01). Layout rules copied from the design markup into classes. */
 .si{display:flex;min-height:100vh;width:100%;font-family:var(--font-jakarta),'Plus Jakarta Sans',sans-serif;background:#F4F6F9;color:var(--ink);line-height:1.4}
-.si-left{flex:1.1;min-width:0;background:#0B3A73;color:#fff;padding:64px 72px;display:flex;flex-direction:column;position:relative;overflow:hidden}
+.si-left{flex:1.1;min-width:0;background:radial-gradient(90% 80% at 95% 0%,rgba(125,185,250,.55) 0%,rgba(125,185,250,0) 62%),radial-gradient(80% 70% at 0% 100%,rgba(4,18,46,.85) 0%,rgba(4,18,46,0) 70%),linear-gradient(160deg,#1F5CB0 0%,#0F4A94 38%,#0A2F63 70%,#061A3D 100%);color:#fff;padding:64px 72px;display:flex;flex-direction:column;position:relative;overflow:hidden}
 .si-ring{position:absolute;right:-160px;top:-200px;width:560px;height:560px;border-radius:50%;border:1.5px solid rgba(169,205,246,.3)}
 .si-brand{position:relative;display:flex;align-items:center;gap:12px}
 .si-brand img{width:64px;height:64px;object-fit:contain;flex:none}
 .si-brand b{font-size:20px;font-weight:800;display:block;line-height:1.15}
 .si-brand span{font-size:13px;color:#B2C4DA;font-weight:600}
 .si-hero{margin:auto 0;position:relative;max-width:540px;padding:40px 0}
-.si-hero h1{margin:0;font-size:44px;line-height:1.1;font-weight:800;letter-spacing:-.03em}
-.si-hero h1 em{font-style:normal;color:#A9CDF6}
-.si-hero p{margin:18px 0 0;font-size:17px;line-height:1.55;color:#CCD8E6}
+.si-hero h1{font-style:italic;margin:0;font-size:44px;line-height:1.1;font-weight:800;letter-spacing:-.03em}
+.si-hero h1 em{font-style:italic;background:linear-gradient(90deg,#fff 0%,#A9CDF6 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;padding-right:.08em}
+.si-hero p{font-style:italic;margin:18px 0 0;font-size:17px;line-height:1.55;color:#CCD8E6}
 .si-points{margin-top:40px;padding-top:32px;border-top:1px solid rgba(255,255,255,.16);display:flex;flex-direction:column;gap:22px}
 .si-point{display:flex;gap:14px;align-items:flex-start}
 .si-tick{width:28px;height:28px;border-radius:50%;background:#A9CDF6;display:flex;align-items:center;justify-content:center;flex:none;margin-top:1px;line-height:0}
 .si-tick svg{display:block;width:16px;height:16px;flex:none;fill:none;stroke:#0A1F38;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
-.si-point b{display:block;font-weight:800;font-size:16px}
+.si-point b{display:block;font-weight:800;font-size:16px;font-style:italic}
 .si-point span{display:block;font-size:14px;color:#B2C4DA;margin-top:2px;line-height:1.45}
 .si-chips{position:relative;display:flex;gap:10px;flex-wrap:wrap}
 .si-chips .chip{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.2);height:34px;padding:0 14px}
@@ -26,7 +26,7 @@
 .si-form h2{margin:0;font-size:30px;font-weight:800;letter-spacing:-.02em;color:#082B57}
 .si-form p{margin:8px 0 0;font-size:14.5px;color:var(--mut)}
 .si-form .inp{height:50px}
-.si-form .btn{height:54px;border-radius:27px;font-size:16px;margin-top:4px;width:100%}
+.si-form .btn{font-style:italic;background:linear-gradient(135deg,#1457A8 0%,#0B3A73 60%,#082B57 100%);box-shadow:0 12px 22px -12px rgba(11,58,115,.7);height:54px;border-radius:27px;font-size:16px;margin-top:4px;width:100%}
 .si-form .btn[disabled]{opacity:.6;cursor:wait}
 .si-foot{margin:0;font-size:13px;text-align:center;line-height:1.5;color:var(--mut)}
 .si-alert{border-radius:12px;padding:12px 14px;font-weight:600;font-size:14px;line-height:1.45}
