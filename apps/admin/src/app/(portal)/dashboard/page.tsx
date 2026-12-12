@@ -32,7 +32,7 @@ export const metadata = { title: 'Dashboard' };
 
 const FEE_TONE = { green: 'c-ok', red: 'c-red', amber: 'c-wait', gray: 'c-gray' } as const;
 const MINI = { border: '1px solid var(--line)', borderRadius: 12, padding: '14px' } as const;
-const BAR = { green: '#0B3A73', red: '#C0392B', gray: '#8497AE' } as const;
+const BAR = { green: '#A9CDF6', red: '#C0392B', gray: '#8497AE' } as const;
 
 /**
  * A02. Current state first (applications, reports, jobs, what needs attention), then what happened in the chosen period.

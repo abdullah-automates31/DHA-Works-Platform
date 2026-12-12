@@ -13,7 +13,7 @@
 .brand span{font-size:12px;color:#B2C4DA;font-weight:600}
 .ni{display:flex;align-items:center;gap:12px;height:44px;padding:0 12px;border-radius:12px;color:#CCD8E6;text-decoration:none;font-weight:600;font-size:14px}
 .ni:hover{background:rgba(255,255,255,.08)}
-.ni.on{background:rgba(255,255,255,.15);color:#fff;font-weight:800}
+.ni.on{background:#A9CDF6;color:#0A1F38;font-weight:800}.ni.on .n{background:#0B3A73;color:#fff}
 .ni svg,.ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .ni .n{margin-left:auto;background:var(--gold);color:#0A1F38;border-radius:10px;font-size:12px;font-weight:800;padding:1px 8px}
 .ni .n.r{background:#C8402F;color:#fff}
@@ -56,7 +56,7 @@
 .btn.off{opacity:.4;pointer-events:none}
 .tabs{display:flex;gap:4px;border-bottom:1px solid #C9D6E5}
 .tab{padding:12px 16px;font-weight:700;color:var(--mut);text-decoration:none;border-bottom:3px solid transparent;margin-bottom:-1px;font-size:14px}
-.tab.on{color:var(--gd);border-color:var(--g);font-weight:800}
+.tab.on{color:#0A1F38;background:#A9CDF6;border-color:#A9CDF6;border-radius:10px 10px 0 0;font-weight:800}
 .tab em{font-style:normal;background:#E9EEF6;border-radius:10px;padding:1px 8px;font-size:12px;margin-left:6px;color:var(--gd)}
 .pill{display:inline-flex;align-items:center;height:34px;padding:0 14px;border-radius:17px;background:#fff;border:1.5px solid #C9D6E5;font-weight:700;font-size:13px;color:var(--ink);text-decoration:none;cursor:pointer;font-family:inherit}
 .pill.on{background:#A9CDF6;color:#0A1F38;border-color:#A9CDF6}
@@ -75,20 +75,20 @@ textarea.inp{height:92px;padding:12px;resize:none;line-height:1.45}
 .tl .s{display:flex;gap:12px;min-height:44px}
 .tl .c{display:flex;flex-direction:column;align-items:center}
 .tl .d{width:22px;height:22px;border-radius:50%;background:#D5DFEA;display:grid;place-items:center;flex:none;color:#fff}
-.tl .d.ok{background:var(--g)}.tl .d.now{background:var(--gold)}.tl .d.stop{background:#C0392B}
+.tl .d.ok{background:#A9CDF6;color:#0A1F38}.tl .d.now{background:#0B3A73;color:#fff}.tl .d.stop{background:#C0392B}
 .tl .d svg{width:12px;height:12px;stroke-width:3.2}
-.tl i{width:2px;flex:1;background:#D5DFEA;margin:2px 0}.tl i.ok{background:var(--g)}
+.tl i{width:2px;flex:1;background:#D5DFEA;margin:2px 0}.tl i.ok{background:#A9CDF6}
 .tl .t{padding-bottom:12px;font-weight:800;font-size:13.5px}.tl .t span{display:block;font-weight:600;color:var(--mut);font-size:12.5px}.tl .t.todo{color:var(--mut);font-weight:600}
 .opt{display:flex;align-items:center;gap:12px;border:1.5px solid #C9D6E5;border-radius:14px;padding:12px 14px;background:#fff;font-weight:700;cursor:pointer;font-family:inherit;font-size:14px;color:var(--ink);text-align:left;width:100%}
-.opt.on{border-color:var(--g);background:#EEF3FA}
+.opt.on{border-color:#A9CDF6;background:#E6F0FC}
 .opt.on.rj{border-color:#C0392B;background:#FDF1EF}
 .rd{width:18px;height:18px;border-radius:50%;border:2px solid #8FA7C3;flex:none}
-.opt.on .rd{border:5px solid var(--g)}.opt.on.rj .rd{border-color:#C0392B}
+.opt.on .rd{border:5px solid #A9CDF6;box-shadow:0 0 0 1.5px #6F97C8}.opt.on.rj .rd{border-color:#C0392B}
 .ck{width:22px;height:22px;border-radius:7px;border:2px solid #8FA7C3;flex:none;display:grid;place-items:center;color:#fff;background:#fff}
-.ck.on{background:var(--g);border-color:var(--g)}.ck svg{width:14px;height:14px;stroke-width:3.4}
+.ck.on{background:#A9CDF6;border-color:#A9CDF6;color:#0A1F38}.ck svg{width:14px;height:14px;stroke-width:3.4}
 .sw{width:44px;height:26px;border-radius:13px;background:#C5CFDB;position:relative;border:0;padding:0;cursor:pointer;flex:none}
 .sw i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff}
-.sw.on{background:var(--g)}.sw.on i{left:21px}
+.sw.on{background:#A9CDF6}.sw.on i{left:21px;background:#0B3A73}
 .hr{height:1px;background:var(--line);border:0;margin:0}
 
 .crest{width:44px;height:44px;object-fit:contain;flex:none;display:block}
@@ -100,7 +100,7 @@ textarea.inp{height:92px;padding:12px;resize:none;line-height:1.45}
 .tbl tbody tr{transition:background .12s}
 .tbl tbody tr:hover td{background:#F5F8FC}
 .ni{transition:background .12s,color .12s}
-.ni.on{box-shadow:inset 3px 0 0 var(--gold)}
+.ni.on{box-shadow:none}
 .btn{transition:filter .12s,background .12s}
 .btn:hover{filter:brightness(1.07)}
 .btn.out:hover,.btn.soft:hover,.btn.rs:hover{filter:none;background:#E9EEF6}
@@ -116,7 +116,7 @@ a.stat:hover{border-color:#AEC0D8;box-shadow:0 2px 8px rgba(8,43,87,.07)}
 .tl .t{line-height:1.35}
 ::placeholder{color:#8A9BAE}
 /* Checkboxes: same size, centred on the text line, brand colour. */
-input[type=checkbox]{width:18px;height:18px;margin:0;flex:none;accent-color:var(--g);cursor:pointer}
+input[type=checkbox]{width:18px;height:18px;margin:0;flex:none;accent-color:#A9CDF6;cursor:pointer}
 .ck svg{display:block;margin:0}
 .ck{box-sizing:border-box;line-height:0}
 
@@ -167,8 +167,8 @@ select.inp:focus{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://w
 .sel-list{position:absolute;z-index:40;top:calc(100% + 6px);left:0;min-width:100%;width:max-content;max-width:320px;max-height:280px;overflow:auto;margin:0;padding:6px;list-style:none;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(8,43,87,.14),0 2px 6px rgba(8,43,87,.06)}
 .sel-opt{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 12px;border-radius:9px;font-size:13.5px;font-weight:600;color:var(--ink);cursor:pointer}
 .sel-opt.act{background:#F4F6F9}
-.sel-opt.on{color:var(--g);font-weight:800}
-.sel-opt svg{width:15px;height:15px;flex:none;fill:none;stroke:var(--g);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.sel-opt.on{background:#A9CDF6;color:#0A1F38;font-weight:800}
+.sel-opt svg{width:15px;height:15px;flex:none;fill:none;stroke:#0A1F38;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .sel-req{position:absolute;left:50%;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0}
 
 /* Keyboard users: every link, button and field shows where the focus is; people who ask for less motion get none. */
