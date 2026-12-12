@@ -1,4 +1,4 @@
-// Attack drill for admin sign-in and sessions (0055 emailed code, 0060, 0061, 0062; sign-in lasts until sign-out).
+// Attack drill for admin sign-in and sessions (0055 emailed code, 0060, 0061, 0062; sign-in lasts 2 days since 0110, 6 Dec 2026).
 // Replaces scripts/challenge-admin-local.mjs (authenticator flow, removed 18 Nov). LOCAL stack only (refuses any other URL).
 // Run: npm run db:local -- start, then node scripts/challenge-admin-session-local.cjs  (uses supabase/dev/seed_local_admin.sql)
 const { execSync } = require('child_process');
@@ -91,15 +91,22 @@ async function signIn() {
   const none = Buffer.from('{"alg":"none","typ":"JWT"}').toString('base64url') + '.' + p + '.';
   check(refused(await rpc('admin_session_status', {}, none)) || (await rpc('admin_session_status', {}, none)).body !== 'verified', 'D2 an unsigned (alg none) token is rejected');
 
-  console.log('--- E. A real verified session (sign-in lasts until sign-out, owner 18 Nov), then sign-out (stolen cookie case)');
+  console.log('--- E. A real verified session (admin sign-in lasts 2 days, owner 6 Dec 2026, migration 0110), then sign-out (stolen cookie case)');
   const s3 = await signIn();
   const sid = sessionOf(s3.access_token);
   sql(`insert into public.admin_verified_sessions (session_id, user_id) values ('${sid}', '${s3.user.id}') on conflict (session_id) do update set verified_at = now(), fresh_at = now();`);
   check((await rpc('admin_session_status', {}, s3.access_token)).body === 'verified', 'E1 (setup) a verified session is an admin');
   const ok = await rpc('admin_save_settings', { p_helpline_number: '1092', p_helpline_enabled: true, p_report_window_days: 7, p_review_window_days: 7 }, s3.access_token);
   check(!refused(ok), 'E2 (control) the verified session can do admin work', `status ${ok.status}`);
+  sql(`update public.admin_verified_sessions set verified_at = now() - interval '47 hours', fresh_at = now() - interval '47 hours' where session_id = '${sid}';`);
+  check(!refused(await rpc('admin_save_settings', { p_helpline_number: '1092', p_helpline_enabled: true, p_report_window_days: 7, p_review_window_days: 7 }, s3.access_token)), 'E3 (owner rule, 2-day limit, migration 0110) a sign-in 47 hours old still works');
+  sql(`update public.admin_verified_sessions set verified_at = now() - interval '49 hours', fresh_at = now() - interval '49 hours' where session_id = '${sid}';`);
+  check(refused(await rpc('admin_save_settings', { p_helpline_number: '1092', p_helpline_enabled: true, p_report_window_days: 7, p_review_window_days: 7 }, s3.access_token)), 'E3b (owner rule, 2-day limit, migration 0110) a sign-in 49 hours old is refused');
+  check((await rpc('admin_session_status', {}, s3.access_token)).body === 'needs_code', 'E3c past the 2-day limit the session reports needs_code, not verified');
   sql(`update public.admin_verified_sessions set verified_at = now() - interval '400 days', fresh_at = now() - interval '400 days' where session_id = '${sid}';`);
-  check(!refused(await rpc('admin_save_settings', { p_helpline_number: '1092', p_helpline_enabled: true, p_report_window_days: 7, p_review_window_days: 7 }, s3.access_token)), 'E3 (owner rule) a sign-in 400 days old still works');
+  check(refused(await rpc('admin_save_settings', { p_helpline_number: '1092', p_helpline_enabled: true, p_report_window_days: 7, p_review_window_days: 7 }, s3.access_token)), 'E3d a sign-in 400 days old is refused (well past the 2-day limit)');
+  sql(`update public.admin_verified_sessions set verified_at = now(), fresh_at = now() where session_id = '${sid}';`);
+  check(!refused(await rpc('admin_save_settings', { p_helpline_number: '1092', p_helpline_enabled: true, p_report_window_days: 7, p_review_window_days: 7 }, s3.access_token)), 'E3e (setup) a fresh code makes the session work again, so E4 onward tests sign-out, not age');
   const ref = await call('/auth/v1/token?grant_type=refresh_token', { body: { refresh_token: s3.refresh_token } });
   check(!!ref.body.access_token && sessionOf(ref.body.access_token) === sid, 'E4 (setup) refreshing the token keeps the same session');
   check(refused(await call(`/rest/v1/admin_verified_sessions?session_id=eq.${sid}`, { token: ref.body.access_token, method: 'PATCH', body: { user_id: '00000000-0000-0000-0000-000000000001' } })), 'E5 cannot edit its own verification row');
