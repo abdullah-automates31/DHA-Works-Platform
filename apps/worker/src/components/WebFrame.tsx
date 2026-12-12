@@ -18,7 +18,7 @@ export function WebFrame({ children }: { children: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: '#DCE6E1', alignItems: 'center', justifyContent: 'center', paddingVertical: 16 },
+  backdrop: { flex: 1, backgroundColor: '#DBE4EE', alignItems: 'center', justifyContent: 'center', paddingVertical: 16 },
   phone: {
     flex: 1,
     width: PHONE_WIDTH,
@@ -26,8 +26,8 @@ const styles = StyleSheet.create({
     maxHeight: 900,
     overflow: 'hidden',
     borderRadius: 28,
-    backgroundColor: '#F7F7F4',
+    backgroundColor: '#F4F6F9',
     borderWidth: 1,
-    borderColor: '#C3D2CB',
+    borderColor: '#B7C6D8',
   },
 });

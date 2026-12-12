@@ -73,8 +73,8 @@ export function CurrentJobTimeScreen({
           <View style={styles.card}>
             <Text style={styles.cap}>{t('quote.ctYourJob')}</Text>
             <View style={styles.row}>
-              <View style={[styles.tile, { backgroundColor: '#E4DDF4' }]}>
-                <ToolIcon size={20} color="#4B3A8C" />
+              <View style={[styles.tile, { backgroundColor: '#C3D2E6' }]}>
+                <ToolIcon size={20} color="#082B57" />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.jobTitle} numberOfLines={2}>
@@ -84,8 +84,8 @@ export function CurrentJobTimeScreen({
                   {[current.code, current.phase ? `Phase ${current.phase}` : '', started ? t('quote.ctStarted', { time: started }) : ''].filter(Boolean).join(' · ')}
                 </Text>
               </View>
-              <View style={[styles.chip, { backgroundColor: '#E4DDF4' }]}>
-                <Text style={[styles.chipText, { color: '#4B3A8C' }]}>{t('quote.ctInProgress')}</Text>
+              <View style={[styles.chip, { backgroundColor: '#C3D2E6' }]}>
+                <Text style={[styles.chipText, { color: '#082B57' }]}>{t('quote.ctInProgress')}</Text>
               </View>
             </View>
 
@@ -206,7 +206,7 @@ const styles = StyleSheet.create({
   label: { fontFamily: fontFamily.bold, fontSize: 12, color: colors.muted, marginTop: 4 },
   input: { height: 50, borderRadius: 14, backgroundColor: '#fff', paddingHorizontal: 14, fontFamily: fontFamily.bold, fontSize: 17, color: colors.ink },
   inputBad: { borderWidth: 1.5, borderColor: colors.chip.declined.fg },
-  seeCard: { backgroundColor: '#fff', borderRadius: 18, padding: 14, gap: 6, borderWidth: 1, borderColor: '#DDE6E0' },
+  seeCard: { backgroundColor: '#fff', borderRadius: 18, padding: 14, gap: 6, borderWidth: 1, borderColor: '#DBE4EE' },
   seeBody: { fontFamily: fontFamily.semibold, fontSize: 13, lineHeight: 19, color: colors.ink },
   note: { backgroundColor: colors.mint, borderRadius: 14, padding: 12 },
   noteText: { fontFamily: fontFamily.semibold, fontSize: 12, lineHeight: 17, color: colors.greenDark },

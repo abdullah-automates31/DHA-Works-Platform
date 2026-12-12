@@ -10,7 +10,7 @@
     "android": {
       "package": "pk.dhaworks.worker",
       "adaptiveIcon": {
-        "backgroundColor": "#0F4F31",
+        "backgroundColor": "#0B3A73",
         "foregroundImage": "./assets/images/adaptive-icon.png"
       },
       "predictiveBackGestureEnabled": false,
@@ -48,7 +48,7 @@
         "expo-notifications",
         {
           "icon": "./assets/images/notification-icon.png",
-          "color": "#0E5A3A",
+          "color": "#0B3A73",
           "defaultChannel": "job_updates"
         }
       ],
@@ -69,7 +69,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#0E5A3A",
+          "backgroundColor": "#0B3A73",
           "image": "./assets/images/crest.png",
           "imageWidth": 160
         }

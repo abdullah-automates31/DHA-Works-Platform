@@ -26,7 +26,7 @@ const STATUS_TEXT: Record<DocumentStatus, string> = {
   rejected: 'settings.verificationScreen.statusRejected',
 };
 const TONE: Record<DocumentStatus, { bg: string; fg: string }> = {
-  not_submitted: { bg: '#E7ECE9', fg: colors.muted },
+  not_submitted: { bg: '#E3EBF3', fg: colors.muted },
   uploaded: colors.chip.wait,
   pending: colors.chip.wait,
   approved: colors.chip.done,
@@ -152,7 +152,7 @@ const styles = StyleSheet.create({
   reasonTitle: { fontFamily: fontFamily.extrabold, fontSize: 13, color: colors.chip.wait.fg },
   reasonBody: { fontFamily: fontFamily.semibold, fontSize: 14, lineHeight: 20, color: colors.chip.wait.fg },
   doc: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 64, paddingVertical: 10 },
-  divider: { borderBottomWidth: 1.5, borderBottomColor: '#E2ECE6' },
+  divider: { borderBottomWidth: 1.5, borderBottomColor: '#E3EBF3' },
   docTitle: { fontFamily: fontFamily.extrabold, fontSize: 14, color: colors.ink },
   docDate: { fontFamily: fontFamily.semibold, fontSize: 12, color: colors.muted },
   chip: { borderRadius: 12, paddingVertical: 5, paddingHorizontal: 10 },

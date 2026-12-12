@@ -73,7 +73,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     borderRadius: 22,
     backgroundColor: colors.greenDark,
-    shadowColor: '#0B2A1D',
+    shadowColor: '#061A33',
     shadowOpacity: 0.25,
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 6 },

@@ -82,7 +82,7 @@ export default function SupportScreen() {
                 setDone(false);
               }}
               placeholder={t('settings.supportScreen.subjectPlaceholder')}
-              placeholderTextColor="#8A978F"
+              placeholderTextColor="#7A8794"
               maxLength={SUBJECT_MAX}
               editable={!sending}
               style={styles.input}
@@ -97,7 +97,7 @@ export default function SupportScreen() {
               setDone(false);
             }}
             placeholder={t('settings.supportScreen.bodyPlaceholder')}
-            placeholderTextColor="#8A978F"
+            placeholderTextColor="#7A8794"
             multiline
             textAlignVertical="top"
             maxLength={BODY_MAX}

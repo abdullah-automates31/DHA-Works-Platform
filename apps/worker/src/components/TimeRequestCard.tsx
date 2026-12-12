@@ -113,7 +113,7 @@ const styles = StyleSheet.create({
   hint: { fontFamily: fontFamily.regular, fontSize: 12, lineHeight: 17, color: colors.muted },
   pickTitle: { fontFamily: fontFamily.bold, fontSize: 12, color: colors.muted },
   actions: { gap: 8, marginTop: 4 },
-  action: { minHeight: 46, borderRadius: 23, backgroundColor: '#fff', borderWidth: 1.5, borderColor: 'rgba(10,61,40,0.18)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
+  action: { minHeight: 46, borderRadius: 23, backgroundColor: '#fff', borderWidth: 1.5, borderColor: 'rgba(8,43,87,0.18)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
   actionPrimary: { backgroundColor: colors.green, borderColor: colors.green },
   actionText: { fontFamily: fontFamily.extrabold, fontSize: 14, color: colors.greenDark },
 });

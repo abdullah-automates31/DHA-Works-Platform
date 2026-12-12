@@ -17,7 +17,7 @@ export function AboutBox({ label, hint, placeholder, value, onChange }: Props) {
         value={value}
         onChangeText={(text) => onChange(limitAbout(text))}
         placeholder={placeholder}
-        placeholderTextColor="#8A978F"
+        placeholderTextColor="#7A8794"
         multiline
         textAlignVertical="top"
         maxLength={ABOUT_MAX}
@@ -36,7 +36,7 @@ const styles = StyleSheet.create({
     minHeight: 110,
     borderRadius: 14,
     borderWidth: 1.5,
-    borderColor: '#D5DDD8',
+    borderColor: '#D3DEEA',
     backgroundColor: '#fff',
     paddingHorizontal: 14,
     paddingVertical: 12,

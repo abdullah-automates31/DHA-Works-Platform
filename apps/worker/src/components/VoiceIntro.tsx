@@ -201,7 +201,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   play: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center' },
   wave: { flex: 1, height: 36, flexDirection: 'row', alignItems: 'center', gap: 3 },
-  bar: { width: 4, borderRadius: 2, backgroundColor: '#8DB09E' },
+  bar: { width: 4, borderRadius: 2, backgroundColor: '#8DA6C4' },
   time: { fontFamily: fontFamily.extrabold, fontSize: 13, color: colors.ink },
   help: { fontFamily: fontFamily.regular, fontSize: 12, lineHeight: 17, color: colors.muted },
   again: {

@@ -21,7 +21,7 @@ export function Field({ icon, hasError, style, ...rest }: FieldProps) {
     <View style={[styles.field, hasError && styles.fieldError]}>
       {icon}
       <TextInput
-        placeholderTextColor="#8A978F"
+        placeholderTextColor="#7A8794"
         {...rest}
         style={[styles.input, style]}
       />
@@ -37,7 +37,7 @@ export function AuthPhoneField({ prefix, hasError, style, ...rest }: PhoneFieldP
       <Text style={styles.prefix}>{prefix}</Text>
       <View style={styles.divider} />
       <TextInput
-        placeholderTextColor="#8A978F"
+        placeholderTextColor="#7A8794"
         keyboardType="phone-pad"
         {...rest}
         style={[styles.input, style]}

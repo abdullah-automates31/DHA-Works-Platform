@@ -12,7 +12,7 @@ import { BriefcaseIcon, HomeIcon, SearchIcon, UserIcon } from './icons';
 // The "Requests" tab of the mock is not here: direct requests are out of the MVP (docs/UI-UX.md section 8).
 const ICONS = { home: HomeIcon, 'open-jobs': SearchIcon, 'my-jobs': BriefcaseIcon, profile: UserIcon } as const;
 const LABELS = { home: 'tabs.home', 'open-jobs': 'tabs.openJobs', 'my-jobs': 'tabs.myJobs', profile: 'tabs.profile' } as const;
-const INACTIVE = '#5B7366';
+const INACTIVE = '#5B6B7A';
 
 type BottomTabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 

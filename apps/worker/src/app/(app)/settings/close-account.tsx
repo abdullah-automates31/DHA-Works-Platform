@@ -145,7 +145,7 @@ export default function CloseAccountScreen() {
                       setError(null);
                     }}
                     placeholder={t('closure.reasonPlaceholder')}
-                    placeholderTextColor="#8A978F"
+                    placeholderTextColor="#7A8794"
                     multiline
                     textAlignVertical="top"
                     maxLength={REASON_MAX}

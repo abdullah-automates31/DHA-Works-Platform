@@ -6,7 +6,7 @@ import { colors, fontFamily } from '@/theme';
 
 import { CheckIcon, PlusIcon } from './icons';
 
-// W03 pieces. Values from worker/screens/dww.css: .upl (dashed 2px #8DB09E, radius 16, 92 high),
+// W03 pieces. Values from worker/screens/dww.css: .upl (dashed 2px #8DA6C4, radius 16, 92 high),
 // the added state (mint, no border), .card, .av (52), .btn.soft.sm.
 
 export function UploadBox({
@@ -86,7 +86,7 @@ export function ProfilePhotoCard({
 
 const styles = StyleSheet.create({
   box: { height: 92, borderRadius: 16, alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 8 },
-  boxEmpty: { borderWidth: 2, borderStyle: 'dashed', borderColor: '#8DB09E' },
+  boxEmpty: { borderWidth: 2, borderStyle: 'dashed', borderColor: '#8DA6C4' },
   boxDone: { backgroundColor: colors.mint },
   boxText: { fontFamily: fontFamily.bold, fontSize: 12, color: colors.green, textAlign: 'center' },
 

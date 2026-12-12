@@ -71,7 +71,7 @@ export default function HelpScreen() {
 }
 
 const styles = StyleSheet.create({
-  divider: { borderBottomWidth: 1.5, borderBottomColor: '#E2ECE6' },
+  divider: { borderBottomWidth: 1.5, borderBottomColor: '#E3EBF3' },
   faqRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, paddingVertical: 10 },
   faqQ: { flex: 1, fontFamily: fontFamily.extrabold, fontSize: 15, color: colors.ink },
   chev: { fontFamily: fontFamily.extrabold, fontSize: 20, color: colors.green },

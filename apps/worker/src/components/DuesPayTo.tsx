@@ -36,7 +36,7 @@ const styles = StyleSheet.create({
   tile: { backgroundColor: colors.greenDark, borderRadius: 18, padding: 16, gap: 4, borderWidth: 2, borderColor: colors.goldOnDark },
   method: { fontFamily: fontFamily.extrabold, fontSize: 13, letterSpacing: 0.8, color: colors.goldOnDark, textTransform: 'uppercase' },
   number: { fontFamily: fontFamily.extrabold, fontSize: 28, letterSpacing: 0.5, color: '#FFFFFF' },
-  title: { fontFamily: fontFamily.bold, fontSize: 14, color: '#E6F1EA' },
+  title: { fontFamily: fontFamily.bold, fontSize: 14, color: '#E9EEF6' },
   hint: { fontFamily: fontFamily.semibold, fontSize: 12, color: colors.muted },
   note: { fontFamily: fontFamily.semibold, fontSize: 13, lineHeight: 19, color: colors.ink },
 });

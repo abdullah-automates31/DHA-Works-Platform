@@ -130,6 +130,6 @@ const styles = StyleSheet.create({
   cardTitle: { fontFamily: fontFamily.extrabold, fontSize: 16, color: colors.ink },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   proofBtn: { minHeight: 48, borderRadius: 14, backgroundColor: colors.mint, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.green, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
-  proofOn: { borderStyle: 'solid', backgroundColor: '#E6F3EC' },
+  proofOn: { borderStyle: 'solid', backgroundColor: '#E9EEF6' },
   proofText: { fontFamily: fontFamily.extrabold, fontSize: 14, color: colors.greenDark },
 });

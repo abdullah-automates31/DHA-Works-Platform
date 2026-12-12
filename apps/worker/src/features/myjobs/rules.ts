@@ -143,7 +143,7 @@ export function progressSegments(kind: JobKind): number {
 export type ChipStyle = { label: string; bg: string; fg: string };
 
 // Colours from the approved chip palette (SPEC.md: wait/quoted, scheduled, in progress, done, declined) and .c-open.
-const MINT = { bg: '#DCEBE2', fg: '#0A3D28' };
+const MINT = { bg: '#E9EEF6', fg: '#082B57' };
 export function chipFor(kind: JobKind): ChipStyle {
   switch (kind) {
     case 'interested':
@@ -151,15 +151,15 @@ export function chipFor(kind: JobKind): ChipStyle {
     case 'quoted':
       return { label: t('myjobs.chip.quoted'), bg: '#F6E7B4', fg: '#5C4300' };
     case 'scheduled':
-      return { label: t('myjobs.chip.scheduled'), bg: '#D6E6F7', fg: '#17406B' };
+      return { label: t('myjobs.chip.scheduled'), bg: '#D6DFEB', fg: '#0B3A73' };
     case 'in_progress':
-      return { label: t('myjobs.chip.inProgress'), bg: '#E5DDF5', fg: '#44297A' };
+      return { label: t('myjobs.chip.inProgress'), bg: '#C3D2E6', fg: '#082B57' };
     case 'completed':
-      return { label: t('myjobs.chip.completed'), bg: '#C9E8D5', fg: '#0A5530' };
+      return { label: t('myjobs.chip.completed'), bg: '#E3E9F2', fg: '#0E4486' };
     case 'cash_collected':
-      return { label: t('myjobs.chip.cashCollected'), bg: '#C9E8D5', fg: '#0A5530' };
+      return { label: t('myjobs.chip.cashCollected'), bg: '#E3E9F2', fg: '#0E4486' };
     case 'reviewed':
-      return { label: t('myjobs.chip.reviewed'), bg: '#C9E8D5', fg: '#0A5530' };
+      return { label: t('myjobs.chip.reviewed'), bg: '#E3E9F2', fg: '#0E4486' };
     case 'disputed':
       return { label: t('myjobs.chip.underReview'), bg: '#FADCDA', fg: '#99191A' };
     case 'cancelled':
@@ -167,7 +167,7 @@ export function chipFor(kind: JobKind): ChipStyle {
     case 'expired':
       return { label: t('myjobs.chip.expired'), bg: '#FADCDA', fg: '#99191A' };
     case 'not_chosen':
-      return { label: t('myjobs.chip.rejected'), bg: '#E6EBE8', fg: '#4F6A5C' };
+      return { label: t('myjobs.chip.rejected'), bg: '#E3EBF3', fg: '#3D4E5B' };
   }
 }
 

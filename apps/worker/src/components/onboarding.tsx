@@ -12,8 +12,8 @@ import { ArrowRightIcon, CheckIcon, ChevronLeftIcon, LockIcon } from './icons';
 // w-onboard-1.dc.html: .top, .rb, .tn, .fld, .inp, .seg, .note.g, .cta, .btn.
 
 const STEP_KEYS = ['about', 'documents', 'work', 'review'] as const;
-const MUTED_STEP = '#5B7366';
-const CONNECTOR = '#C9D9CF';
+const MUTED_STEP = '#5B6B7A';
+const CONNECTOR = '#C3D2E6';
 
 /**
  * Back button (44px round) and "Step n of 4". On the first step with nowhere to go back to, no button is drawn. When DHA
@@ -77,7 +77,7 @@ export function LabeledInput({ label, error, invalid, onCard, style, ...rest }: 
       <View style={[styles.inp, onCard ? styles.inpOnCard : null, error || invalid ? styles.inpError : null]}>
         <TextInput
           accessibilityLabel={label}
-          placeholderTextColor="#8A978F"
+          placeholderTextColor="#7A8794"
           {...rest}
           style={[styles.inpText, style]}
         />
@@ -97,7 +97,7 @@ export function PhoneField({ label, error, ...rest }: LabeledProps) {
           <Text style={styles.countryText}>{t('about.countryCode')}</Text>
         </View>
         <View style={[styles.inp, { flex: 1 }, error ? styles.inpError : null]}>
-          <TextInput accessibilityLabel={label} placeholderTextColor="#8A978F" {...rest} style={styles.inpText} />
+          <TextInput accessibilityLabel={label} placeholderTextColor="#7A8794" {...rest} style={styles.inpText} />
         </View>
       </View>
       {error ? <FieldError>{error}</FieldError> : null}
@@ -336,7 +336,7 @@ export function NumberField({
         <TextInput
           accessibilityLabel={label}
           keyboardType="number-pad"
-          placeholderTextColor="#8A978F"
+          placeholderTextColor="#7A8794"
           {...rest}
           style={pillStyles.numberText}
         />

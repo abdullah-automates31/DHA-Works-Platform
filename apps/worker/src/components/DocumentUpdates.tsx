@@ -125,7 +125,7 @@ export function DocumentUpdates() {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingVertical: 10 },
-  divider: { borderBottomWidth: 1.5, borderBottomColor: '#E2ECE6' },
+  divider: { borderBottomWidth: 1.5, borderBottomColor: '#E3EBF3' },
   rowTitle: { fontFamily: fontFamily.extrabold, fontSize: 15, color: colors.ink },
   rowAction: { fontFamily: fontFamily.extrabold, fontSize: 13, color: colors.green },
   item: { backgroundColor: '#fff', borderRadius: 18, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 10 },

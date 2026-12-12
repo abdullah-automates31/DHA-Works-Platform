@@ -97,7 +97,7 @@ export default function ProfileScreen() {
                   accessibilityLabel={t('profile.available')}
                   value={ready.available}
                   onValueChange={(value) => void onToggle(value)}
-                  trackColor={{ false: '#C9CFCB', true: colors.greenDark }}
+                  trackColor={{ false: '#B7C6D8', true: colors.greenDark }}
                   thumbColor="#fff"
                 />
               </View>
@@ -110,7 +110,7 @@ export default function ProfileScreen() {
                   accessibilityLabel={t('profile.reminders')}
                   value={ready.reminders}
                   onValueChange={(value) => void onToggleReminders(value)}
-                  trackColor={{ false: '#C9CFCB', true: colors.greenDark }}
+                  trackColor={{ false: '#B7C6D8', true: colors.greenDark }}
                   thumbColor="#fff"
                 />
               </View>
@@ -168,7 +168,7 @@ const styles = StyleSheet.create({
   statLabel: { fontFamily: fontFamily.semibold, fontSize: 11, color: colors.muted, textAlign: 'center' },
   card: { backgroundColor: '#fff', borderRadius: 20, paddingHorizontal: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, paddingVertical: 10 },
-  divider: { borderBottomWidth: 1.5, borderBottomColor: '#E2ECE6' },
+  divider: { borderBottomWidth: 1.5, borderBottomColor: '#E3EBF3' },
   rowTitle: { fontFamily: fontFamily.extrabold, fontSize: 15, color: colors.ink },
   rowHint: { fontFamily: fontFamily.semibold, fontSize: 12, color: colors.muted, marginTop: 2 },
   rowValue: { flexShrink: 1, maxWidth: '55%', fontFamily: fontFamily.semibold, fontSize: 13, color: colors.muted },

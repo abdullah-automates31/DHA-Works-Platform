@@ -117,7 +117,7 @@ export function ToggleRow({
         accessibilityLabel={title}
         value={value}
         onValueChange={onChange}
-        trackColor={{ false: '#C9CFCB', true: colors.greenDark }}
+        trackColor={{ false: '#B7C6D8', true: colors.greenDark }}
         thumbColor="#fff"
       />
     </View>
@@ -170,7 +170,7 @@ const styles = StyleSheet.create({
   section: { fontFamily: fontFamily.extrabold, fontSize: 13, color: colors.muted, marginTop: 6, textTransform: 'uppercase', letterSpacing: 0.4 },
   card: { backgroundColor: '#fff', borderRadius: 20, paddingHorizontal: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, paddingVertical: 10 },
-  divider: { borderBottomWidth: 1.5, borderBottomColor: '#E2ECE6' },
+  divider: { borderBottomWidth: 1.5, borderBottomColor: '#E3EBF3' },
   rowTitle: { fontFamily: fontFamily.extrabold, fontSize: 15, color: colors.ink },
   rowHint: { fontFamily: fontFamily.semibold, fontSize: 12, lineHeight: 17, color: colors.muted, marginTop: 2 },
   rowValue: { flexShrink: 1, maxWidth: '45%', fontFamily: fontFamily.semibold, fontSize: 13, color: colors.muted, textAlign: 'right' },

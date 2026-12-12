@@ -7,7 +7,7 @@ import { colors } from '@/theme';
 // (it floats, blurs what is behind it and shrinks when the list scrolls); on older iPhones it is the normal
 // translucent bar. Android and the web keep the designed bar in `_layout.tsx` + `components/TabBar.tsx`.
 // The four tabs are the same as there (the design's "Requests" tab is not part of the MVP).
-const INACTIVE = '#5B7366';
+const INACTIVE = '#5B6B7A';
 
 export default function TabsLayout() {
   return (

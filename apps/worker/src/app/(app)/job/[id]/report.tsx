@@ -168,7 +168,7 @@ export default function ReportProblemScreen() {
               value={details}
               onChangeText={(text) => setDetails(text.slice(0, DETAILS_MAX))}
               placeholder={t('report.placeholder')}
-              placeholderTextColor="#8A978F"
+              placeholderTextColor="#7A8794"
               multiline
               textAlignVertical="top"
               style={[styles.input, tried && !checked.ok && checked.missing === 'details' && { borderColor: colors.chip.declined.fg }]}

@@ -160,7 +160,7 @@ const styles = StyleSheet.create({
   chipText: { fontFamily: fontFamily.extrabold, fontSize: 11.5 },
   steps: { flexDirection: 'row', gap: 6 },
   step: { flex: 1, gap: 4 },
-  bar: { height: 5, borderRadius: 3, backgroundColor: '#E2ECE6' },
+  bar: { height: 5, borderRadius: 3, backgroundColor: '#E3EBF3' },
   stepLabel: { fontFamily: fontFamily.semibold, fontSize: 10.5, color: colors.muted },
   hint: { fontFamily: fontFamily.semibold, fontSize: 13, lineHeight: 19, color: colors.ink },
   details: { fontFamily: fontFamily.regular, fontSize: 12.5, lineHeight: 18, color: colors.muted },

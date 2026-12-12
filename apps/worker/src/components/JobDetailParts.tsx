@@ -18,7 +18,7 @@ import { ChevronRightIcon, PauseIcon, PlayIcon, UserIcon, UsersIcon } from './ic
 // photos, the description, the voice note, how many others are interested, and a "Verified resident" card with
 // the phase. The resident's name, phone, plot and address are never shown here (docs/DECISIONS.md, UI-UX section 8).
 
-const TILE_TINTS = ['#CFE0D6', '#F6E7B4', '#D6E6F7'];
+const TILE_TINTS = ['#CAD7E6', '#F6E7B4', '#D6DFEB'];
 
 export function PhotoRow({ photos }: { photos: string[] }) {
   const [open, setOpen] = useState<number | null>(null);
@@ -185,7 +185,7 @@ const styles = StyleSheet.create({
   play: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center' },
   waveRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   wave: { flex: 1, height: 36, flexDirection: 'row', alignItems: 'center', gap: 3 },
-  bar: { width: 4, borderRadius: 2, backgroundColor: '#8DB09E' },
+  bar: { width: 4, borderRadius: 2, backgroundColor: '#8DA6C4' },
   duration: { fontFamily: fontFamily.bold, fontSize: 12, color: colors.muted, minWidth: 30, textAlign: 'right' },
   muted: { fontFamily: fontFamily.semibold, fontSize: 12, color: colors.muted },
   sub: { fontFamily: fontFamily.bold, fontSize: 12, lineHeight: 16, color: colors.muted },

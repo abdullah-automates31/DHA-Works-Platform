@@ -51,7 +51,7 @@ export function ProgressBar({ kind }: { kind: JobKind }) {
 
 const TINTS = [
   { bg: '#F6E7B4', fg: '#5C4300' },
-  { bg: '#D6E6F7', fg: '#17406B' },
+  { bg: '#D6DFEB', fg: '#0B3A73' },
 ];
 
 export function Avatar({ name, index = 0, size = 32 }: { name: string | null; index?: number; size?: number }) {
@@ -170,7 +170,7 @@ export function TimelineCard({ steps }: { steps: TimelineStep[] }) {
       {steps.map((step, index) => {
         const last = index === steps.length - 1;
         const dot =
-          step.state === 'done' ? colors.green : step.state === 'current' ? colors.gold : step.state === 'stop' ? colors.chip.declined.fg : '#D5E0D9';
+          step.state === 'done' ? colors.green : step.state === 'current' ? colors.gold : step.state === 'stop' ? colors.chip.declined.fg : '#D3DEEA';
         return (
           <View key={step.label} style={styles.step}>
             <View style={{ alignItems: 'center' }}>
@@ -194,7 +194,7 @@ const styles = StyleSheet.create({
   chip: { height: 26, paddingHorizontal: 10, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   chipText: { fontFamily: fontFamily.bold, fontSize: 12 },
   bar: { flexDirection: 'row', gap: 3 },
-  segment: { flex: 1, height: 6, borderRadius: 3, backgroundColor: '#D5E0D9' },
+  segment: { flex: 1, height: 6, borderRadius: 3, backgroundColor: '#D3DEEA' },
   avatar: { alignItems: 'center', justifyContent: 'center' },
   avatarText: { fontFamily: fontFamily.extrabold },
   card: { backgroundColor: '#fff', borderRadius: 20, padding: 14, gap: 10 },
@@ -219,7 +219,7 @@ const styles = StyleSheet.create({
   timeline: { backgroundColor: '#fff', borderRadius: 20, paddingVertical: 14, paddingHorizontal: 16 },
   step: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   dot: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
-  line: { width: 2, height: 22, backgroundColor: '#D5E0D9' },
+  line: { width: 2, height: 22, backgroundColor: '#D3DEEA' },
   stepLabel: { fontFamily: fontFamily.extrabold, fontSize: 13, lineHeight: 18, color: colors.ink },
   stepSub: { fontFamily: fontFamily.semibold, fontSize: 12, color: colors.muted },
 });

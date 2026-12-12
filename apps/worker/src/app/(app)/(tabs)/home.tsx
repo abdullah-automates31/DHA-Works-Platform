@@ -127,7 +127,7 @@ function JobCard({ job, now, tint, onPress }: { job: TodayJob; now: Date; tint: 
   const kind = jobKind({ status: job.status, isMine: true, myQuoteStatus: 'accepted' });
   const place = t('home.where', { phase: job.phase, lane: job.lane });
   const who = job.residentName ? `${shortName(job.residentName)} · ${place}` : place;
-  const avatar = tint === 'y' ? { bg: '#F6E7B4', fg: '#5C4300' } : { bg: '#D6E6F7', fg: '#17406B' };
+  const avatar = tint === 'y' ? { bg: '#F6E7B4', fg: '#5C4300' } : { bg: '#D6DFEB', fg: '#0B3A73' };
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={job.title} onPress={onPress} style={styles.card}>
       <View style={styles.cardTop}>

@@ -159,6 +159,6 @@ const styles = StyleSheet.create({
   card: { backgroundColor: '#fff', borderRadius: 20, padding: 14, gap: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   noticeRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 14 },
-  divider: { borderBottomWidth: 1.5, borderBottomColor: '#E2ECE6' },
+  divider: { borderBottomWidth: 1.5, borderBottomColor: '#E3EBF3' },
   detail: { paddingHorizontal: 20, paddingTop: 6, gap: 12 },
 });

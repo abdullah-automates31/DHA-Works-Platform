@@ -257,7 +257,7 @@ const styles = StyleSheet.create({
   payTo: { fontFamily: fontFamily.bold, fontSize: 14, lineHeight: 21, color: colors.ink },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   proofBtn: { minHeight: 48, borderRadius: 14, backgroundColor: colors.mint, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.green, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
-  proofOn: { borderStyle: 'solid', backgroundColor: '#E6F3EC' },
+  proofOn: { borderStyle: 'solid', backgroundColor: '#E9EEF6' },
   proofText: { fontFamily: fontFamily.extrabold, fontSize: 14, color: colors.greenDark },
   item: { backgroundColor: '#fff', borderRadius: 18, padding: 14, gap: 6 },
   itemHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
