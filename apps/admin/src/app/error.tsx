@@ -6,7 +6,7 @@ import Link from 'next/link';
 // internal details); the short reference below is what staff can quote when they ask for help.
 export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
-    <main style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 24, background: '#F7F8F4' }}>
+    <main style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 24, background: '#F4F6F9' }}>
       <div className="card col g8" role="alert" style={{ maxWidth: 440, width: '100%', padding: 28, textAlign: 'center' }}>
         <h1 className="h2" style={{ margin: 0 }}>Something went wrong</h1>
         <p style={{ margin: '8px 0 16px', color: 'var(--mut)' }}>

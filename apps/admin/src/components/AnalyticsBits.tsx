@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { change, fmtNum } from '@/features/analytics/rules';
 
-const DIR = { up: '#0F4F31', down: '#99191A', flat: '#5D6E64', none: '#5D6E64' } as const;
+const DIR = { up: '#0B3A73', down: '#99191A', flat: '#4B5B66', none: '#4B5B66' } as const;
 
 export function Tile({ label, value, prev, money, suffix, note, invert, text }: {
   label: string;

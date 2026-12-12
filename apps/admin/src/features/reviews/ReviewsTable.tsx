@@ -11,8 +11,8 @@ export function Stars({ score }: { score: number }) {
   const n = starsOf(score);
   return (
     <span aria-label={`${n} out of 5 stars`} style={{ letterSpacing: 2, whiteSpace: 'nowrap' }}>
-      <span style={{ color: '#E0A800' }}>{'★'.repeat(n)}</span>
-      <span style={{ color: '#D5E0D9' }}>{'★'.repeat(5 - n)}</span>
+      <span style={{ color: '#C77700' }}>{'★'.repeat(n)}</span>
+      <span style={{ color: '#D5DFEA' }}>{'★'.repeat(5 - n)}</span>
     </span>
   );
 }

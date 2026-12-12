@@ -19,14 +19,14 @@ export function HelplineForm({ number, customerEnabled, workerEnabled, reportDay
         <label className="fld" style={{ maxWidth: 320 }}>Helpline number
           <input className="inp" name="helplineNumber" defaultValue={number} placeholder="1092" maxLength={20} inputMode="tel" />
         </label>
-        <label className="row g8" style={{ alignItems: 'flex-start', padding: '12px 14px', border: '1.5px solid #C9D6CE', borderRadius: 12, cursor: 'pointer' }}>
+        <label className="row g8" style={{ alignItems: 'flex-start', padding: '12px 14px', border: '1.5px solid #B7C6D8', borderRadius: 12, cursor: 'pointer' }}>
           <input type="checkbox" name="helplineCustomerEnabled" defaultChecked={customerEnabled} style={{ width: 18, height: 18, marginTop: 2, flex: 'none' }} />
           <span className="col" style={{ gap: 2 }}>
             <span className="xb" style={{ fontSize: 14 }}>Show the helpline number in the Customer app</span>
             <span className="mut" style={{ fontSize: 12.5, fontWeight: 500 }}>Keep this off until DHA has confirmed the number. Residents see it only while this is on.</span>
           </span>
         </label>
-        <label className="row g8" style={{ alignItems: 'flex-start', padding: '12px 14px', border: '1.5px solid #C9D6CE', borderRadius: 12, cursor: 'pointer' }}>
+        <label className="row g8" style={{ alignItems: 'flex-start', padding: '12px 14px', border: '1.5px solid #B7C6D8', borderRadius: 12, cursor: 'pointer' }}>
           <input type="checkbox" name="helplineWorkerEnabled" defaultChecked={workerEnabled} style={{ width: 18, height: 18, marginTop: 2, flex: 'none' }} />
           <span className="col" style={{ gap: 2 }}>
             <span className="xb" style={{ fontSize: 14 }}>Show the helpline number in the Worker app</span>

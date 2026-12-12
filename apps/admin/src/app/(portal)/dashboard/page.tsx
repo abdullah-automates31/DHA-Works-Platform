@@ -32,7 +32,7 @@ export const metadata = { title: 'Dashboard' };
 
 const FEE_TONE = { green: 'c-ok', red: 'c-red', amber: 'c-wait', gray: 'c-gray' } as const;
 const MINI = { border: '1px solid var(--line)', borderRadius: 12, padding: '14px' } as const;
-const BAR = { green: '#0F4F31', red: '#C0392B', gray: '#8A9A90' } as const;
+const BAR = { green: '#0B3A73', red: '#C0392B', gray: '#8497AE' } as const;
 
 /**
  * A02. Current state first (applications, reports, jobs, what needs attention), then what happened in the chosen period.
@@ -198,7 +198,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             {STAGE_ROWS.map((s) => (
               <Link className="row" key={s.key} href={stageHref(s.key)} style={{ textDecoration: 'none', color: 'inherit' }} aria-label={`${s.label}: ${d.stages[s.key]} jobs. Open the list`}>
                 <span className="b" style={{ width: 112 }}>{s.label}</span>
-                <div className="fx" style={{ height: 10, borderRadius: 5, background: '#E3EEE8' }} aria-hidden="true">
+                <div className="fx" style={{ height: 10, borderRadius: 5, background: '#E9EEF6' }} aria-hidden="true">
                   <div style={{ width: `${barPercent(d.stages[s.key], max)}%`, height: '100%', borderRadius: 5, background: BAR[s.tone] }} />
                 </div>
                 <b style={{ width: 32, textAlign: 'right' }}>{d.stages[s.key]}</b>

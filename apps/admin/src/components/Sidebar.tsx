@@ -71,7 +71,7 @@ export function Sidebar({ name, workers, residents, reports, requests = 0, dues 
           <span>DHA staff</span>
         </div>
         <form action={signOutAction} style={{ marginLeft: 'auto' }}>
-          <button type="submit" style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', color: '#B9D3C4', fontWeight: 700, fontSize: 12, fontFamily: 'inherit' }}>
+          <button type="submit" style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', color: '#B2C4DA', fontWeight: 700, fontSize: 12, fontFamily: 'inherit' }}>
             Sign out
           </button>
         </form>

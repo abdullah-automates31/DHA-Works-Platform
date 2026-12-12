@@ -64,7 +64,7 @@ export async function ReportCase({ id }: { id: string }) {
             <ol style={{ display: 'flex', gap: 8, listStyle: 'none', margin: 0, padding: 0 }}>
               {reportTrail(d.status, d.action).map((step) => (
                 <li key={step.label} aria-current={step.reached ? 'step' : undefined} style={{ flex: 1 }}>
-                  <div style={{ height: 6, borderRadius: 3, background: step.reached ? '#1F6B45' : '#E2ECE6' }} />
+                  <div style={{ height: 6, borderRadius: 3, background: step.reached ? '#0E4486' : '#DCE4EF' }} />
                   <span className={step.reached ? 'b' : 'mut b'} style={{ fontSize: 12.5, display: 'block', marginTop: 4 }}>{step.label}</span>
                 </li>
               ))}

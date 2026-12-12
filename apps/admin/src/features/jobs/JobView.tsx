@@ -241,7 +241,7 @@ export async function JobView({ id, done: doneParam }: { id: string; done?: stri
               const k = reportKind(r.kind);
               const s = reportStatus(r.status);
               return (
-                <Link key={r.id} href={`/reports/${r.id}`} className="row" style={{ textDecoration: 'none', color: 'inherit', padding: '10px 12px', borderRadius: 12, background: r.status === 'resolved' ? '#EDF4F0' : '#FDF1EF' }}>
+                <Link key={r.id} href={`/reports/${r.id}`} className="row" style={{ textDecoration: 'none', color: 'inherit', padding: '10px 12px', borderRadius: 12, background: r.status === 'resolved' ? '#EEF2F8' : '#FDF1EF' }}>
                   <Chip tone={k.tone}>{k.label}</Chip>
                   <div className="fx"><div className="xb">{r.code}</div><div className="mut" style={{ fontSize: 12.5 }}>Reported by the {r.reporterRole} · {ago(r.createdAt)}</div></div>
                   <b style={{ color: r.status === 'resolved' ? 'var(--gd)' : '#C0392B' }}>{s.label}</b>

@@ -1,6 +1,6 @@
 // Shown the moment a tab is clicked, while the next page loads. The green column keeps the layout steady.
 export default function Loading() {
-  const bar = (w: string, h = 14) => <div style={{ width: w, height: h, borderRadius: 8, background: '#E3EEE8' }} />;
+  const bar = (w: string, h = 14) => <div style={{ width: w, height: h, borderRadius: 8, background: '#E9EEF6' }} />;
   return (
     <>
         <div className="top">

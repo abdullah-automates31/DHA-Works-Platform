@@ -3,7 +3,7 @@
 // title on every bucket and a table view under each chart. One axis only; a chart never mixes two units.
 import { bucketLabel, fmtNum, niceAxis } from '@/features/analytics/rules';
 
-export const SERIES_COLORS = ['#257de0', '#f47230', '#00b894'] as const;
+export const SERIES_COLORS = ['#0B3A73', '#6F97C8', '#C77700'] as const;
 
 type Row = { b: string } & Record<string, number | string | null>;
 type Series = { key: string; label: string };
@@ -46,13 +46,13 @@ export function TrendChart({ rows, series, grain, title, money = false }: { rows
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}. The same numbers are in the table below.`} style={{ width: '100%', height: 'auto', display: 'block' }}>
         {ticks.map((t) => (
           <g key={t}>
-            <line x1={PAD.l} x2={W - PAD.r} y1={y(t)} y2={y(t)} stroke="#E6ECE8" strokeWidth={1} />
-            <text x={PAD.l - 8} y={y(t) + 4} textAnchor="end" fontSize={11} fill="#5D6E64">{money && t >= 1000 ? `${fmtNum(t / 1000)}k` : fmtNum(t)}</text>
+            <line x1={PAD.l} x2={W - PAD.r} y1={y(t)} y2={y(t)} stroke="#E6ECF4" strokeWidth={1} />
+            <text x={PAD.l - 8} y={y(t) + 4} textAnchor="end" fontSize={11} fill="#4B5B66">{money && t >= 1000 ? `${fmtNum(t / 1000)}k` : fmtNum(t)}</text>
           </g>
         ))}
         {rows.map((r, i) =>
           i % labelEvery === 0 ? (
-            <text key={r.b} x={x(i)} y={H - 8} textAnchor="middle" fontSize={11} fill="#5D6E64">{bucketLabel(r.b, grain).replace('Week of ', '')}</text>
+            <text key={r.b} x={x(i)} y={H - 8} textAnchor="middle" fontSize={11} fill="#4B5B66">{bucketLabel(r.b, grain).replace('Week of ', '')}</text>
           ) : null,
         )}
         {series.map((s, si) => (
@@ -65,7 +65,7 @@ export function TrendChart({ rows, series, grain, title, money = false }: { rows
             )
           : null}
         {ends.map((e) => (
-          <text key={e.s.key} x={W - PAD.r + 8} y={e.y + 4} fontSize={11.5} fontWeight={700} fill="#1B2B22">
+          <text key={e.s.key} x={W - PAD.r + 8} y={e.y + 4} fontSize={11.5} fontWeight={700} fill="#0A1F38">
             {e.s.label}: {last ? fmt(val(last, e.s.key)) : '0'}
           </text>
         ))}
@@ -78,7 +78,7 @@ export function TrendChart({ rows, series, grain, title, money = false }: { rows
             </rect>
           );
         })}
-        {empty ? <text x={PAD.l + iw / 2} y={PAD.t + ih / 2} textAnchor="middle" fontSize={13} fill="#5D6E64">Nothing in this period</text> : null}
+        {empty ? <text x={PAD.l + iw / 2} y={PAD.t + ih / 2} textAnchor="middle" fontSize={13} fill="#4B5B66">Nothing in this period</text> : null}
       </svg>
       {series.length > 1 ? (
         <figcaption className="row wrap" style={{ gap: '6px 16px', marginTop: 6 }}>
@@ -115,7 +115,7 @@ export function BarRows({ rows, unit }: { rows: { label: string; value: number; 
       {rows.map((r) => (
         <div key={r.label} className="row" style={{ gap: 12 }} title={`${r.label}: ${fmtNum(r.value)}${unit ? ` ${unit}` : ''}${r.note ? ` (${r.note})` : ''}`}>
           <span className="b" style={{ width: 150, flex: 'none', fontSize: 13 }}>{r.label}</span>
-          <div className="fx" style={{ height: 10, borderRadius: 5, background: '#EEF3F0' }} aria-hidden="true">
+          <div className="fx" style={{ height: 10, borderRadius: 5, background: '#E9EEF6' }} aria-hidden="true">
             <div style={{ width: `${Math.round((r.value / max) * 100)}%`, minWidth: r.value > 0 ? 4 : 0, height: '100%', borderRadius: 5, background: SERIES_COLORS[0] }} />
           </div>
           <b style={{ width: 64, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{fmtNum(r.value)}</b>
