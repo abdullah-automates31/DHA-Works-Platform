@@ -23,6 +23,8 @@ All three surfaces are designed in Claude Design and exported to `C:\Users\Abdul
 
 ## 3. Visual language
 
+**New colours since 12 and 13 Dec 2026 (owner): navy, white and sky blue in the worker app (`apps/worker/src/theme/colors.ts`) and the admin portal (`apps/admin/src/app/admin.css`).** The token names stayed the same, so `green` now holds navy and `gold` holds sky blue. Current values: primary navy `#0B3A73` (`green`, admin `--g`), dark navy `#082B57` (`greenDark`, `--gd`), `greenMid` `#0E4486`, sky blue `#A9CDF6` (`gold`, `goldOnDark`, `selected`, admin `--gold`; selected, checked, done and current states, with dark text `#0A1F38`), background `#F4F6F9`, ink `#0A1F38`, muted `#3D4E5B`, line `#DBE4EE`, mint `#E9EEF6`, stars amber `#C77700`. Chips: waiting, quoted and scheduled `#D6DFEB` on `#0B3A73`; in progress `#C3D2E6` on `#082B57`; done `#E3E9F2` on `#0E4486`; declined, unsafe and overdue are unchanged (`#FADCDA` on `#99191A`). Crest and icon images are unchanged. **The table below and the 11 Dec palette picture are the OLD green design**, kept as history; if Shariq needs a current picture, it has to be made again from the theme file.
+
 | Token | Value | Use |
 | --- | --- | --- |
 | Green (mobile) | `#0E5A3A` | Primary buttons, selected states |

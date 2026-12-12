@@ -276,3 +276,13 @@ Owner request (a pasted recommendation for the Workers page). On DEV and TEST; m
 - **Send back to verification (0115, owner decisions 9 Dec):** `admin_reopen_approved(profile, reason)` moves an APPROVED worker to Visit HQ with a reason the worker sees; refused while the worker has a scheduled or in-progress job or a quote waiting for a customer.
 - **Not here on purpose:** suspension, jobs, dues, reports and reviews stay on their own pages.
 - **Tests:** pgTAP `admin_verification_workflow`, `admin_reopen_approved` (new), `admin_verification` (fixture gains the mandatory documents).
+
+## New colours (12 and 13 Dec 2026)
+
+The portal uses the same navy, white and sky-blue palette as the worker app. The variables in `src/app/admin.css` kept their names: `--g` `#0B3A73`, `--gd` `#082B57`, `--gold` `#A9CDF6`, `--bg` `#F4F6F9`, `--ink` `#0A1F38`, `--mut` `#3D4E5B`, `--line` `#DBE4EE`.
+
+- Every selected, checked, done and current state is sky blue with dark text: sidebar item, tabs, pills, option cards, checkboxes, switches, timeline, stage bars and dropdown choice.
+- The sign-in page has italic text and the design's blue gradient.
+- The design-review fixes (`b6c9290`) brought navy data bars, distinct status chip tints, a calmer active sidebar item with a sky marker, a flatter navy sidebar and clearer card edges.
+- Layout is unchanged and there is no migration.
+- Commits on `dev`: `eaebdc4`, `a7bc858`, `1dccf5e`, `ba5e6a0`, `1832f78`, `2aa4680`, `b6c9290`. The standalone portal `main` is at `46d1b7c` (Vercel).
