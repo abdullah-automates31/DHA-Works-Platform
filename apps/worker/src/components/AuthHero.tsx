@@ -14,7 +14,7 @@ import { CashIcon, PinIcon, ShieldCheckIcon } from './icons';
 // Soft diagonal gradient behind the hero (react-native-svg, so no extra native module).
 function HeroGradient() {
   return (
-    <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none" pointerEvents="none">
+    <Svg style={StyleSheet.absoluteFill} viewBox="0 0 1 1" preserveAspectRatio="none" pointerEvents="none">
       <Defs>
         <LinearGradient id="heroGrad" x1="1" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor="#2D6FB8" />
@@ -22,7 +22,7 @@ function HeroGradient() {
           <Stop offset="1" stopColor="#072A55" />
         </LinearGradient>
       </Defs>
-      <Rect x="0" y="0" width="100%" height="100%" fill="url(#heroGrad)" />
+      <Rect x="0" y="0" width="1" height="1" fill="url(#heroGrad)" />
     </Svg>
   );
 }
