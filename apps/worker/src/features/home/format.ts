@@ -80,7 +80,7 @@ export function cappedCount(rows: number, cap: number = HOME_COUNT_CAP): { count
   return rows > cap ? { count: cap, more: true } : { count: Math.max(0, rows), more: false };
 }
 
-/** "3 new jobs near you" / "1 new job near you". */
+/** "3 new jobs in your phases" / "1 new job in your phases". */
 export function newJobsText(count: number): string {
-  return count === 1 ? '1 new job near you' : `${count} new jobs near you`;
+  return count === 1 ? '1 new job in your phases' : `${count} new jobs in your phases`;
 }

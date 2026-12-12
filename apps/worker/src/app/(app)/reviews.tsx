@@ -97,7 +97,7 @@ function ReviewCard({ row }: { row: ReviewRow }) {
           </View>
         ) : null}
         <View style={{ flex: 1 }} />
-        <Text style={styles.cardScore}>{scoreText(row.score)} ★</Text>
+        <Text style={styles.cardScore}>{scoreText(row.score)} <Text style={{ color: colors.star }}>★</Text></Text>
       </View>
       <View style={styles.scores}>
         <Score label={t('reviews.behaviour')} value={row.behaviour} />

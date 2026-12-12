@@ -57,7 +57,7 @@ export default function CustomerDetailsScreen() {
         <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}>
           <View style={[styles.card, styles.hero]}>
             <View style={styles.avatar}>
-              <UserIcon size={34} color="#5C4300" />
+              <UserIcon size={34} color="#0B3A73" />
             </View>
             <Text style={styles.name}>{contact?.name || t('job.customer')}</Text>
             <View style={styles.verified}>
@@ -65,7 +65,7 @@ export default function CustomerDetailsScreen() {
             </View>
             {phone ? (
               <Pressable accessibilityRole="button" accessibilityLabel={t('myjobs.call')} onPress={() => void callPhone(phone)} style={styles.callBtn}>
-                <PhoneIcon size={18} color="#fff" />
+                <PhoneIcon size={18} color={colors.green} />
                 <Text style={styles.callBtnText}>{t('myjobs.call')}</Text>
               </Pressable>
             ) : null}
@@ -79,9 +79,9 @@ export default function CustomerDetailsScreen() {
               {visit ? <Line label={t('job.customerVisit')} value={visit} /> : null}
             </View>
           ) : (
-            <View style={[styles.card, { backgroundColor: '#FBEFC6' }]}>
-              <Text style={[styles.cardTitle, { color: '#3F2F00' }]}>{t('job.customerLockedTitle')}</Text>
-              <Text style={[styles.body, { color: '#5C4300' }]}>{t('job.customerLocked')}</Text>
+            <View style={[styles.card, { backgroundColor: '#E0E7F0' }]}>
+              <Text style={[styles.cardTitle, { color: '#0B3A73' }]}>{t('job.customerLockedTitle')}</Text>
+              <Text style={[styles.body, { color: '#0B3A73' }]}>{t('job.customerLocked')}</Text>
             </View>
           )}
 
@@ -118,12 +118,12 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 2, gap: 12 },
   card: { backgroundColor: '#fff', borderRadius: 20, padding: 16, gap: 10 },
   hero: { alignItems: 'center', gap: 8, paddingVertical: 22 },
-  avatar: { width: 72, height: 72, borderRadius: 36, backgroundColor: '#F6E7B4', alignItems: 'center', justifyContent: 'center' },
+  avatar: { width: 72, height: 72, borderRadius: 36, backgroundColor: '#D6DFEB', alignItems: 'center', justifyContent: 'center' },
   name: { fontFamily: fontFamily.extrabold, fontSize: 20, color: colors.ink },
   verified: { height: 26, paddingHorizontal: 12, borderRadius: 13, backgroundColor: colors.mint, justifyContent: 'center' },
   verifiedText: { fontFamily: fontFamily.extrabold, fontSize: 12, color: colors.green },
-  callBtn: { alignSelf: 'stretch', height: 48, borderRadius: 24, backgroundColor: colors.green, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
-  callBtnText: { fontFamily: fontFamily.extrabold, fontSize: 15, color: '#fff' },
+  callBtn: { alignSelf: 'stretch', height: 48, borderRadius: 24, backgroundColor: '#fff', borderWidth: 2, borderColor: colors.green, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
+  callBtnText: { fontFamily: fontFamily.extrabold, fontSize: 15, color: colors.green },
   cardTitle: { fontFamily: fontFamily.extrabold, fontSize: 14, color: colors.ink },
   body: { fontFamily: fontFamily.regular, fontSize: 13, lineHeight: 20, color: colors.ink },
   line: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },

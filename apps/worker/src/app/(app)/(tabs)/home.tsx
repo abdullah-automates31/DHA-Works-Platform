@@ -2,6 +2,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { ArrowRightIcon, BellIcon, ClockSmallIcon } from '@/components/icons';
 import { JobCardSkeleton, SkeletonGroup } from '@/components/Skeleton';
@@ -92,11 +93,12 @@ export default function HomeScreen() {
           <>
             {data.newJobs > 0 ? (
               <Pressable accessibilityRole="button" onPress={() => router.navigate('/open-jobs')} style={styles.banner}>
+                <BannerGradient />
                 <Text style={styles.bannerCount}>{data.newJobsMore ? `${data.newJobs}+` : data.newJobs}</Text>
                 <Text style={styles.bannerText}>{newJobsText(data.newJobs).replace(/^\d+ /, '')}</Text>
                 <View style={styles.bannerLink}>
                   <Text style={styles.bannerLinkText}>{t('home.seeJobs')}</Text>
-                  <ArrowRightIcon size={18} color={colors.greenDark} />
+                  <ArrowRightIcon size={18} color="#fff" />
                 </View>
               </Pressable>
             ) : null}
@@ -122,12 +124,27 @@ export default function HomeScreen() {
   );
 }
 
+function BannerGradient() {
+  return (
+    <Svg style={StyleSheet.absoluteFill} preserveAspectRatio="none" pointerEvents="none">
+      <Defs>
+        <LinearGradient id="bannerGradient" x1="0" y1="0" x2="1" y2="1">
+          <Stop offset="0" stopColor="#1457A8" />
+          <Stop offset="0.6" stopColor="#0B3A73" />
+          <Stop offset="1" stopColor="#082B57" />
+        </LinearGradient>
+      </Defs>
+      <Rect x="0" y="0" width="100%" height="100%" fill="url(#bannerGradient)" />
+    </Svg>
+  );
+}
+
 function JobCard({ job, now, tint, onPress }: { job: TodayJob; now: Date; tint: 'y' | 'b'; onPress: () => void }) {
   // The same Overdue rule as My jobs and the status screen (2 hours after the agreed time), so the card and the screen it opens agree.
   const kind = jobKind({ status: job.status, isMine: true, myQuoteStatus: 'accepted' });
   const place = t('home.where', { phase: job.phase, lane: job.lane });
   const who = job.residentName ? `${shortName(job.residentName)} · ${place}` : place;
-  const avatar = tint === 'y' ? { bg: '#F6E7B4', fg: '#5C4300' } : { bg: '#D6DFEB', fg: '#0B3A73' };
+  const avatar = tint === 'y' ? { bg: '#D6DFEB', fg: '#0B3A73' } : { bg: '#D6DFEB', fg: '#0B3A73' };
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={job.title} onPress={onPress} style={styles.card}>
       <View style={styles.cardTop}>
@@ -161,11 +178,12 @@ const styles = StyleSheet.create({
   dot: { position: 'absolute', top: 10, right: 11, width: 9, height: 9, borderRadius: 5, backgroundColor: colors.gold },
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24, gap: 12 },
   error: { fontFamily: fontFamily.semibold, fontSize: 13, color: colors.chip.declined.fg },
-  banner: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FBEFC6', borderRadius: 20, paddingVertical: 14, paddingHorizontal: 16 },
-  bannerCount: { fontFamily: fontFamily.extrabold, fontSize: 28, lineHeight: 30, color: '#3F2F00' },
-  bannerText: { flex: 1, fontFamily: fontFamily.bold, fontSize: 14, lineHeight: 18, color: '#3F2F00' },
+  // The design's navy bar: a 135 degree gradient (#1457A8, #0B3A73, #082B57) behind white text.
+  banner: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.green, borderRadius: 20, overflow: 'hidden', paddingVertical: 14, paddingHorizontal: 18 },
+  bannerCount: { fontFamily: fontFamily.extraboldItalic, fontSize: 30, lineHeight: 32, color: '#fff' },
+  bannerText: { flex: 1, fontFamily: fontFamily.boldItalic, fontSize: 13, lineHeight: 18, color: '#DCE8F6' },
   bannerLink: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  bannerLinkText: { fontFamily: fontFamily.bold, fontSize: 12, color: colors.greenDark },
+  bannerLinkText: { fontFamily: fontFamily.extraboldItalic, fontSize: 13, color: '#fff' },
   headingRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 2 },
   heading: { fontFamily: fontFamily.extrabold, fontSize: 15, color: colors.ink },
   allJobs: { fontFamily: fontFamily.bold, fontSize: 12, color: colors.green },

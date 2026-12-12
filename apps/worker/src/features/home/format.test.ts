@@ -62,9 +62,9 @@ test('rupees get thousands separators', () => {
 });
 
 test('new-jobs banner text', () => {
-  assert.equal(newJobsText(3), '3 new jobs near you');
-  assert.equal(newJobsText(1), '1 new job near you');
-  assert.equal(newJobsText(0), '0 new jobs near you');
+  assert.equal(newJobsText(3), '3 new jobs in your phases');
+  assert.equal(newJobsText(1), '1 new job in your phases');
+  assert.equal(newJobsText(0), '0 new jobs in your phases');
 });
 
 test('the Home banner counts up to the cap and then says "more"', () => {

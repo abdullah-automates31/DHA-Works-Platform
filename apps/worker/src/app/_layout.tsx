@@ -3,7 +3,9 @@ import {
   PlusJakartaSans_500Medium,
   PlusJakartaSans_600SemiBold,
   PlusJakartaSans_700Bold,
+  PlusJakartaSans_700Bold_Italic,
   PlusJakartaSans_800ExtraBold,
+  PlusJakartaSans_800ExtraBold_Italic,
   useFonts,
 } from '@expo-google-fonts/plus-jakarta-sans';
 import Constants from 'expo-constants';
@@ -31,7 +33,9 @@ function RootStack() {
     PlusJakartaSans_500Medium,
     PlusJakartaSans_600SemiBold,
     PlusJakartaSans_700Bold,
+    PlusJakartaSans_700Bold_Italic,
     PlusJakartaSans_800ExtraBold,
+    PlusJakartaSans_800ExtraBold_Italic,
   });
 
   const loaded = ready && (fontsLoaded || fontError != null);

@@ -149,7 +149,7 @@ export function chipFor(kind: JobKind): ChipStyle {
     case 'interested':
       return { label: t('myjobs.chip.interested'), ...MINT };
     case 'quoted':
-      return { label: t('myjobs.chip.quoted'), bg: '#F6E7B4', fg: '#5C4300' };
+      return { label: t('myjobs.chip.quoted'), bg: '#D6DFEB', fg: '#0B3A73' };
     case 'scheduled':
       return { label: t('myjobs.chip.scheduled'), bg: '#D6DFEB', fg: '#0B3A73' };
     case 'in_progress':
@@ -183,11 +183,6 @@ export function isOverdue(kind: JobKind, start: string | null | undefined, now: 
   if (kind !== 'scheduled' || !start) return false;
   const at = new Date(start).getTime();
   return !Number.isNaN(at) && now.getTime() > at + OVERDUE_HOURS * 3_600_000;
-}
-
-/** A tab name with a number behind it, only when the number is above 0 ("Overdue 2"); otherwise just the name. */
-export function tabLabel(label: string, count: number): string {
-  return count > 0 ? t('myjobs.tabWithCount', { label, n: String(count) }) : label;
 }
 
 /** The chip shown instead of "Scheduled" while a visit is overdue. */

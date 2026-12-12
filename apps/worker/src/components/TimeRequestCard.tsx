@@ -101,14 +101,14 @@ function Action({ label, onPress, primary, danger, disabled }: { label: string; 
       onPress={disabled ? undefined : onPress}
       style={[styles.action, primary && styles.actionPrimary, disabled && { opacity: 0.45 }]}
     >
-      <Text style={[styles.actionText, primary && { color: '#fff' }, danger && { color: '#B3261E' }]}>{label}</Text>
+      <Text style={[styles.actionText, primary && { color: '#fff' }, danger && { color: colors.green }]}>{label}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: '#FFF4D6', borderRadius: 18, padding: 16, gap: 8 },
-  title: { fontFamily: fontFamily.extrabold, fontSize: 15, color: '#5C4300' },
+  card: { backgroundColor: '#E0E7F0', borderRadius: 18, padding: 16, gap: 8 },
+  title: { fontFamily: fontFamily.extrabold, fontSize: 15, color: '#0B3A73' },
   body: { fontFamily: fontFamily.bold, fontSize: 14, lineHeight: 20, color: colors.ink },
   hint: { fontFamily: fontFamily.regular, fontSize: 12, lineHeight: 17, color: colors.muted },
   pickTitle: { fontFamily: fontFamily.bold, fontSize: 12, color: colors.muted },

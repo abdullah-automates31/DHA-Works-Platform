@@ -225,7 +225,7 @@ const styles = StyleSheet.create({
   label: { fontFamily: fontFamily.bold, fontSize: 12, color: colors.muted },
   jobTitle: { fontFamily: fontFamily.extrabold, fontSize: 15, color: colors.ink },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  input: { minHeight: 110, borderRadius: 14, backgroundColor: '#fff', borderWidth: 1.5, borderColor: 'transparent', padding: 14, fontFamily: fontFamily.semibold, fontSize: 15, color: colors.ink },
+  input: { minHeight: 110, borderRadius: 14, backgroundColor: '#fff', borderWidth: 1.5, borderColor: colors.signIn.fieldBorder, padding: 14, fontFamily: fontFamily.semibold, fontSize: 15, color: colors.ink },
   addPhoto: { height: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: colors.mint, flexDirection: 'row', alignItems: 'center', gap: 6 },
   addPhotoText: { fontFamily: fontFamily.bold, fontSize: 13, color: colors.greenDark },
   photoChip: { height: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },

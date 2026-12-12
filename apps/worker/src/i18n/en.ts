@@ -407,7 +407,6 @@ export const en = {
     callCustomer: 'Call customer',
     overdueCallHint: 'Call the customer to explain the delay or agree another time. DHA support can help if they do not answer.',
     // A tab with a number behind it, shown only when the number is above 0: "Overdue 2".
-    tabWithCount: '{label} {n}',
     // How long the visit has been overdue, counted from the agreed time (audit item 1).
     overdueByHour: 'Overdue by {n} hour',
     overdueByHours: 'Overdue by {n} hours',

@@ -267,7 +267,7 @@ export default function JobStatusScreen() {
                   <Avatar name={job.residentName} />
                 ) : (
                   <View style={styles.genericAvatar}>
-                    <UserIcon size={18} color="#5C4300" />
+                    <UserIcon size={18} color="#0B3A73" />
                   </View>
                 )}
                 <Text style={styles.whoText} numberOfLines={1}>
@@ -300,7 +300,7 @@ export default function JobStatusScreen() {
                 {/* Ways to manage a late visit: call the customer (explain, agree another time), ask DHA, or say the visit cannot happen. Nothing here closes the job. */}
                 <View style={styles.overdueRow}>
                   {phone ? (
-                    <Pressable accessibilityRole="button" onPress={() => void callPhone(phone)} style={[styles.reportBtn, { backgroundColor: colors.mint }]}>
+                    <Pressable accessibilityRole="button" onPress={() => void callPhone(phone)} style={[styles.reportBtn, styles.outline, { backgroundColor: '#fff' }]}>
                       <Text style={[styles.reportText, { color: colors.greenDark }]}>{t('myjobs.callCustomer')}</Text>
                     </Pressable>
                   ) : null}
@@ -400,8 +400,8 @@ function Message({ title, body, children }: { title: string; body: string; child
 }
 
 const styles = StyleSheet.create({
-  etaBanner: { backgroundColor: '#FFF4D6', borderRadius: 14, padding: 14, gap: 4 },
-  etaBannerText: { fontFamily: fontFamily.semibold, fontSize: 13.5, lineHeight: 19, color: '#5C4300' },
+  etaBanner: { backgroundColor: '#E0E7F0', borderRadius: 14, padding: 14, gap: 4 },
+  etaBannerText: { fontFamily: fontFamily.semibold, fontSize: 13.5, lineHeight: 19, color: '#0B3A73' },
   etaBannerLink: { fontFamily: fontFamily.extrabold, fontSize: 14, color: colors.green },
   root: { flex: 1, backgroundColor: colors.background },
   top: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingBottom: 12 },
@@ -415,10 +415,10 @@ const styles = StyleSheet.create({
   title: { flex: 1, fontFamily: fontFamily.extrabold, fontSize: 18, color: colors.ink },
   detailsLink: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   detailsText: { fontFamily: fontFamily.bold, fontSize: 12, color: colors.green },
-  genericAvatar: { width: 32, height: 32, borderRadius: 16, backgroundColor: '#F6E7B4', alignItems: 'center', justifyContent: 'center' },
+  genericAvatar: { width: 32, height: 32, borderRadius: 16, backgroundColor: '#D6DFEB', alignItems: 'center', justifyContent: 'center' },
   who: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   whoText: { flex: 1, fontFamily: fontFamily.bold, fontSize: 13, color: colors.ink },
-  call: { height: 44, paddingHorizontal: 14, borderRadius: 12, backgroundColor: colors.mint, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  call: { height: 44, paddingHorizontal: 14, borderRadius: 12, backgroundColor: '#fff', borderWidth: 2, borderColor: colors.green, flexDirection: 'row', alignItems: 'center', gap: 6 },
   callText: { fontFamily: fontFamily.extrabold, fontSize: 14, color: colors.greenDark },
   note: { backgroundColor: colors.mint, borderRadius: 20, paddingVertical: 14, paddingHorizontal: 16, gap: 4 },
   noteHead: { fontFamily: fontFamily.extrabold, fontSize: 15, color: colors.ink },
@@ -432,8 +432,8 @@ const styles = StyleSheet.create({
   reportText: { fontFamily: fontFamily.extrabold, fontSize: 13, textAlign: 'center' },
   withdraw: { alignSelf: 'flex-start', height: 44, paddingHorizontal: 14, borderRadius: 12, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', marginTop: 6 },
   withdrawText: { fontFamily: fontFamily.extrabold, fontSize: 13, color: colors.greenDark },
-  cancelBtn: { height: 48, borderRadius: 14, borderWidth: 1.5, borderColor: colors.chip.declined.fg, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  cancelBtnText: { fontFamily: fontFamily.extrabold, fontSize: 14, color: colors.chip.declined.fg },
+  cancelBtn: { height: 48, borderRadius: 14, borderWidth: 2, borderColor: colors.green, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  cancelBtnText: { fontFamily: fontFamily.extrabold, fontSize: 14, color: colors.green },
   message: { margin: 20, backgroundColor: colors.mint, borderRadius: 18, padding: 16, gap: 10 },
   messageTitle: { fontFamily: fontFamily.extrabold, fontSize: 16, color: colors.greenDark },
   messageBody: { fontFamily: fontFamily.semibold, fontSize: 13, lineHeight: 19, color: colors.muted },

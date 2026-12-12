@@ -77,7 +77,7 @@ export default function OpenJobsScreen() {
               const on = sort === key;
               return (
                 <Pressable key={key} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setSort(key)} style={[styles.segItem, on && styles.segOn]}>
-                  <Text style={[styles.segText, on && { color: '#fff' }]}>{t(key === 'newest' ? 'feed.newest' : 'feed.nearest')}</Text>
+                  <Text style={[styles.segText, on && { color: colors.onSelected }]}>{t(key === 'newest' ? 'feed.newest' : 'feed.nearest')}</Text>
                 </Pressable>
               );
             })}
@@ -173,7 +173,7 @@ const styles = StyleSheet.create({
   controls: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 10, rowGap: 8, marginTop: 12 },
   segment: { flexDirection: 'row', backgroundColor: '#fff', borderRadius: 20, padding: 4 },
   segItem: { height: 36, paddingHorizontal: 18, borderRadius: 16, justifyContent: 'center' },
-  segOn: { backgroundColor: colors.green },
+  segOn: { backgroundColor: colors.selected },
   segText: { fontFamily: fontFamily.extrabold, fontSize: 13, color: colors.ink },
   radius: { height: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: '#fff', flexDirection: 'row', alignItems: 'center', gap: 6 },
   radiusText: { fontFamily: fontFamily.bold, fontSize: 13, color: colors.ink },

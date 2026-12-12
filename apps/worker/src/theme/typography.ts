@@ -5,6 +5,9 @@ export const fontFamily = {
   semibold: 'PlusJakartaSans_600SemiBold',
   bold: 'PlusJakartaSans_700Bold',
   extrabold: 'PlusJakartaSans_800ExtraBold',
+  // Italic faces: the Home "new jobs in your phases" bar is set in italic (design).
+  boldItalic: 'PlusJakartaSans_700Bold_Italic',
+  extraboldItalic: 'PlusJakartaSans_800ExtraBold_Italic',
 } as const;
 
 export const textStyles = {

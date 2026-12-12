@@ -20,7 +20,7 @@ export function PendingReview({ sentAt, checking, onCheck }: { sentAt: string | 
   return (
     <View style={[styles.root, { paddingTop: insets.top + 24 }]}>
       <View style={styles.iconTile}>
-        <ClockIcon size={36} color="#5C4300" />
+        <ClockIcon size={36} color="#0B3A73" />
       </View>
       <View style={{ gap: 8 }}>
         <Text style={styles.title}>{t('pending.title')}</Text>
@@ -90,7 +90,7 @@ function Step({
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background, paddingHorizontal: 20, gap: 16 },
-  iconTile: { width: 72, height: 72, borderRadius: 22, backgroundColor: '#F6E7B4', alignItems: 'center', justifyContent: 'center' },
+  iconTile: { width: 72, height: 72, borderRadius: 22, backgroundColor: '#D6DFEB', alignItems: 'center', justifyContent: 'center' },
   title: { fontFamily: fontFamily.extrabold, fontSize: 28, lineHeight: 32, letterSpacing: -0.28, color: colors.ink },
   body: { fontFamily: fontFamily.regular, fontSize: 13, lineHeight: 20, color: colors.muted },
   card: { backgroundColor: '#fff', borderRadius: 18, padding: 16 },

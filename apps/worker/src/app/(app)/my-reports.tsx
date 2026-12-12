@@ -53,7 +53,7 @@ export default function MyReportsScreen() {
             accessibilityState={{ selected: section === key }}
             onPress={() => setSection(key)}
             style={[styles.segButton, section === key && styles.segOn]}>
-            <Text style={[styles.segText, section === key && { color: '#fff' }]}>{t(key === 'mine' ? 'aboutReports.tabMine' : 'aboutReports.tabAbout')}</Text>
+            <Text style={[styles.segText, section === key && { color: colors.onSelected }]}>{t(key === 'mine' ? 'aboutReports.tabMine' : 'aboutReports.tabAbout')}</Text>
           </Pressable>
         ))}
       </View>
@@ -148,7 +148,7 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 2, paddingBottom: 32, gap: 12 },
   seg: { flexDirection: 'row', backgroundColor: '#fff', borderRadius: 14, padding: 4, gap: 4, marginHorizontal: 20, marginBottom: 12 },
   segButton: { flex: 1, height: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  segOn: { backgroundColor: colors.green },
+  segOn: { backgroundColor: colors.selected },
   segText: { fontFamily: fontFamily.bold, fontSize: 13, color: colors.muted },
   note: { fontFamily: fontFamily.semibold, fontSize: 12.5, lineHeight: 18, color: colors.muted },
   card: { backgroundColor: '#fff', borderRadius: 20, padding: 16, gap: 10 },

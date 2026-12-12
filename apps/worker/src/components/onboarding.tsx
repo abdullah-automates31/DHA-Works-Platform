@@ -140,7 +140,7 @@ export function GenderSegment<T extends string>({
               onPress={() => onChange(option.value)}
               style={[styles.segButton, on && styles.segButtonOn]}
             >
-              <Text style={[styles.segText, on && { color: '#fff' }]}>{option.label}</Text>
+              <Text style={[styles.segText, on && { color: colors.onSelected }]}>{option.label}</Text>
             </Pressable>
           );
         })}
@@ -279,7 +279,7 @@ const styles = StyleSheet.create({
 
   seg: { height: 52, flexDirection: 'row', backgroundColor: '#fff', borderRadius: 14, padding: 4, gap: 4, borderWidth: 0 },
   segButton: { flex: 1, height: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  segButtonOn: { backgroundColor: colors.green },
+  segButtonOn: { backgroundColor: colors.selected },
   segText: { fontFamily: fontFamily.bold, fontSize: 13, color: colors.muted },
 
   note: {
@@ -315,7 +315,7 @@ export function Pill({ label, on, onPress }: { label: string; on: boolean; onPre
       onPress={onPress}
       style={[pillStyles.pill, on && pillStyles.pillOn]}
     >
-      <Text style={[pillStyles.text, on && { color: '#fff' }]}>{label}</Text>
+      <Text style={[pillStyles.text, on && { color: colors.onSelected }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -348,7 +348,7 @@ export function NumberField({
 
 const pillStyles = StyleSheet.create({
   pill: { height: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  pillOn: { backgroundColor: colors.green },
+  pillOn: { backgroundColor: colors.selected },
   text: { fontFamily: fontFamily.bold, fontSize: 13, color: colors.ink },
   number: {
     flexDirection: 'row',

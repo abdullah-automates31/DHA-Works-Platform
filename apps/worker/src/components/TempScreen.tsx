@@ -120,7 +120,7 @@ const styles = StyleSheet.create({
   heroBody: { fontFamily: fontFamily.medium, fontSize: 15, lineHeight: 22, color: colors.signIn.heroBody, textAlign: 'center' },
   attBody: { flex: 1, paddingHorizontal: 20, paddingTop: 22, gap: 18, justifyContent: 'flex-start' },
   attReason: {
-    backgroundColor: '#FBEFC6',
+    backgroundColor: '#E0E7F0',
     borderRadius: 18,
     borderLeftWidth: 6,
     borderLeftColor: colors.gold,
@@ -128,7 +128,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     gap: 6,
   },
-  attReasonLabel: { fontFamily: fontFamily.bold, fontSize: 13, color: '#5C4300' },
+  attReasonLabel: { fontFamily: fontFamily.bold, fontSize: 13, color: '#0B3A73' },
   attReasonText: { fontFamily: fontFamily.extrabold, fontSize: 21, lineHeight: 27, color: colors.ink },
   attButtons: { paddingHorizontal: 20 },
 });

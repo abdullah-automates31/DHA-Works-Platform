@@ -27,12 +27,9 @@ test('job card: "Overdue by N days" is part of the visit paragraph and can never
   assert.ok(PARTS.includes("replace(/ /g, '\\u00A0')"), 'the overdue phrase never splits across two lines');
 });
 
-test('overdue visit: Call customer and Contact DHA support are on the card and in the red box, and wrap instead of being clipped (11 Dec)', () => {
-  assert.ok(/overdueActions:\s*\{[^}]*flexWrap:\s*'wrap'/.test(PARTS), 'the card buttons wrap onto a second row');
-  assert.ok(/overdueBtn:\s*\{[^}]*minHeight/.test(PARTS) && !/overdueBtn:\s*\{[^}]*\bheight:/.test(PARTS), 'minHeight, not height: large text is never clipped');
-  assert.ok(/\{overdue \? \(\s*<View style=\{styles\.overdueActions\}>/.test(PARTS), 'only an overdue card has the buttons');
-  assert.ok(PARTS.includes("t('myjobs.callCustomer')") && PARTS.includes("t('myjobs.contactSupport')"), 'the card has both buttons');
-  assert.ok(MY_JOBS.includes('onSupport={openSupport}') && MY_JOBS.includes("router.push('/help')"), 'the list opens Help and support');
+test('job cards have no buttons: Call customer, Contact DHA support and I could not come are on the job screen only, and wrap there (12 Dec)', () => {
+  assert.ok(!/callPhone|overdueActions|overdueBtn|onSupport/.test(PARTS), 'the My jobs card has no action buttons');
+  assert.ok(!MY_JOBS.includes('onSupport') && !MY_JOBS.includes('openSupport'), 'the list passes no action to the card');
   assert.ok(STATUS.includes("router.push('/help')") && STATUS.includes("t('myjobs.callCustomer')"), 'the red box on the job screen has Call customer and Contact DHA support');
   assert.ok(/overdueRow:\s*\{[^}]*flexWrap:\s*'wrap'/.test(STATUS), 'the buttons in the red box wrap');
   assert.ok(STATUS.includes("t('myjobs.overdueCouldNot')"), 'I could not come stays (the normal cancellation request; nothing is cancelled silently)');

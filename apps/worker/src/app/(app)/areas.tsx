@@ -107,7 +107,7 @@ export default function AreasScreen() {
                 }}
                 style={[styles.slot, on && styles.slotOn]}
               >
-                <Text style={[styles.slotText, on && { color: '#fff' }]}>{t('areas.phase', { n: phase })}</Text>
+                <Text style={[styles.slotText, on && { color: colors.onSelected }]}>{t('areas.phase', { n: phase })}</Text>
               </Pressable>
             );
           })}
@@ -143,7 +143,7 @@ const styles = StyleSheet.create({
   count: { fontFamily: fontFamily.bold, fontSize: 12, color: colors.green },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: -6 },
   slot: { width: '23.2%', height: 46, borderRadius: 12, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  slotOn: { backgroundColor: colors.green },
+  slotOn: { backgroundColor: colors.selected },
   slotText: { fontFamily: fontFamily.bold, fontSize: 12, color: colors.ink },
   more: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.mint, borderRadius: 18, padding: 14 },
   moreIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },

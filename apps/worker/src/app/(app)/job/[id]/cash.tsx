@@ -131,7 +131,7 @@ export default function RecordCashScreen() {
                   }}
                   style={[styles.segButton, mode === value && styles.segOn]}
                 >
-                  <Text style={[styles.segText, mode === value && { color: '#fff' }]}>{t(value === 'full' ? 'cash.full' : 'cash.different')}</Text>
+                  <Text style={[styles.segText, mode === value && { color: colors.onSelected }]}>{t(value === 'full' ? 'cash.full' : 'cash.different')}</Text>
                 </Pressable>
               ))}
             </View>
@@ -202,7 +202,7 @@ const styles = StyleSheet.create({
   label: { fontFamily: fontFamily.bold, fontSize: 12, color: colors.muted },
   seg: { height: 52, flexDirection: 'row', backgroundColor: '#fff', borderRadius: 14, padding: 4, gap: 4 },
   segButton: { flex: 1, height: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  segOn: { backgroundColor: colors.green },
+  segOn: { backgroundColor: colors.selected },
   segText: { fontFamily: fontFamily.bold, fontSize: 13, color: colors.muted },
   disabled: { opacity: 0.6 },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

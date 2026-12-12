@@ -25,7 +25,7 @@ import {
 // phone, plot or address, and the distance is only an estimate to the middle of the phase (features/feed/distance.ts).
 const ICONS = { wrench: WrenchIcon, bolt: BoltIcon, snow: SnowIcon, hammer: HammerIcon, brush: BrushIcon, sparkle: SparkleIcon, flame: FlameIcon, tool: ToolIcon };
 const RED = colors.chip.declined;
-const PHOTO_TINTS = ['#CAD7E6', '#F6E7B4'];
+const PHOTO_TINTS = ['#CAD7E6', '#D6DFEB'];
 
 // Memoised: the list re-renders when a page loads or the pull spinner flips, and the cards that did not change are skipped.
 // So `onPress` must be one stable function that receives the job id, and `now` must stay the same between loads.

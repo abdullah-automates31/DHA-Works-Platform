@@ -8,8 +8,8 @@ import { LoadMoreFooter } from '@/components/LoadMoreFooter';
 import { JobCardSkeleton, SkeletonGroup } from '@/components/Skeleton';
 import { MyJobCard } from '@/components/MyJobParts';
 import { statusHref } from '@/features/job/routes';
-import { inTabJob, tabLabel, type MyJobsTab } from '@/features/myjobs/rules';
-import { useMyJobs, useOverdueCount } from '@/features/myjobs/useMyJobs';
+import { inTabJob, type MyJobsTab } from '@/features/myjobs/rules';
+import { useMyJobs } from '@/features/myjobs/useMyJobs';
 import { t } from '@/i18n';
 import { useNow } from '@/lib/useNow';
 import { colors, fontFamily } from '@/theme';
@@ -34,10 +34,6 @@ export default function MyJobsScreen() {
   const openJob = useCallback((id: string) => router.push(statusHref(id)), [router]);
 
   const jobs = data.status === 'ready' ? data.jobs.filter((j) => inTabJob(j, tab, now)) : [];
-  // The number behind "Overdue" (only above 0). On the Overdue tab itself the list on screen is the truth.
-  const loadedOverdue = useOverdueCount();
-  const overdueCount = tab === 'overdue' && data.status === 'ready' ? jobs.length : loadedOverdue;
-  const openSupport = useCallback(() => router.push('/help'), [router]);
 
   return (
     <View style={styles.root}>
@@ -61,8 +57,8 @@ export default function MyJobsScreen() {
               onPress={() => setTab(key)}
               style={[styles.segButton, tab === key && styles.segOn]}
             >
-              <Text style={[styles.segText, tab === key && { color: '#fff' }]} numberOfLines={1}>
-                {key === 'overdue' ? tabLabel(t(label), overdueCount) : t(label)}
+              <Text style={[styles.segText, tab === key && { color: colors.onSelected }]} numberOfLines={1}>
+                {t(label)}
               </Text>
             </Pressable>
           ))}
@@ -93,7 +89,7 @@ export default function MyJobsScreen() {
 
         {/* Every job the worker engaged with opens its status screen (W12); a rejected quote is a plain record. */}
         {jobs.map((job, index) => (
-          <MyJobCard key={job.id} job={job} index={index} now={now} onOpen={openJob} onSupport={openSupport} />
+          <MyJobCard key={job.id} job={job} index={index} now={now} onOpen={openJob} />
         ))}
 
         {data.status === 'ready' ? (
@@ -113,7 +109,7 @@ const styles = StyleSheet.create({
   // Each tab is as wide as its word (plus padding) and grows to share the row. Text keeps the phone's font size: on a large-text or narrow phone the
   // tabs that do not fit flow onto a second row instead of a word breaking ("Complet / ed") or the text shrinking.
   segButton: { flexGrow: 1, flexBasis: 'auto', minHeight: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
-  segOn: { backgroundColor: colors.green },
+  segOn: { backgroundColor: colors.selected },
   segText: { fontFamily: fontFamily.bold, fontSize: 13, color: colors.muted, textAlign: 'center' },
   message: { backgroundColor: colors.mint, borderRadius: 18, padding: 16, gap: 8, marginTop: 4 },
   messageTitle: { fontFamily: fontFamily.extrabold, fontSize: 15, color: colors.greenDark },

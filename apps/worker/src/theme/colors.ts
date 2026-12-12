@@ -4,6 +4,10 @@ export const colors = {
   greenDark: '#082B57',
   greenMid: '#0E4486',
   gold: '#A9CDF6',
+  // Selected / step states: sky blue with dark text. Stars: amber.
+  selected: '#A9CDF6',
+  onSelected: '#0A1F38',
+  star: '#C77700',
   goldOnDark: '#A9CDF6',
   background: '#F4F6F9',
   surface: '#FFFFFF',
@@ -15,7 +19,7 @@ export const colors = {
   placeholder: '#CAD7E6',
   // Status chips: background / text
   chip: {
-    wait: { bg: '#F6E7B4', fg: '#5C4300' },
+    wait: { bg: '#D6DFEB', fg: '#0B3A73' },
     scheduled: { bg: '#D6DFEB', fg: '#0B3A73' },
     inProgress: { bg: '#C3D2E6', fg: '#082B57' },
     done: { bg: '#E3E9F2', fg: '#0E4486' },

@@ -18,7 +18,7 @@ import { ChevronRightIcon, PauseIcon, PlayIcon, UserIcon, UsersIcon } from './ic
 // photos, the description, the voice note, how many others are interested, and a "Verified resident" card with
 // the phase. The resident's name, phone, plot and address are never shown here (docs/DECISIONS.md, UI-UX section 8).
 
-const TILE_TINTS = ['#CAD7E6', '#F6E7B4', '#D6DFEB'];
+const TILE_TINTS = ['#CAD7E6', '#D6DFEB', '#D6DFEB'];
 
 export function PhotoRow({ photos }: { photos: string[] }) {
   const [open, setOpen] = useState<number | null>(null);
@@ -138,13 +138,13 @@ export function VoiceMessage({ uri }: { uri: string | null }) {
 
 export function InterestCard({ title, body }: { title: string; body: string }) {
   return (
-    <View style={[styles.card, styles.rowCard, { backgroundColor: '#FBEFC6' }]}>
+    <View style={[styles.card, styles.rowCard, { backgroundColor: '#E0E7F0' }]}>
       <View style={[styles.ico, { backgroundColor: '#fff' }]}>
-        <UsersIcon size={22} color="#5C4300" />
+        <UsersIcon size={22} color="#0B3A73" />
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={[styles.cardTitle, { color: '#3F2F00' }]}>{title}</Text>
-        <Text style={[styles.sub, { color: '#5C4300' }]}>{body}</Text>
+        <Text style={[styles.cardTitle, { color: '#0B3A73' }]}>{title}</Text>
+        <Text style={[styles.sub, { color: '#0B3A73' }]}>{body}</Text>
       </View>
     </View>
   );
@@ -156,7 +156,7 @@ export function ResidentCard({ jobId, phase, contact }: { jobId: string; phase: 
   return (
     <Pressable accessibilityRole='button' accessibilityLabel={t('job.customerDetails')} onPress={() => router.push(customerHref(jobId))} style={[styles.card, styles.rowCard]}>
       <View style={styles.avatar}>
-        <UserIcon size={22} color='#5C4300' />
+        <UserIcon size={22} color='#0B3A73' />
       </View>
       <View style={{ flex: 1 }}>
         <Text style={styles.cardTitle}>{contact?.name || t('job.customer')}</Text>
@@ -190,7 +190,7 @@ const styles = StyleSheet.create({
   muted: { fontFamily: fontFamily.semibold, fontSize: 12, color: colors.muted },
   sub: { fontFamily: fontFamily.bold, fontSize: 12, lineHeight: 16, color: colors.muted },
   ico: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#F6E7B4', alignItems: 'center', justifyContent: 'center' },
+  avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#D6DFEB', alignItems: 'center', justifyContent: 'center' },
   verified: { height: 22, paddingHorizontal: 8, borderRadius: 11, backgroundColor: colors.mint, justifyContent: 'center' },
   verifiedText: { fontFamily: fontFamily.extrabold, fontSize: 11, color: colors.green },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },

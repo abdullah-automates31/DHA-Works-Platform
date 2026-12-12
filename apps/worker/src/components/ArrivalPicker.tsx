@@ -63,7 +63,7 @@ export function ArrivalPicker({
               }}
               style={[styles.chip, on && styles.chipOn]}
             >
-              <Text style={[styles.chipText, on && { color: '#fff' }]} numberOfLines={1}>
+              <Text style={[styles.chipText, on && { color: colors.onSelected }]} numberOfLines={1}>
                 {slot.label}
               </Text>
             </Pressable>
@@ -82,7 +82,7 @@ export function ArrivalPicker({
             }}
             style={[styles.chip, styles.otherChip, custom && styles.chipOn]}
           >
-            <Text style={[styles.chipText, custom && { color: '#fff' }]} numberOfLines={1}>
+            <Text style={[styles.chipText, custom && { color: colors.onSelected }]} numberOfLines={1}>
               {t('quote.arrivalOther')}
             </Text>
           </Pressable>
@@ -117,7 +117,7 @@ export function ArrivalPicker({
             <View style={styles.ampm}>
               {[false, true].map((isPm) => (
                 <Pressable key={String(isPm)} accessibilityRole="radio" accessibilityState={{ selected: pm === isPm }} onPress={() => update({ pm: isPm })} style={[styles.ampmBtn, pm === isPm && styles.chipOn]}>
-                  <Text style={[styles.chipText, pm === isPm && { color: '#fff' }]}>{isPm ? 'PM' : 'AM'}</Text>
+                  <Text style={[styles.chipText, pm === isPm && { color: colors.onSelected }]}>{isPm ? 'PM' : 'AM'}</Text>
                 </Pressable>
               ))}
             </View>
@@ -142,13 +142,13 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { minWidth: 82, paddingHorizontal: 12, height: 40, borderRadius: 20, backgroundColor: '#fff', borderWidth: 1.5, borderColor: 'rgba(8,43,87,0.18)', alignItems: 'center', justifyContent: 'center' },
   otherChip: { borderStyle: 'dashed' },
-  chipOn: { backgroundColor: colors.green, borderColor: colors.green },
+  chipOn: { backgroundColor: colors.selected, borderColor: colors.selected },
   chipText: { fontFamily: fontFamily.bold, fontSize: 13, color: colors.ink },
   empty: { fontFamily: fontFamily.semibold, fontSize: 13, lineHeight: 19, color: colors.muted },
   customBox: { backgroundColor: '#fff', borderRadius: 16, padding: 12, gap: 8, borderWidth: 1.5, borderColor: 'rgba(8,43,87,0.18)' },
   customLabel: { fontFamily: fontFamily.bold, fontSize: 12, color: colors.muted },
   customRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  input: { width: 64, height: 44, borderRadius: 14, borderWidth: 1.5, borderColor: 'rgba(8,43,87,0.18)', textAlign: 'center', fontFamily: fontFamily.extrabold, fontSize: 16, color: colors.ink, backgroundColor: '#F4F6F9' },
+  input: { width: 64, height: 44, borderRadius: 14, borderWidth: 1.5, borderColor: colors.signIn.fieldBorder, textAlign: 'center', fontFamily: fontFamily.extrabold, fontSize: 16, color: colors.ink, backgroundColor: '#F4F6F9' },
   inputBad: { borderColor: '#B3261E' },
   colon: { fontFamily: fontFamily.extrabold, fontSize: 18, color: colors.ink },
   ampm: { flexDirection: 'row', gap: 6, marginLeft: 4 },

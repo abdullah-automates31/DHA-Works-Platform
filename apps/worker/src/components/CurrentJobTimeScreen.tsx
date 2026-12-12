@@ -119,7 +119,7 @@ export function CurrentJobTimeScreen({
               }}
               style={[styles.freeBy, freeBy && styles.on]}
             >
-              <Text style={[styles.freeByText, freeBy && { color: '#fff' }]}>{t('quote.ctFreeBy', { when: visitWhen })}</Text>
+              <Text style={[styles.freeByText, freeBy && { color: colors.onSelected }]}>{t('quote.ctFreeBy', { when: visitWhen })}</Text>
             </Pressable>
           ) : null}
           <View style={styles.chips}>
@@ -136,7 +136,7 @@ export function CurrentJobTimeScreen({
                   }}
                   style={[styles.pill, on && styles.on]}
                 >
-                  <Text style={[styles.pillText, on && { color: '#fff' }]}>{chipLabel(m)}</Text>
+                  <Text style={[styles.pillText, on && { color: colors.onSelected }]}>{chipLabel(m)}</Text>
                 </Pressable>
               );
             })}
@@ -202,7 +202,7 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   pill: { height: 40, paddingHorizontal: 18, borderRadius: 20, backgroundColor: '#fff', justifyContent: 'center' },
   pillText: { fontFamily: fontFamily.bold, fontSize: 13, color: colors.ink },
-  on: { backgroundColor: colors.green },
+  on: { backgroundColor: colors.selected },
   label: { fontFamily: fontFamily.bold, fontSize: 12, color: colors.muted, marginTop: 4 },
   input: { height: 50, borderRadius: 14, backgroundColor: '#fff', paddingHorizontal: 14, fontFamily: fontFamily.bold, fontSize: 17, color: colors.ink },
   inputBad: { borderWidth: 1.5, borderColor: colors.chip.declined.fg },

@@ -4,7 +4,6 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   SEGMENTS,
   chipFor,
-  dialable,
   initials,
   jobKind,
   primaryAction,
@@ -20,7 +19,6 @@ import {
 } from '@/features/myjobs/rules';
 import { formatRupees } from '@/features/home/format';
 import { t } from '@/i18n';
-import { callPhone } from '@/lib/call';
 import { colors, fontFamily } from '@/theme';
 
 import { CheckIcon, UserIcon } from './icons';
@@ -43,14 +41,14 @@ export function ProgressBar({ kind }: { kind: JobKind }) {
   return (
     <View style={styles.bar} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: SEGMENTS, now: on }}>
       {Array.from({ length: SEGMENTS }, (_, i) => (
-        <View key={i} style={[styles.segment, i < on && { backgroundColor: colors.green }]} />
+        <View key={i} style={[styles.segment, i < on && { backgroundColor: colors.selected }]} />
       ))}
     </View>
   );
 }
 
 const TINTS = [
-  { bg: '#F6E7B4', fg: '#5C4300' },
+  { bg: '#D6DFEB', fg: '#0B3A73' },
   { bg: '#D6DFEB', fg: '#0B3A73' },
 ];
 
@@ -74,25 +72,21 @@ export function whoLine(job: MyJob): string {
     : t('myjobs.customerPhase', { phase: job.phase });
 }
 
-/** One card of W11. The whole card opens the job status screen (W12), where every action lives (create quote, start job, mark complete, record cash); only an overdue visit adds Call customer and Contact DHA support. */
+/** One card of W11. The whole card opens the job status screen (W12), where every action lives (create quote, start job, mark complete, record cash); the card itself has no buttons (call, start, quote, cash, help are all on that screen). */
 // Memoised like FeedJobCard: the handler takes the job id and must be a stable function.
 export const MyJobCard = memo(function MyJobCard({
   job,
   index,
   onOpen,
-  onSupport,
   now,
 }: {
   job: MyJob;
   index: number;
   onOpen: (id: string) => void;
-  /** Opens Help and support; only the overdue card shows the button. Must be a stable function (the card is memoised). */
-  onSupport?: () => void;
   now: Date;
 }) {
   const kind = jobKind(job);
   const overdue = isOverdue(kind, job.scheduledStart, now);
-  const phone = dialable(job.residentPhone);
   // A rejected quote is a plain record: the card cannot be opened (and shows no details).
   const canOpen = kind !== 'not_chosen';
   const action = primaryAction(kind, job.cashRecorded === true);
@@ -130,22 +124,6 @@ export const MyJobCard = memo(function MyJobCard({
             {visit}
             {overdue ? <Text style={styles.overdueText}>{` ${overdueByText(job.scheduledStart, now).replace(/ /g, '\u00A0')}`}</Text> : null}
           </Text>
-        </View>
-      ) : null}
-
-      {/* An overdue visit is the one card with buttons: the worker can call the customer or ask DHA for help without opening the job first. */}
-      {overdue ? (
-        <View style={styles.overdueActions}>
-          {phone ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={t('myjobs.callCustomer')} onPress={() => void callPhone(phone)} style={[styles.overdueBtn, styles.overdueBtnCall]}>
-              <Text style={styles.overdueBtnCallText}>{t('myjobs.callCustomer')}</Text>
-            </Pressable>
-          ) : null}
-          {onSupport ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={t('myjobs.contactSupport')} onPress={onSupport} style={[styles.overdueBtn, styles.overdueBtnSupport]}>
-              <Text style={styles.overdueBtnSupportText}>{t('myjobs.contactSupport')}</Text>
-            </Pressable>
-          ) : null}
         </View>
       ) : null}
 
@@ -209,12 +187,6 @@ const styles = StyleSheet.create({
   visitText: { flex: 1, fontFamily: fontFamily.bold, fontSize: 13, color: colors.muted },
   overdueText: { fontFamily: fontFamily.extrabold, fontSize: 13, color: '#99191A' },
   // The two buttons share the row and wrap onto a second line on a narrow or large-text phone; minHeight, not height, so the text is never clipped.
-  overdueActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  overdueBtn: { flexGrow: 1, flexBasis: 'auto', minHeight: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 8 },
-  overdueBtnCall: { backgroundColor: colors.mint },
-  overdueBtnCallText: { fontFamily: fontFamily.extrabold, fontSize: 13, color: colors.greenDark, textAlign: 'center' },
-  overdueBtnSupport: { borderWidth: 2, borderColor: colors.green, backgroundColor: '#fff' },
-  overdueBtnSupportText: { fontFamily: fontFamily.extrabold, fontSize: 13, color: colors.green, textAlign: 'center' },
   due: { flex: 1, fontFamily: fontFamily.bold, fontSize: 13, color: colors.muted },
   timeline: { backgroundColor: '#fff', borderRadius: 20, paddingVertical: 14, paddingHorizontal: 16 },
   step: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },

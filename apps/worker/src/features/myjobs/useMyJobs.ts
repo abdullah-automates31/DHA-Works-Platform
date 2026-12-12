@@ -1,5 +1,3 @@
-import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
 
 import { useLiveRefresh } from '@/features/live/useLiveRefresh';
 import { mergeById, splitPage } from '@/lib/paging';
@@ -182,31 +180,6 @@ async function fetchOverdue(): Promise<MyJobsState | null> {
   if (error) return null;
   const jobs = (data ?? []).map((r) => toMyJob(r as Row)).filter((j) => isOverdue(jobKind(j), j.scheduledStart));
   return { jobs, hasMore: false, consumed: jobs.length };
-}
-
-/**
- * How many of the worker's visits are overdue, for the number on the Overdue tab (the tab list itself is only loaded when it is open).
- * Same rule as fetchOverdue; counts only, no rows. Reloads when the screen comes back to the front and on a new notification.
- */
-export function useOverdueCount(): number {
-  const [count, setCount] = useState(0);
-  const load = useCallback(async () => {
-    const cutoff = new Date(Date.now() - OVERDUE_HOURS * 3_600_000).toISOString();
-    const { count: n, error } = await supabase
-      .from('worker_jobs')
-      .select('id', { count: 'exact', head: true })
-      .eq('is_mine', true)
-      .eq('status', 'scheduled')
-      .lt('scheduled_start', cutoff);
-    if (!error && n !== null) setCount(n);
-  }, []);
-  useFocusEffect(
-    useCallback(() => {
-      void load();
-    }, [load]),
-  );
-  useLiveRefresh(() => void load());
-  return count;
 }
 
 function fetchFirst(view: MyJobsView, count: number): Promise<MyJobsState | null> {

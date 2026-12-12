@@ -391,7 +391,7 @@ function Choice({ label, on, disabled, onPress }: { label: string; on: boolean; 
       onPress={disabled ? undefined : onPress}
       style={[styles.pill, on && styles.pillOn, disabled && { opacity: 0.4 }]}
     >
-      <Text style={[styles.pillText, on && { color: '#fff' }]} numberOfLines={1}>
+      <Text style={[styles.pillText, on && { color: colors.onSelected }]} numberOfLines={1}>
         {label}
       </Text>
     </Pressable>
@@ -439,7 +439,7 @@ const styles = StyleSheet.create({
   itemsTotalValue: { fontFamily: fontFamily.extrabold, fontSize: 14, color: colors.ink },
   pills: { flexDirection: 'row', gap: 6 },
   pill: { flex: 1, minWidth: 0, height: 40, borderRadius: 20, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  pillOn: { backgroundColor: colors.green },
+  pillOn: { backgroundColor: colors.selected },
   pillText: { fontFamily: fontFamily.bold, fontSize: 13, color: colors.ink },
   preview: { backgroundColor: '#fff', borderRadius: 20, paddingVertical: 14, paddingHorizontal: 16, gap: 6, borderWidth: 1.5, borderColor: 'rgba(8,43,87,0.18)' },
   previewTitle: { fontFamily: fontFamily.bold, fontSize: 12, letterSpacing: 0.6, color: colors.muted },

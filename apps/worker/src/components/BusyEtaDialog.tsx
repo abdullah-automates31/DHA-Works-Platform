@@ -51,7 +51,7 @@ export function BusyEtaDialog({
               const on = minutes === m;
               return (
                 <Pressable key={m} accessibilityRole="button" accessibilityLabel={busyEtaLabel(m)} onPress={() => setText(String(m))} style={[styles.chip, on && styles.chipOn]}>
-                  <Text style={[styles.chipText, on && { color: '#fff' }]}>{busyEtaLabel(m)}</Text>
+                  <Text style={[styles.chipText, on && { color: colors.onSelected }]}>{busyEtaLabel(m)}</Text>
                 </Pressable>
               );
             })}
@@ -83,10 +83,10 @@ const styles = StyleSheet.create({
   title: { fontFamily: fontFamily.extrabold, fontSize: 18, color: colors.greenDark },
   body: { fontFamily: fontFamily.semibold, fontSize: 13.5, lineHeight: 20, color: colors.muted },
   label: { fontFamily: fontFamily.bold, fontSize: 12, color: colors.muted, marginTop: 4 },
-  input: { height: 52, borderRadius: 14, borderWidth: 1.5, borderColor: colors.mint, paddingHorizontal: 14, fontFamily: fontFamily.extrabold, fontSize: 22, color: colors.ink },
+  input: { height: 52, borderRadius: 14, borderWidth: 1.5, borderColor: colors.signIn.fieldBorder, paddingHorizontal: 14, fontFamily: fontFamily.extrabold, fontSize: 22, color: colors.ink },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { height: 38, paddingHorizontal: 14, borderRadius: 19, backgroundColor: colors.mint, alignItems: 'center', justifyContent: 'center' },
-  chipOn: { backgroundColor: colors.green },
+  chipOn: { backgroundColor: colors.selected },
   chipText: { fontFamily: fontFamily.bold, fontSize: 13, color: colors.ink },
   error: { fontFamily: fontFamily.bold, fontSize: 12.5, color: '#B3261E' },
   send: { height: 50, borderRadius: 25, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
