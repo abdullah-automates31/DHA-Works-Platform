@@ -1,7 +1,7 @@
 *{box-sizing:border-box}
 :root{--g:#0B3A73;--gd:#082B57;--gold:#A9CDF6;--bg:#F4F6F9;--ink:#0A1F38;--mut:#3D4E5B;--line:#DBE4EE}
 .app{display:flex;min-height:960px;width:100%;font-family:var(--font-jakarta),'Plus Jakarta Sans',sans-serif;color:var(--ink);background:var(--bg);font-size:14px;line-height:1.4}
-.nav{width:248px;flex:none;background:radial-gradient(120% 30% at 100% 0%,rgba(125,185,250,.16) 0%,rgba(125,185,250,0) 70%),linear-gradient(175deg,#0E4486 0%,#0B3A73 45%,#092F5E 100%);color:#fff;display:flex;flex-direction:column;padding:24px 16px;gap:4px}
+.nav{width:248px;flex:none;background:linear-gradient(180deg,#0C3D7A 0%,#0B3A73 55%,#0A3468 100%);color:#fff;display:flex;flex-direction:column;padding:24px 16px;gap:4px}
 .gsrch{display:flex;align-items:center;gap:8px;height:38px;margin:0 4px 10px;padding:0 12px;border-radius:12px;background:rgba(255,255,255,.1);border:1.5px solid rgba(255,255,255,.16);color:#CCD8E6}
 .gsrch input{flex:1;min-width:0;border:0;outline:0;background:none;color:#fff;font:inherit;font-size:13.5px;font-weight:600}
 .gsrch input::placeholder{color:#B2C4DA}
@@ -13,7 +13,7 @@
 .brand span{font-size:12px;color:#B2C4DA;font-weight:600}
 .ni{display:flex;align-items:center;gap:12px;height:44px;padding:0 12px;border-radius:12px;color:#CCD8E6;text-decoration:none;font-weight:600;font-size:14px}
 .ni:hover{background:rgba(255,255,255,.08)}
-.ni.on{background:#A9CDF6;color:#0A1F38;font-weight:800}.ni.on .n{background:#0B3A73;color:#fff}
+.ni.on{background:rgba(169,205,246,.16);color:#fff;font-weight:800}
 .ni svg,.ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .ni .n{margin-left:auto;background:var(--gold);color:#0A1F38;border-radius:10px;font-size:12px;font-weight:800;padding:1px 8px}
 .ni .n.r{background:#C8402F;color:#fff}
@@ -50,7 +50,7 @@
 .tbl a.lnk{color:var(--g);font-weight:800;text-decoration:none}
 .tbl a.lnk:hover{text-decoration:underline}
 .chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:13px;font-size:12px;font-weight:800;white-space:nowrap}
-.c-ok{background:#DBE3ED;color:#0B3A73}.c-wait{background:#FBEFC6;color:#5C4300}.c-red{background:#FADCDA;color:#99191A}.c-blue{background:#D9E9F7;color:#1F4A70}.c-pur{background:#E7DDF7;color:#43297A}.c-gray{background:#E3E9F2;color:#2A3A4A}
+.c-ok{background:#E4EDF9;color:#0B3A73;box-shadow:inset 0 0 0 1px #BFD3EC}.c-wait{background:#FBEFC6;color:#5C4300}.c-red{background:#FADCDA;color:#99191A}.c-blue{background:#C3D2E6;color:#082B57}.c-pur{background:#E7DDF7;color:#43297A}.c-gray{background:#E8EBEF;color:#3D4E5B}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 18px;border-radius:20px;border:0;font:inherit;font-weight:800;font-size:14px;cursor:pointer;text-decoration:none;background:var(--g);color:#fff;white-space:nowrap}
 .btn.out{background:#fff;color:var(--g);border:1.5px solid var(--g)}.btn.sm{height:34px;padding:0 14px;font-size:13px}.btn.red{background:#C0392B;color:#fff}.btn.soft{background:#E9EEF6;color:var(--gd)}.btn.gold{background:var(--gold);color:#0A1F38}.btn.rs{background:#FADCDA;color:#99191A}.btn.full{width:100%}
 .btn.off{opacity:.4;pointer-events:none}
@@ -100,7 +100,7 @@ textarea.inp{height:92px;padding:12px;resize:none;line-height:1.45}
 .tbl tbody tr{transition:background .12s}
 .tbl tbody tr:hover td{background:#F5F8FC}
 .ni{transition:background .12s,color .12s}
-.ni.on{box-shadow:none}
+.ni.on{box-shadow:inset 4px 0 0 #A9CDF6}
 .btn{transition:filter .12s,background .12s}
 .btn:hover{filter:brightness(1.07)}
 .btn.out:hover,.btn.soft:hover,.btn.rs:hover{filter:none;background:#E9EEF6}
@@ -233,3 +233,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
 .pwbtn:focus-visible{outline:2px solid var(--g);outline-offset:1px}
 /* Analytics: the monthly report prints without the sidebar, header buttons or links (browser print / Save as PDF). */
 @media print{.nav,.skip,.noprint,.top .btn{display:none!important}.app{display:block;min-height:0;background:#fff}.top{border:0;padding:0 0 12px}.ct{padding:0}.card,.tw{box-shadow:none;border-color:#ccc}.report .tbl{font-size:12px}.report .tbl td,.report .tbl th{padding:7px 10px}details{display:none}}
+/* Review fixes (13 Dec): cards stand out from the page, timeline connector readable */
+.card,.tw,.ctab{border-color:#CFDAE7}
+.card,.tw{box-shadow:0 1px 2px rgba(8,43,87,.06),0 4px 14px rgba(8,43,87,.05)}
+.tl i.ok{background:#6F97C8}
