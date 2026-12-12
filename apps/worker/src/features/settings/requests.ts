@@ -117,35 +117,3 @@ export function parseRequests(rows: readonly RawRequest[] | null | undefined): M
   }
   return out;
 }
-
-// ---------------------------------------------------------------- my phones
-export type MySession = { id: string; current: boolean; label: 'android' | 'iphone' | 'other'; lastActive: string | null };
-
-/** "okhttp/4", "Dalvik/2.1 (Linux; Android 14)", "iPhone" ... -> a plain word. Never shows the raw string. */
-export function deviceKind(userAgent: string | null | undefined): MySession['label'] {
-  const ua = (userAgent ?? '').toLowerCase();
-  if (ua.includes('android') || ua.includes('okhttp') || ua.includes('dalvik')) return 'android';
-  if (ua.includes('iphone') || ua.includes('ios') || ua.includes('cfnetwork') || ua.includes('ipad')) return 'iphone';
-  return 'other';
-}
-
-export function parseSessions(rows: readonly RawRequest[] | null | undefined): MySession[] {
-  const out: MySession[] = [];
-  for (const r of rows ?? []) {
-    if (typeof r.id !== 'string') continue;
-    out.push({ id: r.id, current: r.is_current === true, label: deviceKind(typeof r.user_agent === 'string' ? r.user_agent : null), lastActive: typeof r.last_active === 'string' ? r.last_active : null });
-  }
-  return out;
-}
-
-export type SignOutClient = { signOutOthers(keepToken: string | null): PromiseLike<{ data: number | null; error: Err }> };
-
-/** Signs out every other phone; the number of phones signed out, or a failure. */
-export async function signOutOtherPhones(client: SignOutClient, keepToken: string | null): Promise<{ ok: true; count: number } | { ok: false; key: RequestErrorKey }> {
-  try {
-    const { data, error } = await client.signOutOthers(keepToken);
-    return error ? { ok: false, key: keyFor(error) } : { ok: true, count: typeof data === 'number' ? data : 0 };
-  } catch {
-    return { ok: false, key: 'settings.errors.network' };
-  }
-}

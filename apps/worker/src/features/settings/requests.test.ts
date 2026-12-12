@@ -2,12 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  deviceKind,
   parseRequests,
-  parseSessions,
   sendDocumentUpdate,
   sendSupport,
-  signOutOtherPhones,
   supportState,
   type DocumentUpdateClient,
   type SupportClient,
@@ -99,19 +96,4 @@ test('requests are parsed and malformed rows dropped', () => {
   ]);
   assert.deepEqual(closure.map((x) => [x.kind, x.status]), [['deactivation', 'withdrawn'], ['deactivation', 'rejected']]);
   assert.equal(closure[1]?.reply, 'Finish your job');
-});
-
-test('phones: a plain word, never the raw user agent', () => {
-  assert.equal(deviceKind('okhttp/4.12.0'), 'android');
-  assert.equal(deviceKind('Dalvik/2.1.0 (Linux; U; Android 14)'), 'android');
-  assert.equal(deviceKind('MyApp/1 CFNetwork/1494 Darwin/23'), 'iphone');
-  assert.equal(deviceKind(null), 'other');
-  const s = parseSessions([{ id: 's1', is_current: true, user_agent: 'okhttp/4', last_active: '2026-11-19T10:00:00Z' }, { id: 's2', user_agent: 'x' }, { nope: 1 }]);
-  assert.deepEqual(s.map((x) => [x.id, x.current, x.label]), [['s1', true, 'android'], ['s2', false, 'other']]);
-});
-
-test('sign out the other phones: count back, errors mapped', async () => {
-  assert.deepEqual(await signOutOtherPhones({ signOutOthers: () => Promise.resolve({ data: 2, error: null }) }, 'tok'), { ok: true, count: 2 });
-  assert.deepEqual(await signOutOtherPhones({ signOutOthers: () => Promise.resolve({ data: null, error: { message: 'no' } }) }, null), { ok: false, key: 'settings.errors.generic' });
-  assert.deepEqual(await signOutOtherPhones({ signOutOthers: () => Promise.reject(new Error('x')) }, null), { ok: false, key: 'settings.errors.network' });
 });
