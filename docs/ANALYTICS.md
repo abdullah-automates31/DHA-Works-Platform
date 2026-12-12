@@ -4,8 +4,8 @@ Status: **Built 9 Dec 2026** (all phases, owner: "all phases and create the anal
 (`20261209100000_admin_analytics.sql`) and **0112** (`20261209110000_dashboard_completed_from_jobs.sql`) and **0114**
 (`20261209140000_analytics_export_no_free_text.sql`, found in the live check: the dues export still carried the free-text
 `waive_reason`; exports now also return their column order) are applied on TEST and DEV. **0116**
-(`20261211100000_analytics_speed.sql`, 11 Dec: monthly report 3.4 s to 0.4 s, event index) is written and applied on TEST
-only, NOT committed and NOT on DEV (section 10a). pgTAP `supabase/tests/admin_analytics.test.sql` (proved able to fail with three wrong versions: UTC buckets, last approval
+(`20261211100000_analytics_speed.sql`, 11 Dec: monthly report 3.4 s to 0.4 s, event index) is applied on TEST and DEV
+(owner approved it for DEV on 12 Dec; commit `d17eae3`; section 10a). pgTAP `supabase/tests/admin_analytics.test.sql` (proved able to fail with three wrong versions: UTC buckets, last approval
 instead of first, plain average instead of the weighted score); portal `/analytics` (seven sections, CSV exports) and
 `/analytics/monthly` (printable). Checked live on 9 Dec in Chrome against DEV: all 7 sections x 10 periods load, the
 figures match independent SQL counts (jobs, completed, fees, rating), Dashboard and Analytics agree on completed jobs, and
@@ -462,8 +462,8 @@ compute size, and this test must be run again on it before release (section 13, 
 exists and is partial, the helper not callable by app roles); proved able to fail on the 0111 definitions without the
 index (3 of 5 failed). `admin_analytics.test.sql` (known figures, including the monthly report) passes with 0116. The
 new and old functions returned identical JSON for 7 periods (7 days to 24 months, last month, an empty period).
-**Open:** one run of all 75 pgTAP files on TEST with 0116 reported "1 of 75 file(s) did not pass", and the line naming
-the file was lost; the re-run was stopped by the PC running out of memory. Find that file before 0116 is committed.
+One full run right after a TEST reset reported "1 of 75 file(s) did not pass" (name lost); on 12 Dec all 75 files were
+run again one by one with 0116 and all passed, so the failure was not reproduced. **12 Dec: approved by the owner for DEV ("yes"), all 75 pgTAP files passed on TEST one by one (the earlier "1 of 75" did not come back), committed as `d17eae3` and applied on DEV; checked on DEV: index present, 4 materialized CTEs, November monthly report 125 posted = direct count.**
 
 ---
 

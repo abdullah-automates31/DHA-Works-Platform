@@ -506,7 +506,8 @@ The owner asked for the Workers page to become a full verification workflow (doc
 
 - The owner asked me to load-test the admin portal myself (finished Analytics functions on large data, several staff at
   once) and then said "yes" to finding the cause and building the fix as migration 0116, **applied on TEST only, DEV not
-  touched**. 0116 needs its own approval before it goes to DEV (results: docs/ANALYTICS.md section 10a).
+  touched**. 0116 needs its own approval before it goes to DEV (results: docs/ANALYTICS.md section 10a). **12 Dec: approved for DEV
+  ("yes"); applied.** The summary table and the production compute size: "not yet decided".
 - A summary table for Analytics (to bring Overview for 12 and 24 months under 1 s) is NOT built: it is the owner's call
   (docs/OPEN-QUESTIONS.md, 11 Dec).
 
