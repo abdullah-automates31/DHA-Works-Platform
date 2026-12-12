@@ -1,7 +1,7 @@
 *{box-sizing:border-box}
 :root{--g:#0B3A73;--gd:#082B57;--gold:#A9CDF6;--bg:#F4F6F9;--ink:#0A1F38;--mut:#3D4E5B;--line:#DBE4EE}
 .app{display:flex;min-height:960px;width:100%;font-family:var(--font-jakarta),'Plus Jakarta Sans',sans-serif;color:var(--ink);background:var(--bg);font-size:14px;line-height:1.4}
-.nav{width:248px;flex:none;background:var(--gd);color:#fff;display:flex;flex-direction:column;padding:24px 16px;gap:4px}
+.nav{width:248px;flex:none;background:radial-gradient(120% 40% at 100% 0%,rgba(125,185,250,.45) 0%,rgba(125,185,250,0) 70%),radial-gradient(110% 45% at 0% 100%,rgba(4,18,46,.8) 0%,rgba(4,18,46,0) 75%),linear-gradient(170deg,#1457A8 0%,#0B3A73 38%,#082B57 72%,#061A3D 100%);color:#fff;display:flex;flex-direction:column;padding:24px 16px;gap:4px}
 .gsrch{display:flex;align-items:center;gap:8px;height:38px;margin:0 4px 10px;padding:0 12px;border-radius:12px;background:rgba(255,255,255,.1);border:1.5px solid rgba(255,255,255,.16);color:#CCD8E6}
 .gsrch input{flex:1;min-width:0;border:0;outline:0;background:none;color:#fff;font:inherit;font-size:13.5px;font-weight:600}
 .gsrch input::placeholder{color:#B2C4DA}
