@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { t } from '@/i18n';
 import { colors, fontFamily } from '@/theme';
@@ -7,9 +8,25 @@ import { colors, fontFamily } from '@/theme';
 import { Crest } from './Crest';
 import { CashIcon, PinIcon, ShieldCheckIcon } from './icons';
 
-// Green top block of the sign-in screen (W01): crest, brand, headline, body and three chips.
+// Navy top block of the sign-in screen (W01): crest, brand, headline, body and three chips.
 // Values come from worker/screens/Main.dc.html; the mock's 54px top padding includes a ~40px status bar,
 // so the real safe-area inset replaces that part.
+// Soft diagonal gradient behind the hero (react-native-svg, so no extra native module).
+function HeroGradient() {
+  return (
+    <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none" pointerEvents="none">
+      <Defs>
+        <LinearGradient id="heroGrad" x1="1" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor="#2D6FB8" />
+          <Stop offset="0.5" stopColor="#0F4686" />
+          <Stop offset="1" stopColor="#072A55" />
+        </LinearGradient>
+      </Defs>
+      <Rect x="0" y="0" width="100%" height="100%" fill="url(#heroGrad)" />
+    </Svg>
+  );
+}
+
 export function AuthHero({ compact = false }: { compact?: boolean }) {
   const insets = useSafeAreaInsets();
   const chips = [
@@ -34,6 +51,7 @@ export function AuthHero({ compact = false }: { compact?: boolean }) {
   if (compact) {
     return (
       <View style={[styles.hero, { paddingTop: insets.top + 10, paddingBottom: 16 }]}>
+        <HeroGradient />
         <View style={styles.ring} />
         {brandRow}
       </View>
@@ -42,6 +60,7 @@ export function AuthHero({ compact = false }: { compact?: boolean }) {
 
   return (
     <View style={[styles.hero, { paddingTop: insets.top + 14, height: 328 + insets.top }]}>
+      <HeroGradient />
       <View style={styles.ring} />
       {brandRow}
       <Text style={styles.headline}>
@@ -87,7 +106,7 @@ const styles = StyleSheet.create({
   brandSub: { fontFamily: fontFamily.semibold, fontSize: 11.5, color: colors.signIn.heroSubtitle, marginTop: 3 },
   headline: {
     marginTop: 32,
-    fontFamily: fontFamily.extrabold,
+    fontFamily: fontFamily.extraboldItalic,
     fontSize: 32,
     lineHeight: 36,
     letterSpacing: -0.4,
@@ -95,7 +114,7 @@ const styles = StyleSheet.create({
   },
   body: {
     marginTop: 12,
-    fontFamily: fontFamily.regular,
+    fontFamily: fontFamily.regularItalic,
     fontSize: 14.5,
     lineHeight: 22,
     color: colors.signIn.heroBody,
