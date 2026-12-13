@@ -237,3 +237,9 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
 .card,.tw,.ctab{border-color:#CFDAE7}
 .card,.tw{box-shadow:0 1px 2px rgba(8,43,87,.06),0 4px 14px rgba(8,43,87,.05)}
 .tl i.ok{background:#6F97C8}
+/* Analytics chart hover: a tooltip card in the portal theme, CSS only (no client JavaScript). */
+.chart .ccol .chl{fill:transparent}
+.chart .ccol:hover .chl{fill:rgba(169,205,246,.22)}
+.chart .ccol .ctip{opacity:0;pointer-events:none;transition:opacity .12s ease;filter:drop-shadow(0 6px 14px rgba(10,31,56,.28))}
+.chart .ccol:hover .ctip{opacity:1}
+.chart svg text{font-family:inherit}

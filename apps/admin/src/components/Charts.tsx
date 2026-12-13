@@ -69,12 +69,32 @@ export function TrendChart({ rows, series, grain, title, money = false, note }: 
           }),
         )}
         <line x1={PAD.l} x2={W - PAD.r} y1={PAD.t + ih} y2={PAD.t + ih} stroke="#B7C6D8" strokeWidth={1} />
-        {/* hover: one invisible column per bucket with every series in its title */}
-        {rows.map((r, i) => (
-          <rect key={`h-${r.b}`} x={PAD.l + i * slot} y={PAD.t} width={slot} height={ih} fill="transparent">
-            <title>{`${bucketLabel(r.b, grain)}\n${series.map((s) => `${s.label}: ${fmt(val(r, s.key))}`).join('\n')}`}</title>
-          </rect>
-        ))}
+        {/* hover: one column per bucket; its tooltip card (portal theme) is shown by CSS only (.ctip in admin.css) */}
+        {rows.map((r, i) => {
+          const head = bucketLabel(r.b, grain);
+          const lines = series.map((s) => ({ s, v: fmt(val(r, s.key)) }));
+          const tw = Math.max(head.length * 7.2, ...lines.map((l) => (l.s.label.length + l.v.length) * 6.8 + 34)) + 24;
+          const th = 30 + lines.length * 18;
+          const cx = PAD.l + i * slot + slot / 2;
+          const tx = cx + 12 + tw <= W - 2 ? cx + 12 : Math.max(2, cx - 12 - tw);
+          const ty = PAD.t + 2;
+          return (
+            <g key={`h-${r.b}`} className="ccol">
+              <rect className="chl" x={PAD.l + i * slot} y={PAD.t} width={slot} height={ih} rx={4} />
+              <g className="ctip" aria-hidden="true">
+                <rect x={tx} y={ty} width={tw} height={th} rx={10} fill="#0B3A73" stroke="#A9CDF6" strokeOpacity={0.35} />
+                <text x={tx + 12} y={ty + 19} fontSize={12} fontWeight={800} fontStyle="italic" fill="#FFFFFF">{head}</text>
+                {lines.map((l, k) => (
+                  <g key={l.s.key}>
+                    <rect x={tx + 12} y={ty + 30 + k * 18} width={9} height={9} rx={2} fill={SERIES_COLORS[k]} stroke="#FFFFFF" strokeWidth={1.2} />
+                    <text x={tx + 28} y={ty + 38.5 + k * 18} fontSize={11.5} fontWeight={600} fill="#CCD8E6">{l.s.label}</text>
+                    <text x={tx + tw - 12} y={ty + 38.5 + k * 18} textAnchor="end" fontSize={11.5} fontWeight={800} fill="#FFFFFF">{l.v}</text>
+                  </g>
+                ))}
+              </g>
+            </g>
+          );
+        })}
         {empty ? <text x={PAD.l + iw / 2} y={PAD.t + ih / 2} textAnchor="middle" fontSize={13} fill="#4B5B66">Nothing in this period</text> : null}
       </svg>
       <figcaption className="row wrap" style={{ gap: '6px 18px', marginTop: 6 }}>
