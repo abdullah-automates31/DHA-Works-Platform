@@ -360,6 +360,30 @@ select is((private.dues_summary('00000000-0000-0000-0000-0000000000b1') ->> 'owe
 select is(private.dues_reminders(), 1, 'a reminder goes to the worker whose due is within a day');
 select is(private.dues_reminders(), 0, 'and only once a day');
 select is((select count(*) from public.notifications where type = 'dues_reminder'), 1::bigint, 'one reminder notice');
+
+-- 10b. Escalation for dues that stay unpaid (0117): one warning at 3 days, one staff row at 3 and at 5 days, no money, no suspension.
+update public.worker_dues set due_at = now() - interval '4 days' where job_id = (select j5 from j5);
+select is(private.dues_reminders(), 0, '4 days overdue: the daily reminder is not sent twice (it still returns only reminders)');
+select is((select count(*) from public.notifications where user_id = '00000000-0000-0000-0000-0000000000b1' and type = 'dues_warning' and payload ->> 'auto' = 'true'), 1::bigint,
+  '3 days overdue: ONE stronger warning to the worker');
+select ok((select payload ->> 'message' from public.notifications where user_id = '00000000-0000-0000-0000-0000000000b1' and type = 'dues_warning' and payload ->> 'auto' = 'true') like
+  '%4 days overdue%may suspend%', 'it says how many days and that DHA may suspend');
+select is((select count(*) from public.audit_log where action = 'dues_overdue_3_days' and record_id = '00000000-0000-0000-0000-0000000000b1'), 1::bigint, 'and ONE audit row for staff at 3 days');
+select is((select count(*) from public.audit_log where action = 'dues_overdue_5_days' and record_id = '00000000-0000-0000-0000-0000000000b1'), 0::bigint, 'none at 5 days yet');
+select private.dues_reminders();
+select is((select count(*) from public.notifications where user_id = '00000000-0000-0000-0000-0000000000b1' and type = 'dues_warning' and payload ->> 'auto' = 'true'), 1::bigint, 'a second run sends no second warning');
+select is((select count(*) from public.audit_log where action = 'dues_overdue_3_days' and record_id = '00000000-0000-0000-0000-0000000000b1'), 1::bigint, 'nor a second audit row');
+select is((select account_status from public.profiles where id = '00000000-0000-0000-0000-0000000000b1'), 'active', 'nobody is suspended automatically');
+select is((private.dues_summary('00000000-0000-0000-0000-0000000000b1') ->> 'owed'), '150', 'and no late fee: the amount owed is unchanged');
+update public.worker_dues set due_at = due_at - interval '2 days' where job_id = (select j5 from j5);
+select private.dues_reminders();
+select is((select count(*) from public.audit_log where action = 'dues_overdue_5_days' and record_id = '00000000-0000-0000-0000-0000000000b1'), 1::bigint, '6 days overdue: ONE audit row where staff may decide to suspend');
+select private.dues_reminders();
+select is((select count(*) from public.audit_log where action = 'dues_overdue_5_days' and record_id = '00000000-0000-0000-0000-0000000000b1'), 1::bigint, 'and only one');
+-- put it back as it was for the sections below
+update public.worker_dues set accrued_at = now(), due_at = now() + interval '12 hours' where job_id = (select j5 from j5);
+delete from public.notifications where user_id = '00000000-0000-0000-0000-0000000000b1' and type = 'dues_warning' and payload ->> 'auto' = 'true';
+delete from public.notifications where type = 'dues_reminder';
 update public.worker_details set notify_job_updates = false where profile_id = '00000000-0000-0000-0000-0000000000b1';
 select private.notify('00000000-0000-0000-0000-0000000000b1', 'dues_warning', null, '{}'::jsonb);
 select private.notify('00000000-0000-0000-0000-0000000000b1', 'quote_accepted', null, '{}'::jsonb);

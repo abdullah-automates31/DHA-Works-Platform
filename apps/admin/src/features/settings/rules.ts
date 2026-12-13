@@ -156,6 +156,8 @@ const ACTION_LABEL: Record<string, string> = {
   staff_note_added: 'Staff note added',
   account_suspended: 'Account suspended',
   account_reactivated: 'Account reactivated',
+  dues_overdue_3_days: 'Dues 3 days overdue: worker warned',
+  dues_overdue_5_days: 'Dues 5 days overdue: staff decide',
   report_resolved: 'Report resolved',
   report_in_review: 'Report put in review',
   report_call_logged: 'Report call logged',
