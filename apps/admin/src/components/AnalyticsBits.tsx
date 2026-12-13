@@ -46,14 +46,6 @@ export function Panel({ title, sub, children, right }: { title: string; sub?: st
   );
 }
 
-export function DevBanner() {
-  return (
-    <div className="note y" role="note">
-      <b>Development data.</b> This portal reads the DEV database: test jobs and fake people, not business results.
-    </div>
-  );
-}
-
 export function Tiles({ children }: { children: ReactNode }) {
   return <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 16 }}>{children}</div>;
 }

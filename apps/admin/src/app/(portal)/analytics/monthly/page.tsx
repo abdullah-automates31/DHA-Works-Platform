@@ -1,9 +1,8 @@
 import Link from 'next/link';
 import { PortalFrame } from '@/components/PortalFrame';
 import { PrintButton } from '@/components/PrintButton';
-import { DevBanner } from '@/components/AnalyticsBits';
 import { num, obj, str } from '@/features/analytics/parse';
-import { change, fmtNum, isDevData, karachiMonth, monthTitle, parseMonth, shiftMonth } from '@/features/analytics/rules';
+import { change, fmtNum, karachiMonth, monthTitle, parseMonth, shiftMonth } from '@/features/analytics/rules';
 import { requireSession } from '@/lib/auth';
 import { dateTime } from '@/lib/format';
 
@@ -48,7 +47,6 @@ export default async function MonthlyReportPage({ searchParams }: { searchParams
   const cur = obj(d.current);
   const prev = obj(d.previous);
   const fees = obj(d.fees_now);
-  const dev = isDevData(process.env.NEXT_PUBLIC_SUPABASE_URL);
   const before = shiftMonth(month, -1);
   const after = shiftMonth(month, 1);
   const canNext = after <= karachiMonth(new Date());
@@ -63,7 +61,6 @@ export default async function MonthlyReportPage({ searchParams }: { searchParams
       back={{ href: '/analytics', label: 'Analytics' }}
       right={<PrintButton />}
     >
-      {dev ? <DevBanner /> : null}
       <div className="row wrap g8 noprint">
         <Link className="btn out sm" href={`/analytics/monthly?month=${before}`} prefetch={false}>← {monthTitle(before)}</Link>
         {canNext ? <Link className="btn out sm" href={`/analytics/monthly?month=${after}`} prefetch={false}>{monthTitle(after)} →</Link> : null}
@@ -93,7 +90,7 @@ export default async function MonthlyReportPage({ searchParams }: { searchParams
             DHA fees right now (not for the month): Rs {fmtNum(num(fees, 'outstanding') ?? 0)} outstanding, Rs {fmtNum(num(fees, 'awaiting') ?? 0)} awaiting confirmation.
             Fees accrued, collected and waived are separate figures and are never added together. Completion and cancellation rates are for the jobs posted in the month, as they stand now.
           </div>
-          <div className="mut" style={{ fontSize: 12.5 }}>Prepared {dateTime(str(d, 'as_of'))}{dev ? ' · DEVELOPMENT DATA, not business results' : ''}.</div>
+          <div className="mut" style={{ fontSize: 12.5 }}>Prepared {dateTime(str(d, 'as_of'))}.</div>
         </section>
       )}
     </PortalFrame>

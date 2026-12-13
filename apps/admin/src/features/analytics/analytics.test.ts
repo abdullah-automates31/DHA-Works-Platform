@@ -7,7 +7,6 @@ import {
   csvCell,
   csvFileName,
   duration,
-  isDevData,
   karachiMonth,
   parseCustom,
   parseExportKind,
@@ -72,12 +71,6 @@ test('bucket labels', () => {
   assert.equal(bucketLabel('2021-03-01', 'day'), '1 Mar');
   assert.equal(bucketLabel('2021-03-01', 'week'), 'Week of 1 Mar');
   assert.equal(bucketLabel('2021-03-01', 'month'), 'Mar 2021');
-});
-
-test('development data is labelled only on the DEV project', () => {
-  assert.equal(isDevData('https://xiozwoocisesgmegewww.supabase.co'), true);
-  assert.equal(isDevData('https://someotherref.supabase.co'), false);
-  assert.equal(isDevData(undefined), false);
 });
 
 test('CSV cells can never run as a spreadsheet formula', () => {

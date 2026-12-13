@@ -2,13 +2,12 @@ import Link from 'next/link';
 import { PillRow, TabBar } from '@/components/ListBits';
 import { PortalFrame } from '@/components/PortalFrame';
 import { BarRows, TrendChart } from '@/components/Charts';
-import { DevBanner, Panel, Tile, Tiles } from '@/components/AnalyticsBits';
+import { Panel, Tile, Tiles } from '@/components/AnalyticsBits';
 import { count, list, num, obj, series, str, type J } from '@/features/analytics/parse';
 import {
   duration,
   EXPORTS,
   fmtNum,
-  isDevData,
   parseCustom,
   parseRange,
   parseSection,
@@ -60,7 +59,6 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
   const prev = obj(d.previous);
   const extra = obj(d.extra);
   const rows = series(d.series);
-  const dev = isDevData(process.env.NEXT_PUBLIC_SUPABASE_URL);
   const keep = customOk ? { range: 'custom', from: customOk.from, to: customOk.to } : { range };
   const href = (p: Record<string, string | undefined>) => buildHref('/analytics', { section, ...keep, ...p });
   const period = periodText(str(w, 'day_from'), str(w, 'day_to'));
@@ -75,7 +73,6 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
       sub={period ? `${period} · Karachi time · compared with the period just before` : 'Karachi time'}
       right={<Link className="btn soft sm" href="/analytics/monthly" prefetch={false}>Monthly report</Link>}
     >
-      {dev ? <DevBanner /> : null}
       <TabBar active={section} tabs={SECTIONS.map((s) => ({ key: s.key, label: s.label, href: href({ section: s.key }) }))} />
       <PillRow
         active={wantsCustom ? 'custom' : range}

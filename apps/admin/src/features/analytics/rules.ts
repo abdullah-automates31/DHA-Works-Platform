@@ -113,12 +113,6 @@ export function periodText(dayFrom: string | null, dayTo: string | null): string
   return dayFrom === dayTo ? f(dayFrom) : `${f(dayFrom)} to ${f(dayTo)}`;
 }
 
-/** The DEV project holds seeded and test data (owner, 8 Dec 2026): every analytics page says so. */
-const DEV_REF = 'xiozwoocisesgmegewww';
-export function isDevData(supabaseUrl: string | undefined): boolean {
-  return typeof supabaseUrl === 'string' && supabaseUrl.includes(DEV_REF);
-}
-
 // CSV ------------------------------------------------------------------------------------------------------------------
 export const EXPORTS = [
   { key: 'jobs', label: 'Jobs', note: 'by date posted' },
