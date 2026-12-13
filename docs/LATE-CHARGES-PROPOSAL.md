@@ -1,6 +1,7 @@
 # Late payment charges on DHA dues: discovery and proposal
 
-Status: **proposal for discussion with the mentor and Shariq Bhai. Nothing is built.** Written 13 Dec 2026 from the owner's brief
+Status: **proposal for discussion with the mentor and Shariq Bhai. Nothing is built.** Owner direction 13 Dec: quote pause
+first, late charge parked (section 0a). Written 13 Dec 2026 from the owner's brief
 ("the late charge is a penalty to make workers take deadlines seriously, not revenue"). No code, migration or app was changed.
 
 ---
@@ -16,6 +17,84 @@ Status: **proposal for discussion with the mentor and Shariq Bhai. Nothing is bu
    writes an audit row so staff can decide). A pasted policy claimed the 5-day auto-suspension once before and was corrected.
 
 Neither conflict blocks the discussion, but both must be settled before anything is built.
+
+---
+
+## 0a. Preferred direction (owner, 13 Dec): restrict new quotes first, keep the late charge parked
+
+The owner prefers to **try the quote restriction first and keep the late charge documented but switched off**, unless the
+mentor explicitly approves reversing the "no late fee" decision. Reasons: it ties marketplace access to paying dues, it adds no
+new money to the ledger, it keeps the 13 Dec decision, and its effect on collection can be measured before anything harsher is
+added. The free worker-build quota is used up until 1 Jan 2027, so this period is for settling the rules, not building.
+
+What the worker would see (My Dues banner and the Open jobs screen):
+
+```
+Payment overdue
+Rs 1,000  Outstanding DHA dues
+New quotes paused
+You cannot quote on new jobs until your overdue DHA dues are paid.
+Jobs you already have are not affected.
+[ Pay now ]
+```
+
+Proposed stages (all days on the Karachi calendar, from the oldest overdue due, as 0117 counts them):
+
+| Stage | What happens |
+|---|---|
+| Before the due date | Reminder (exists) |
+| Due date passes (day 1) | Overdue reminder, now saying: "Pay by <date> or you cannot quote on new jobs" |
+| Day 3 (after the grace) | **New quotes paused.** The 0117 day-3 warning becomes this notice |
+| Day 5 | Unchanged: an audit row so staff decide about suspension, by hand |
+| Overdue amount paid | Quoting allowed again at once (see gap 2 for pending payments) |
+
+### Gaps in the plan that need a rule (my recommendation in each)
+
+1. **What exactly is blocked.** The database refuses `accept_job` (the claim-and-quote the apps use) and the older
+   `express_interest` and `submit_quote`. **Not blocked:** jobs already scheduled or in progress, starting them, completing
+   them, recording cash, cancelling, reports, support, paying dues. A busy worker's held quote (`set_busy_eta`) is a quote
+   already made, so it is not blocked either.
+2. **"Restore after verification" conflicts with "pending payments must not punish the worker."** If quoting only comes back
+   when staff confirm, a slow check keeps an honest worker paused. Recommendation: a **pending payment that covers the whole
+   overdue amount lifts the pause at once**. If staff reject it, the pause comes back and the worker is told why. To stop
+   fake screenshots from becoming an unlock trick: the transaction ID must be unique (already enforced), a screenshot is
+   required (already enforced), and only one pending payment per overdue period can lift the pause. A second rejected
+   payment in the same period means staff look at the worker.
+3. **Quotes already sent when the pause starts.** Recommendation: they stand, and the customer may still accept. Withdrawing
+   them would hurt the customer, not the worker. Only *new* quotes are paused.
+4. **The Open jobs feed.** Recommendation: keep showing jobs with the banner and the Quote button disabled. Seeing the
+   work they are missing is the incentive; hiding the feed looks like the app is broken.
+5. **Small shortfalls.** Should a Rs 10 overdue remainder pause a worker? Recommendation: a minimum overdue amount in
+   Settings (for example Rs 50) below which nothing is paused. Mentor decides the number.
+6. **Old app builds.** The database rule works without a new build, but an old build would show a generic error instead of
+   the banner. **The rule must ship switched off and stay off until the new worker build is on the workers' phones.**
+7. **Customer side.** No change to the customer app. In a phase and trade with few workers, pauses can mean fewer quotes
+   for customers. Watch it in Analytics.
+8. **Off-platform risk** (the owner's point). A pause does not stop a worker from taking a customer by phone. It is still the
+   lighter measure, and it can be measured. Track, before and after, for 4 to 6 weeks: the share of dues paid by the due date,
+   the median days to pay, how many workers are paused, and how many paused workers stop quoting altogether.
+
+### Why this is cheaper to build than the late charge
+
+Nothing new is stored: "paused" is worked out on read from the dues that already exist (`private.dues_workers`, which already
+knows the overdue amount and since when), the same way paid and remaining are worked out today. The work is one migration
+(the check in the three quote functions, two settings: grace days and minimum amount, off by default, plus pgTAP), new
+wording in `send-push` for the day-1 and day-3 notices, the worker app banner, the error message and the disabled button
+(needs a build), and an admin "Quotes paused" column and filter on the Dues page in both portal copies. There is no ledger
+change and no customer app change.
+
+### Decisions for the mentor (replace M1 and M3 below for now)
+
+| # | Question | Suggested |
+|---|---|---|
+| Q1 | Keep the original "no late charges" policy? | Yes for now; the late charge stays parked |
+| Q2 | Should overdue workers lose new quotes? | Yes |
+| Q3 | From the due date or after a grace? | After 2 days (day 3), with a warning on day 1 |
+| Q4 | Does paying restore quoting at once? | Yes; a pending payment that covers it counts until staff reject it |
+| Q5 | Ever add a late charge on top? | Only if the measured collection does not improve after 4 to 6 weeks |
+| Q6 | Minimum overdue amount that pauses | Rs ___ (for example 50) |
+
+The sections below are the original late-charge study, kept for reference.
 
 ---
 
