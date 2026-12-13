@@ -86,6 +86,53 @@ export const PRIORITY_CHIP: Record<Priority, { label: string; tone: 'red' | 'wai
   low: { label: 'Low', tone: 'gray' },
 };
 
+/** Only High and Urgent get a chip: when every row says "Normal" the chip tells staff nothing (owner, 13 Dec 2026). */
+export function showsPriority(p: Priority): boolean {
+  return p === 'urgent' || p === 'high';
+}
+
+/** The stuck reasons the database stores (scheduled sweep, migration 0011), in plain words for staff. */
+const STUCK_REASON: Record<string, string> = {
+  scheduled_not_started: 'Visit time passed, not started',
+  in_progress_not_completed: 'Started, not finished',
+  cash_not_recorded: 'Finished, cash not recorded',
+  'no update': 'No update',
+};
+
+/** A stuck reason as staff read it; an unknown code still reads as words, never as snake_case. */
+export function stuckReasonText(code: string | null | undefined): string {
+  const c = (code ?? '').trim();
+  if (!c) return 'No update';
+  const known = STUCK_REASON[c];
+  if (known) return known;
+  const words = c.replace(/_/g, ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/**
+ * Title and detail line of a Needs attention row. A stuck job reads "DW-2061 · wall painting" with the reason in plain words
+ * below; the word "stuck" is left to the chip. Every other kind keeps what the database sent.
+ */
+export function attentionText(a: Pick<Attention, 'kind' | 'title' | 'detail' | 'ref'>): { title: string; detail: string } {
+  if (a.kind !== 'stuck') return { title: a.title, detail: a.detail };
+  const code = a.ref || a.title.replace(/ looks stuck$/, '');
+  const parts = a.detail.split(' · ');
+  const reason = parts.length > 1 ? parts.pop() ?? '' : '';
+  const jobTitle = parts.join(' · ').trim();
+  return { title: jobTitle ? `${code} · ${jobTitle}` : code, detail: stuckReasonText(reason) };
+}
+
+/** "1 job posted", "3 jobs posted". */
+export function countText(n: number, one: string, many: string): string {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
+/** The dot beside a DHA fee line: its colour only when there is money in it, grey at Rs 0 (red never means nothing). */
+export function feeDot(tone: 'green' | 'red' | 'amber' | 'gray', amount: number): string {
+  if (amount <= 0) return '#B7C6D8';
+  return { green: '#0B3A73', red: '#C0392B', amber: '#C77700', gray: '#8497AE' }[tone];
+}
+
 export const ACTIVITY_CHIP: Record<ActivityKind, { label: string; tone: 'ok' | 'wait' | 'red' | 'blue' | 'pur' | 'gray' }> = {
   registered: { label: 'New user', tone: 'blue' },
   verified: { label: 'Verification', tone: 'ok' },

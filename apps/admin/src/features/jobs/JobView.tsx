@@ -13,6 +13,7 @@ import { cancelJobAction, decideCancellationAction, replaceWorkerAction, resumeJ
 import { doneText, noteCaption, NOTE_LABEL, parseDone } from './cancellationRules';
 import { quoteStatusText, dueSummaryText, overdueByText, requestedVisitText, timeAnswerText, timeAskText } from './parse';
 import { jobMediaUrls, loadJobDetail, loadJobMoney, loadJobSchedule } from './queries';
+import { stuckReasonText } from '@/features/dashboard/rules';
 
 const CANCELLABLE = ['open', 'interested', 'quoted', 'scheduled', 'in_progress', 'completed', 'disputed'];
 
@@ -66,7 +67,7 @@ export async function JobView({ id, done: doneParam }: { id: string; done?: stri
     >
       {decision ? <div className="note g" role="status"><Icon>{ICONS.check}</Icon>{doneText(decision, j.code)}</div> : null}
       {review ? <div className="note y" role="status"><Icon>{ICONS.info}</Icon><span><b>Under review: {review}.</b> Use the staff actions on the right to resume, replace the worker or cancel the job.</span></div> : null}
-      {j.stuckSince ? <div className="note y" role="status"><Icon>{ICONS.info}</Icon><span><b>This job looks stuck</b> ({j.stuckReason ?? 'no update'}) since {ago(j.stuckSince)}.</span></div> : null}
+      {j.stuckSince ? <div className="note y" role="status"><Icon>{ICONS.info}</Icon><span><b>This job looks stuck</b> ({stuckReasonText(j.stuckReason).toLowerCase()}) since {ago(j.stuckSince)}.</span></div> : null}
       {schedule?.overdue ? <div className="note y" role="status"><Icon>{ICONS.info}</Icon><span><b>This visit is overdue.</b> The agreed time was {dateOnly(schedule.agreedStart)}, {timeOnly(schedule.agreedStart)}; more than two hours have passed. See Visit time below for what was agreed.</span></div> : null}
       {dead ? <div className="note g"><Icon>{ICONS.info}</Icon><span><b>This job is {j.status}.</b>{j.cancelReason ? ` Reason: ${j.cancelReason}.` : ''}{j.cancelledByName ? ` By ${j.cancelledByName}.` : ''}</span></div> : null}
 

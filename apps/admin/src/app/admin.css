@@ -243,3 +243,5 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
 .chart .ccol .ctip{opacity:0;pointer-events:none;transition:opacity .12s ease;filter:drop-shadow(0 6px 14px rgba(10,31,56,.28))}
 .chart .ccol:hover .ctip{opacity:1}
 .chart svg text{font-family:inherit}
+/* Links in the content are navy, also after a visit (never the browser's purple); classes and inline colours still win. */
+:where(.ct) a,:where(.ct) a:visited{color:var(--g)}

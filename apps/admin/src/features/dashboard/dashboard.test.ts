@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parseDashboard } from './parse.ts';
-import { activityHref, agoText, attentionHref, barPercent, dateLine, feeRows, KIND_CHIP, maxStage, oldestText, parseCustomRange, parseRange, RANGES, rangeTitle, dayNumber, dayText, rs, STAGE_ROWS, stageHref, upcomingHref } from './rules.ts';
+import { attentionText, countText, feeDot, showsPriority, stuckReasonText, activityHref, agoText, attentionHref, barPercent, dateLine, feeRows, KIND_CHIP, maxStage, oldestText, parseCustomRange, parseRange, RANGES, rangeTitle, dayNumber, dayText, rs, STAGE_ROWS, stageHref, upcomingHref } from './rules.ts';
 
 const ID = '00000000-0000-4000-8000-0000000000b1';
 const now = new Date('2026-11-07T12:00:00Z');
@@ -314,4 +314,42 @@ test('the Overdue visits card opens the Jobs overdue list, not an anchor on the 
   const page = (await import('node:fs')).readFileSync(new URL('../../app/(portal)/dashboard/page.tsx', import.meta.url), 'utf8');
   assert.ok(!/href="#attention"/.test(page), 'no card is a bare anchor to the same page');
   assert.ok(page.includes('OVERDUE_HREF'), 'the card uses the overdue link');
+});
+
+// 13 Dec 2026 (unslop pass on the dashboard, owner said yes).
+test('stuck reasons read as words, never as database codes', () => {
+  assert.equal(stuckReasonText('in_progress_not_completed'), 'Started, not finished');
+  assert.equal(stuckReasonText('scheduled_not_started'), 'Visit time passed, not started');
+  assert.equal(stuckReasonText('cash_not_recorded'), 'Finished, cash not recorded');
+  assert.equal(stuckReasonText('no update'), 'No update');
+  assert.equal(stuckReasonText(null), 'No update');
+  assert.equal(stuckReasonText('some_new_reason'), 'Some new reason');
+});
+
+test('a stuck row reads "DW-2061 · wall panting" with the reason below, never "looks stuck"', () => {
+  const v = attentionText({ kind: 'stuck', title: 'DW-2061 looks stuck', detail: 'wall panting · in_progress_not_completed', ref: 'DW-2061' });
+  assert.deepEqual(v, { title: 'DW-2061 · wall panting', detail: 'Started, not finished' });
+  const dots = attentionText({ kind: 'stuck', title: 'DW-1 looks stuck', detail: 'Fix · tap · scheduled_not_started', ref: '' });
+  assert.deepEqual(dots, { title: 'DW-1 · Fix · tap', detail: 'Visit time passed, not started' });
+  const other = attentionText({ kind: 'report', title: 'Report on DW-9', detail: 'poor work', ref: 'DW-9' });
+  assert.deepEqual(other, { title: 'Report on DW-9', detail: 'poor work' });
+});
+
+test('only High and Urgent get a priority chip', () => {
+  assert.equal(showsPriority('urgent'), true);
+  assert.equal(showsPriority('high'), true);
+  assert.equal(showsPriority('normal'), false);
+  assert.equal(showsPriority('low'), false);
+});
+
+test('counts are singular at 1', () => {
+  assert.equal(countText(1, 'job posted', 'jobs posted'), '1 job posted');
+  assert.equal(countText(0, 'job posted', 'jobs posted'), '0 jobs posted');
+  assert.equal(countText(3, 'report filed', 'reports filed'), '3 reports filed');
+});
+
+test('a fee dot is red only when money is outstanding', () => {
+  assert.equal(feeDot('red', 0), '#B7C6D8');
+  assert.equal(feeDot('red', 50), '#C0392B');
+  assert.equal(feeDot('green', 360), '#0B3A73');
 });
