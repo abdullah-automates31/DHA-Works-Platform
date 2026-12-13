@@ -103,7 +103,7 @@ export default function MyJobsScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
   top: { paddingHorizontal: 20, paddingBottom: 10 },
-  title: { fontFamily: fontFamily.extrabold, fontSize: 28, lineHeight: 34, letterSpacing: -0.28, color: colors.ink },
+  title: { fontFamily: fontFamily.extraboldItalic, fontSize: 28, lineHeight: 34, letterSpacing: -0.28, color: colors.ink },
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24, gap: 12 },
   seg: { flexDirection: 'row', flexWrap: 'wrap', backgroundColor: '#fff', borderRadius: 14, padding: 4, gap: 4 },
   // Each tab is as wide as its word (plus padding) and grows to share the row. Text keeps the phone's font size: on a large-text or narrow phone the

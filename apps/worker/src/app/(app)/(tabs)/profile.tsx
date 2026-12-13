@@ -158,7 +158,7 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
   content: { paddingHorizontal: 20, paddingBottom: 32, gap: 14 },
   header: { alignItems: 'center', gap: 6 },
-  name: { fontFamily: fontFamily.extrabold, fontSize: 22, color: colors.ink, marginTop: 4 },
+  name: { fontFamily: fontFamily.extraboldItalic, fontSize: 22, color: colors.ink, marginTop: 4 },
   sub: { fontFamily: fontFamily.semibold, fontSize: 13, color: colors.muted, textAlign: 'center' },
   verified: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.mint, borderRadius: 14, paddingVertical: 6, paddingHorizontal: 12, marginTop: 4 },
   verifiedText: { fontFamily: fontFamily.extrabold, fontSize: 12, color: colors.greenDark },

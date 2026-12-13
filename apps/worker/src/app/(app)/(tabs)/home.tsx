@@ -173,7 +173,7 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
   top: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingBottom: 8 },
   date: { fontFamily: fontFamily.bold, fontSize: 12, color: colors.muted },
-  greeting: { fontFamily: fontFamily.extrabold, fontSize: 30, lineHeight: 36, letterSpacing: -0.3, color: colors.ink, marginTop: 2 },
+  greeting: { fontFamily: fontFamily.extraboldItalic, fontSize: 30, lineHeight: 36, letterSpacing: -0.3, color: colors.ink, marginTop: 2 },
   bell: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   dot: { position: 'absolute', top: 10, right: 11, width: 9, height: 9, borderRadius: 5, backgroundColor: colors.gold },
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24, gap: 12 },
