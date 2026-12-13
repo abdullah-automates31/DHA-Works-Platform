@@ -169,6 +169,18 @@ export function csvFileName(kind: string, dayFrom: string | null, dayTo: string 
 }
 
 /** A whole-number axis step of 1, 2 or 5 x 10^n with at most 5 intervals, and the top tick (at least 4). */
+/** One chart value: a finite number, else 0 (a missing bucket value is nothing, never NaN). */
+export function chartValue(v: unknown): number {
+  return typeof v === 'number' && Number.isFinite(v) ? v : 0;
+}
+
+/** Total of each series over the whole period: the sum of its buckets, the number the chart legend shows. */
+export function seriesTotals(rows: Record<string, unknown>[], keys: string[]): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const k of keys) out[k] = rows.reduce((sum, r) => sum + chartValue(r[k]), 0);
+  return out;
+}
+
 export function niceAxis(v: number): { top: number; step: number } {
   if (v <= 4) return { top: 4, step: 1 };
   const raw = v / 5;

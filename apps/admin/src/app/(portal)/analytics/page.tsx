@@ -138,6 +138,9 @@ function SectionView(p: { section: Section; cur: J; prev: J; extra: J; rows: Ret
   }
 }
 
+// Each bar is dated by its own event, so a job posted before the period can be completed inside it (13 Dec 2026, DEV).
+const JOBS_CHART_NOTE = 'Each bar counts what happened in that day, week or month: a job completed or cancelled here may have been posted earlier, so these bars do not have to match the jobs posted below.';
+
 type P = { cur: J; prev: J; extra: J; rows: ReturnType<typeof series>; grain: string };
 
 function rate(o: J, part: string): number | null {
@@ -163,7 +166,7 @@ function Overview({ cur, prev, extra, rows, grain }: P) {
         <Tile label="New approved workers" value={count(pe, 'workers_approved')} prev={count(pp, 'workers_approved')} />
       </Tiles>
       <Panel title="Jobs over time" sub={`By ${grain}`}>
-        <TrendChart rows={rows} grain={grain} title="Jobs posted, completed and cancelled" series={[{ key: 'posted', label: 'Posted' }, { key: 'completed', label: 'Completed' }, { key: 'cancelled', label: 'Cancelled' }]} />
+        <TrendChart rows={rows} grain={grain} title="Jobs posted, completed and cancelled" series={[{ key: 'posted', label: 'Posted' }, { key: 'completed', label: 'Completed' }, { key: 'cancelled', label: 'Cancelled' }]} note={JOBS_CHART_NOTE} />
       </Panel>
       <div className="split" style={{ gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)' }}>
         <Outcomes j={j} />
@@ -238,7 +241,7 @@ function Jobs({ cur, prev, rows, grain }: P) {
         <Tile label="Closed without a visit" value={count(cur, 'closed_no_visit')} prev={count(prev, 'closed_no_visit')} invert />
       </Tiles>
       <Panel title="Jobs over time" sub={`By ${grain}`}>
-        <TrendChart rows={rows} grain={grain} title="Jobs posted, completed and cancelled" series={[{ key: 'posted', label: 'Posted' }, { key: 'completed', label: 'Completed' }, { key: 'cancelled', label: 'Cancelled' }]} />
+        <TrendChart rows={rows} grain={grain} title="Jobs posted, completed and cancelled" series={[{ key: 'posted', label: 'Posted' }, { key: 'completed', label: 'Completed' }, { key: 'cancelled', label: 'Cancelled' }]} note={JOBS_CHART_NOTE} />
       </Panel>
       <div className="split" style={{ gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)' }}>
         <Panel title="How far the jobs got" sub="Jobs posted in this period">

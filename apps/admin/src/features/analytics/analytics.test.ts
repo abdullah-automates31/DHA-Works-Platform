@@ -16,6 +16,8 @@ import {
   parseRange,
   parseSection,
   niceAxis,
+  chartValue,
+  seriesTotals,
   pct,
   shiftMonth,
   toCsv,
@@ -130,4 +132,26 @@ test('chart axes use whole, round steps and fit the data', () => {
     const a = niceAxis(v);
     assert.ok(a.top >= v && a.top / a.step <= 6 && Number.isInteger(a.step), `axis for ${v}: ${JSON.stringify(a)}`);
   }
+});
+
+// 13 Dec 2026: the jobs chart on DEV, 7 days to 13 Dec. The legend shows the period total, never the last bucket.
+test('chart totals are the sum of every bucket, not the last one', () => {
+  const rows = series([
+    { b: '2026-12-07', posted: 0, completed: 0, cancelled: 1 },
+    { b: '2026-12-08', posted: 0, completed: 0, cancelled: 0 },
+    { b: '2026-12-12', posted: 4, completed: 2, cancelled: 0 },
+    { b: '2026-12-13', posted: 0, completed: 0, cancelled: 0 },
+  ]);
+  assert.deepEqual(seriesTotals(rows, ['posted', 'completed', 'cancelled']), { posted: 4, completed: 2, cancelled: 1 });
+  const last = rows[rows.length - 1];
+  assert.notEqual(seriesTotals(rows, ['posted']).posted, chartValue(last?.posted));
+});
+
+test('a missing or broken bucket value counts as nothing', () => {
+  assert.equal(chartValue(null), 0);
+  assert.equal(chartValue(undefined), 0);
+  assert.equal(chartValue(Number.NaN), 0);
+  assert.equal(chartValue('7'), 0);
+  assert.equal(chartValue(410.5), 410.5);
+  assert.deepEqual(seriesTotals([{ b: 'x' }, { b: 'y', a: 3 }], ['a']), { a: 3 });
 });
