@@ -59,7 +59,7 @@ export function AuthHero({ compact = false }: { compact?: boolean }) {
   }
 
   return (
-    <View style={[styles.hero, { paddingTop: insets.top + 14, height: 328 + insets.top }]}>
+    <View style={[styles.hero, { paddingTop: insets.top + 14, minHeight: 328 + insets.top }]}>
       <HeroGradient />
       <View style={styles.ring} />
       {brandRow}
@@ -72,9 +72,7 @@ export function AuthHero({ compact = false }: { compact?: boolean }) {
         {chips.map(({ Icon, label }) => (
           <View key={label} style={styles.chip}>
             <Icon size={15} color={colors.goldOnDark} strokeWidth={2.3} />
-            <Text style={styles.chipText} numberOfLines={1}>
-              {label}
-            </Text>
+            <Text style={styles.chipText}>{label}</Text>
           </View>
         ))}
       </View>
@@ -119,26 +117,27 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     color: colors.signIn.heroBody,
   },
+  // The chips sit under the text (not pinned to the bottom) and wrap onto a second row when they do not fit, so a large
+  // phone font never cuts a label ("Your ..."; Moto at font 1.3, 16 Dec). The hero grows with them (minHeight, not height).
   chips: {
-    position: 'absolute',
-    left: 28,
-    right: 28,
-    bottom: 22,
+    marginTop: 'auto',
+    paddingTop: 18,
+    paddingBottom: 22,
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    flexWrap: 'wrap',
     gap: 6,
   },
   chip: {
-    flexShrink: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    height: 34,
+    minHeight: 34,
+    paddingVertical: 6,
     paddingHorizontal: 10,
     borderRadius: 17,
     backgroundColor: colors.signIn.chipBg,
     borderWidth: 1,
     borderColor: colors.signIn.chipBorder,
   },
-  chipText: { fontFamily: fontFamily.bold, fontSize: 11.5, color: '#fff', flexShrink: 1 },
+  chipText: { fontFamily: fontFamily.bold, fontSize: 11.5, color: '#fff' },
 });
