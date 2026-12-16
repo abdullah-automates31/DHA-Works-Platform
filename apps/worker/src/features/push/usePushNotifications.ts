@@ -1,9 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
-import { Platform } from 'react-native';
-
-import { registerThisDevice, registerToken } from './device';
+import { pushSupported, registerThisDevice, registerToken } from './device';
 import { pushDataOf, pushHref } from './rules.ts';
 
 /**
@@ -14,7 +12,7 @@ export function usePushNotifications(ready: boolean): void {
   const router = useRouter();
 
   useEffect(() => {
-    if (!ready || Platform.OS !== 'android') return;
+    if (!ready || !pushSupported) return;
     void registerThisDevice();
     const tokens = Notifications.addPushTokenListener((token) => {
       if (typeof token.data === 'string') void registerToken(token.data);
@@ -23,7 +21,7 @@ export function usePushNotifications(ready: boolean): void {
   }, [ready]);
 
   useEffect(() => {
-    if (!ready || Platform.OS !== 'android') return;
+    if (!ready || !pushSupported) return;
     const open = (response: Notifications.NotificationResponse) => {
       router.push(pushHref(pushDataOf(response)));
       Notifications.clearLastNotificationResponse();

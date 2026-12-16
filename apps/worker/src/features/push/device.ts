@@ -4,6 +4,7 @@
 // Android only for now. iOS needs APNs (an Apple Developer account); until then nothing is registered there.
 // Expo Go cannot receive remote pushes (SDK 53+): use a development build. Every failure here is swallowed, because
 // push must never block sign-in or sign-out.
+import { isRunningInExpoGo } from 'expo';
 import * as Notifications from 'expo-notifications';
 import { AndroidImportance } from 'expo-notifications';
 import { Platform } from 'react-native';
@@ -14,7 +15,13 @@ import { supabase } from '@/lib/supabase';
 /** Must match the channel_id the send-push Edge Function puts on every message (and the plugin's defaultChannel). */
 export const PUSH_CHANNEL_ID = 'job_updates';
 
-const supported = Platform.OS === 'android';
+/** Expo Go on Android throws (not warns) as soon as a push listener is added, which shows a red Render Error. */
+const inExpoGo = isRunningInExpoGo();
+
+/** Pushes work only in a real Android build; Expo Go and iOS skip every push call. */
+export const pushSupported = Platform.OS === 'android' && !inExpoGo;
+
+const supported = pushSupported;
 
 /** Shows pushes that arrive while the app is open, like the ones Android draws while it is closed. */
 export function showPushesInForeground(): void {
