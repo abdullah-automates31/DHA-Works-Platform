@@ -20,12 +20,12 @@ test('My jobs: four tabs flow onto a second row instead of breaking a word or sh
   assert.ok(!/allowFontScaling=\{false\}|maxFontSizeMultiplier/.test(MY_JOBS), 'font scaling is not switched off or capped');
 });
 
-test('job card: "Overdue by N days" sits under the price (owner, 16 Dec) and can never reach the card edge', () => {
-  assert.ok(/<View style=\{styles\.priceCol\}>\s*<Text style=\{styles\.price\}>[\s\S]*?overdue \? <Text style=\{styles\.overdueText\}>/.test(PARTS), 'the overdue text is under the price, in the same column');
-  assert.ok(/priceCol:\s*\{[^}]*alignItems:\s*'flex-end'/.test(PARTS), 'right-aligned under the price');
-  assert.ok(/whoText:\s*\{\s*flex:\s*1/.test(PARTS) && PARTS.includes('numberOfLines={1}'), 'the name beside it truncates instead of pushing the price column out');
-  assert.ok(/\{overdue && job\.myQuoteTotal === null \? <Text style=\{styles\.overdueText\}>/.test(PARTS), 'a job with no price still shows it in the visit line');
-  assert.ok(/visitText:\s*\{\s*flex:\s*1/.test(PARTS), 'the visit text takes the row width and wraps inside it');
+test('job card: "Overdue by N days" sits bottom right, on the date line (owner, 16 Dec), and can never reach the card edge', () => {
+  assert.ok(/<View style=\{styles\.visitRow\}>\s*<Text style=\{styles\.visitDate\}>\{visit\}<\/Text>\s*\{overdue \? <Text style=\{styles\.overdueText\}>/.test(PARTS), 'date first, then the overdue text, in one row');
+  assert.ok(/visitRow:\s*\{[^}]*flexWrap:\s*'wrap'/.test(PARTS), 'the row wraps instead of pushing text off the card');
+  assert.ok(/overdueText:\s*\{[^}]*marginLeft:\s*'auto'/.test(PARTS), 'the overdue text is pushed to the right corner, also on its own line');
+  assert.ok(/visitDate:\s*\{[^}]*flexShrink:\s*1/.test(PARTS), 'the date shrinks and wraps inside the card');
+  assert.ok(!/priceCol/.test(PARTS), 'nothing is under the price any more');
   assert.ok(!/columnGap|rowGap/.test(PARTS), 'no side-by-side texts that can overflow the padding');
   assert.ok(PARTS.includes("replace(/ /g, '\\u00A0')"), 'the overdue phrase never splits across two lines');
 });
