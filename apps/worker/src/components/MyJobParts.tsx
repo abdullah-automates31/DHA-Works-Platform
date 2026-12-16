@@ -113,7 +113,10 @@ export const MyJobCard = memo(function MyJobCard({
             {whoLine(job)}
           </Text>
           {job.myQuoteTotal !== null && kind !== 'interested' && kind !== 'not_chosen' ? (
-            <Text style={styles.price}>{formatRupees(job.myQuoteTotal)}</Text>
+            <View style={styles.priceCol}>
+              <Text style={styles.price}>{formatRupees(job.myQuoteTotal)}</Text>
+              {kind === 'scheduled' && overdue ? <Text style={styles.overdueText}>{overdueByText(job.scheduledStart, now).replace(/ /g, '\u00A0')}</Text> : null}
+            </View>
           ) : null}
         </View>
       ) : null}
@@ -122,7 +125,7 @@ export const MyJobCard = memo(function MyJobCard({
         <View style={styles.visit}>
           <Text style={styles.visitText}>
             {visit}
-            {overdue ? <Text style={styles.overdueText}>{` ${overdueByText(job.scheduledStart, now).replace(/ /g, '\u00A0')}`}</Text> : null}
+            {overdue && job.myQuoteTotal === null ? <Text style={styles.overdueText}>{` ${overdueByText(job.scheduledStart, now).replace(/ /g, '\u00A0')}`}</Text> : null}
           </Text>
         </View>
       ) : null}
@@ -182,10 +185,13 @@ const styles = StyleSheet.create({
   who: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   whoText: { flex: 1, fontFamily: fontFamily.bold, fontSize: 13, color: colors.ink },
   price: { fontFamily: fontFamily.extrabold, fontSize: 14, color: colors.green },
+  // "Overdue by 5 days" sits under the price, right-aligned (owner, 16 Dec). The price column never shrinks; the name beside it
+  // truncates instead (whoText: flex 1, one line), so the red text can never reach the card edge.
+  priceCol: { alignItems: 'flex-end', flexShrink: 0 },
   // The visit text takes the whole row width (flex: 1) and wraps inside it; "Overdue by 5 days" is part of the same paragraph, so it can never touch the card edge. Its words are joined with non-breaking spaces, so on a narrow or large-text phone the whole phrase moves to the next line together (never "Overdue by 5 / days").
   visit: { flexDirection: 'row', alignItems: 'center' },
   visitText: { flex: 1, fontFamily: fontFamily.bold, fontSize: 13, color: colors.muted },
-  overdueText: { fontFamily: fontFamily.extrabold, fontSize: 13, color: '#99191A' },
+  overdueText: { fontFamily: fontFamily.extrabold, fontSize: 13, color: '#99191A', marginTop: 2 },
   // The two buttons share the row and wrap onto a second line on a narrow or large-text phone; minHeight, not height, so the text is never clipped.
   due: { flex: 1, fontFamily: fontFamily.bold, fontSize: 13, color: colors.muted },
   timeline: { backgroundColor: '#fff', borderRadius: 20, paddingVertical: 14, paddingHorizontal: 16 },

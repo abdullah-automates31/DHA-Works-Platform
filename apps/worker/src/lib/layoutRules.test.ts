@@ -20,8 +20,11 @@ test('My jobs: four tabs flow onto a second row instead of breaking a word or sh
   assert.ok(!/allowFontScaling=\{false\}|maxFontSizeMultiplier/.test(MY_JOBS), 'font scaling is not switched off or capped');
 });
 
-test('job card: "Overdue by N days" is part of the visit paragraph and can never reach the card edge', () => {
-  assert.ok(/<Text style=\{styles\.visitText\}>\s*\{visit\}\s*\{overdue \? <Text style=\{styles\.overdueText\}>/.test(PARTS), 'the overdue text is nested inside the visit text');
+test('job card: "Overdue by N days" sits under the price (owner, 16 Dec) and can never reach the card edge', () => {
+  assert.ok(/<View style=\{styles\.priceCol\}>\s*<Text style=\{styles\.price\}>[\s\S]*?overdue \? <Text style=\{styles\.overdueText\}>/.test(PARTS), 'the overdue text is under the price, in the same column');
+  assert.ok(/priceCol:\s*\{[^}]*alignItems:\s*'flex-end'/.test(PARTS), 'right-aligned under the price');
+  assert.ok(/whoText:\s*\{\s*flex:\s*1/.test(PARTS) && PARTS.includes('numberOfLines={1}'), 'the name beside it truncates instead of pushing the price column out');
+  assert.ok(/\{overdue && job\.myQuoteTotal === null \? <Text style=\{styles\.overdueText\}>/.test(PARTS), 'a job with no price still shows it in the visit line');
   assert.ok(/visitText:\s*\{\s*flex:\s*1/.test(PARTS), 'the visit text takes the row width and wraps inside it');
   assert.ok(!/columnGap|rowGap/.test(PARTS), 'no side-by-side texts that can overflow the padding');
   assert.ok(PARTS.includes("replace(/ /g, '\\u00A0')"), 'the overdue phrase never splits across two lines');
