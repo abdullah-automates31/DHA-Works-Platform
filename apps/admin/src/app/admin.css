@@ -245,3 +245,15 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
 .chart svg text{font-family:inherit}
 /* Links in the content are navy, also after a visit (never the browser's purple); classes and inline colours still win. */
 :where(.ct) a,:where(.ct) a:visited{color:var(--g)}
+/* Jobs table (owner, 16 Dec): no sideways scroll at 1150 px, 1366 and 1920; the header sticks; the whole row opens the job. */
+.tw.jobs{overflow:visible}
+.tbl.jobs{min-width:0;font-size:13px}
+.tbl.jobs th,.tbl.jobs td{padding:11px 10px}
+.tbl.jobs th:first-child,.tbl.jobs td:first-child{padding-left:16px}
+.tbl.jobs th:last-child,.tbl.jobs td:last-child{padding-right:16px}
+.tbl.jobs thead th{position:sticky;top:0;z-index:2}
+.tbl.jobs thead th:first-child{border-top-left-radius:16px}.tbl.jobs thead th:last-child{border-top-right-radius:16px}
+.tbl.jobs .nw{white-space:nowrap}
+.tbl .clickrow{cursor:pointer}
+@media (max-width:1280px){.tbl.jobs{font-size:12.5px}.tbl.jobs th,.tbl.jobs td{padding:10px 7px}.tbl.jobs .chip{white-space:normal;height:auto;min-height:24px;padding:3px 9px;line-height:1.25}}
+@media (max-width:1100px){.tw.jobs{overflow-x:auto}.tbl.jobs thead th{position:static}}

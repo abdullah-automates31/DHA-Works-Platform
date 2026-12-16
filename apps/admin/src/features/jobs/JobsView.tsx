@@ -1,6 +1,7 @@
 import { AutoSubmitCheckbox } from '@/components/AutoSubmitCheckbox';
 import { Select } from '@/components/Select';
 import Link from 'next/link';
+import { ClickRow } from '@/components/ClickRow';
 import { PortalFrame } from '@/components/PortalFrame';
 import { ShowRows } from '@/components/ShowRows';
 import { ClearAllBar, EmptyRow, LoadError, PagerBar, PillRow, SearchBox } from '@/components/ListBits';
@@ -68,8 +69,8 @@ export async function JobsView({ params }: { params: Params }) {
       </form>
       {!result.ok ? <LoadError /> : null}
 
-      <div className="tw">
-        <table className="tbl">
+      <div className="tw jobs">
+        <table className="tbl jobs">
           <thead>
             <tr><th>Job</th><th>Service</th><th>Resident</th><th>Worker</th><th>Area</th><th>Quote</th><th>Status</th><th>Updated</th><th>Flag</th></tr>
           </thead>
@@ -79,13 +80,13 @@ export async function JobsView({ params }: { params: Params }) {
             {rows.map((j) => {
               const st = jobStatus(j.status);
               return (
-                <tr key={j.id}>
-                  <td><Link href={`/jobs/${j.id}`} className="xb" style={{ color: 'var(--g)', textDecoration: 'none' }}>{j.code}</Link></td>
+                <ClickRow key={j.id} href={`/jobs/${j.id}`}>
+                  <td className="nw"><Link href={`/jobs/${j.id}`} className="xb" style={{ color: 'var(--g)', textDecoration: 'none' }}>{j.code}</Link></td>
                   <td>{j.title}</td>
                   <td>{j.residentName}</td>
                   <td>{j.workerName ?? <span className="mut">Nobody yet</span>}</td>
-                  <td>Phase {j.phase}</td>
-                  <td>{j.quoteTotal === null ? <span className="mut">No quote</span> : rupees(j.quoteTotal)}</td>
+                  <td className="nw">Phase {j.phase}</td>
+                  <td className="nw">{j.quoteTotal === null ? <span className="mut">No quote</span> : rupees(j.quoteTotal)}</td>
                   <td><Chip tone={st.tone}>{st.label}</Chip></td>
                   <td><b>{ago(j.updatedAt)}</b></td>
                   <td>
@@ -95,7 +96,7 @@ export async function JobsView({ params }: { params: Params }) {
                       {j.underReview ? <Chip tone="wait">Under review</Chip> : null}
                     </div>
                   </td>
-                </tr>
+                </ClickRow>
               );
             })}
             </ShowRows>
