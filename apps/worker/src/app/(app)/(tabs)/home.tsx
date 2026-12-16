@@ -76,8 +76,6 @@ export default function HomeScreen() {
       </View>
 
       <ScrollView
-        // iPhone: the system tab bar floats over the list (Liquid Glass), so let iOS keep the end of the list clear of it.
-        contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => void pull()} tintColor={colors.green} />}
       >

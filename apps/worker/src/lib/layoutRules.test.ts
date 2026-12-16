@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
@@ -42,14 +42,12 @@ test('job screen: an expired job does not show two cards with the same title', (
   assert.ok(/hidesStatusNote\(kind, closure\)/.test(STATUS), 'the generic note steps aside when the closure card has the details');
 });
 
-test('iPhone tab bar is the system one (Liquid Glass on iOS 26); Android keeps the designed bar', () => {
-  const IOS = read('app/(app)/(tabs)/_layout.ios.tsx');
-  const BASE = read('app/(app)/(tabs)/_layout.tsx');
-  assert.ok(/from 'expo-router\/native-tabs'/.test(IOS), 'iOS uses the native tab bar');
-  for (const name of ['home', 'open-jobs', 'my-jobs', 'profile']) assert.ok(IOS.includes(`name="${name}"`), `iOS has the ${name} tab`);
-  assert.ok(/<Tabs\b/.test(BASE) && /TabBar/.test(BASE) && !/native-tabs/.test(BASE), 'the shared layout still draws the designed bar for Android');
-});
-
+test('iPhone uses the same designed tab bar as Android: no Liquid Glass system tabs (owner, 16 Dec)', () => {
+  const BASE = read('app/(app)/(tabs)/_layout.tsx');
+  assert.ok(!existsSync(join(SRC, 'app/(app)/(tabs)/_layout.ios.tsx')), 'no iPhone-only tab layout');
+  assert.ok(/<Tabs\b/.test(BASE) && /TabBar/.test(BASE) && !/native-tabs/.test(BASE), 'one designed bar for both phones');
+});
+
 test('the Visit DHA HQ screen is the attention variant (green header, Action needed tag, bold reason card)', () => {
   const STATUS_SCREEN = read('app/(app)/status.tsx');
   const TEMP = read('components/TempScreen.tsx');
@@ -57,13 +55,6 @@ test('the Visit DHA HQ screen is the attention variant (green header, Action nee
   assert.ok(/variant === 'attention'/.test(TEMP) && TEMP.includes('temp.status.actionNeeded'), 'the attention layout carries the Action needed tag');
 });
 
-test('iPhone: every tab list lets iOS keep its end clear of the floating tab bar (Show more was hidden behind it)', () => {
-  for (const name of ['home', 'open-jobs', 'my-jobs', 'profile']) {
-    const src = read(`app/(app)/(tabs)/${name}.tsx`);
-    assert.ok(/<ScrollView[^>]*contentInsetAdjustmentBehavior="automatic"/s.test(src), `${name}: the list has automatic content insets`);
-  }
-});
-
 test('sign-in hero: the three chips show their full label and wrap instead of cutting it (16 Dec, Moto font 1.3)', () => {
   const HERO = read('components/AuthHero.tsx');
   assert.ok(!/numberOfLines/.test(HERO), 'no label is cut to one line with "..."');
