@@ -1,69 +1,85 @@
 # AGENTS.md
 
-DHA Works is a home-services marketplace for DHA Karachi. Backend first: Supabase/Postgres (RLS + RPCs). Two apps live here: `apps/worker` (Expo SDK 58; screens W01-W08 and W10-W18 plus Settings, My Dues, reviews, error screen) and `apps/admin` (Next.js 16; screens A01-A15 plus Dues, Worker requests, Reviews, dashboard v3). The customer app is NOT in this repository: it is Shariq Bhai's Kotlin repo `ShariqKhan96/DHAWorks-Customer` (we only open branches and pull requests there, never push to its `main`); do not scaffold one here. UI reference: `C:\Users\Abdullah Ali\DHA-Works-UI\` (`SPEC.md` + screenshots; ignore `.dc.html`).
+DHA Works is a home-services marketplace for DHA Karachi. Backend first: Supabase/Postgres with RLS and RPCs.
 
-`docs/` is the source of truth. Read `docs/PROJECT-OVERVIEW.md` (one page, 4 Dec 2026), then `docs/HANDOVER.md` section 0, `docs/WORKER-APP.md` and `docs/ADMIN-PORTAL.md`; `docs/DECISIONS.md` wins conflicts and `docs/DB-API-DESIGN.md` is the DB/API spec. README and HANDOVER status sections are partly stale: `supabase migration list --linked` and actual test output win.
+## Layout
 
-## State and layout
+- `apps/worker`: Expo SDK 58 / Expo Router / RN 0.88 / TypeScript, Android first.
+- `apps/admin`: Next.js 16.4.5 portal, deployed on Vercel.
+- `supabase/`: migrations, Edge Functions (`send-push`, `admin-2fa`, `admin-password-reset`), pgTAP tests, DEV seed scripts.
+- `packages/supabase/database.types.ts`: generated from the DB; never hand-edit.
+- `services/screenshot-reader`: Python dues-screenshot OCR; built but OFF by decision.
+- `scripts/`: hosted pgTAP runner, attack drills, safety guards.
+- `docs/`: product and DB docs; source of truth.
+- The customer app is **not here**: Shariq Khan's Kotlin repo `ShariqKhan96/DHAWorks-Customer`. Open branches/PRs only, never push its `main`, and do not scaffold one here. UI reference: `C:\Users\Abdullah Ali\DHA-Works-UI\` (`SPEC.md`, screenshots; ignore `.dc.html`).
 
-- Minimal npm workspace at the root (`npm install`); npm only, no pnpm/Turborepo; CI runs in `.github/workflows/ci.yml` (apps, pgTAP, Edge tests, gitleaks). `apps/worker`, `apps/admin`, `packages/supabase`. `packages/shared` and `ui-native` are planned, not created.
-- `packages/supabase/database.types.ts` is generated (`supabase gen types typescript --local`/`--linked`); regenerate after schema changes, never hand-edit.
-- 107 migration files in `supabase/migrations` (0110 (admin sign-in 2 days) is the newest, applied on DEV and TEST on 6 Dec 2026; next free migration 0111, 0100 reserved) (timestamp names `2026...`, numbered 0001-0017 and 0020-0099 and 0101); all applied on linked DEV (`xiozwoocisesgmegewww`) and on the hosted TEST project (`bqjzzjhwcxvomcabpyfm`). Next free number: 0098 (take it from the latest file on `dev`). 0018/0019 are unapplied proposals in `supabase/proposals/`; do not move them.
-- `supabase/dev/` is LOCAL-ONLY, except `hosted_dev_fake_open_jobs.sql` (DEV dashboard SQL Editor only; adds `[FAKE]` jobs, never users/auth). Never run the other seed/approve scripts on a hosted project. There is no `seed.sql`; pgTAP expects an empty database.
-- Edge Functions: `send-push` (FCM push for both apps, deployed on DEV 7 Nov; see its README) is called by the database (notifications insert trigger + 10-minute retry cron, migration 20261107100229) and gated by `x-push-secret` checked against Vault, with `verify_jwt = false` on purpose, so do not "harden" it. `admin-2fa` is deployed on DEV with `verify_jwt = true`; it sends via Brevo (`ADMIN_MAIL_API_KEY`, `ADMIN_MAIL_FROM`; the key is a v3 API key, not SMTP). Local `ADMIN_MAIL_MODE=dev-log` prints the code and is refused for hosted addresses.
-- Realtime is published only for `public.notifications` (0020). Worker screens refresh on a notification (`apps/worker/src/features/live/useLiveRefresh.ts`); do not publish job tables.
-- Local stack (project id `dha-works`, ports 5532x) is RETIRED: **no Docker** (owner, 20 Nov 2026). Never start Docker Desktop or the local stack; do not propose them.
+## Read first
 
-## Commands (Windows; NO Docker since 20 Nov 2026)
+- `docs/PROJECT-OVERVIEW.md`, then `docs/HANDOVER.md` section 0, `docs/WORKER-APP.md`, `docs/ADMIN-PORTAL.md`.
+- `docs/DECISIONS.md` wins conflicts; `docs/DB-API-DESIGN.md` is the DB/API spec.
+- Status prose and counts drift (README, `docs/TESTING.md`, older HANDOVER blocks; `CLAUDE.md` is a dated session log). Trust migrations, scripts and actual test output.
+- Before Next.js work read `apps/admin/AGENTS.md`: Next 16.4.5 differs from training data; guides are in `node_modules/next/dist/docs/`. `next dev` re-adds that file; keep it.
 
-Tests without Docker: a separate hosted TEST project (`bqjzzjhwcxvomcabpyfm`, fake data only) linked in the folder `C:/Users/Abdullah Ali/dha-works-testdb` (never link this repo to it). `node scripts/test-db-hosted.cjs [--reset] [--push] [--only name]` runs all pgTAP files (62 files, all green on 4 Dec 2026); `--reset --no-tests` wipes and re-migrates it. Attack drills accept `--hosted`: `challenge-admin-reset-local.cjs` (71 checks), `challenge-admin-session-local.cjs` (46), `challenge-busy-worker-local.cjs` (71); run a reset before each. The worker app uses `apps/worker/.env`, which points at hosted DEV. The `db:local` commands below are history only.
+## Commands
 
-```powershell
-npm run db:local -- start | stop | status
-npm run db:local -- db reset          # applies all migrations
-npm run db:local -- test db           # 36 pgTAP files, 1406 assertions
-npm run db:local -- test db supabase/tests/claim_job.test.sql   # one file
-npm run db:local -- db lint --local
-npm run safety:supabase               # config guard
-npm run safety:test                   # 31 tests
-npm run safety:prod-ready             # 4 blockers; ADMIN_2FA_EMAIL etc.
-```
+Root is npm workspaces (npm only, no pnpm/Turborepo). There is no repo-wide test task; run the checks for what you touched.
 
-- Use `npm run db:local --` for local Supabase commands. It copies `supabase/` to git-ignored `.supabase-local/` and adds the five static test OTPs; plain `supabase start` has no test OTPs. The wrapper blocks `--linked`, `--project-ref`, `--db-url`, `--workdir`; use the plain CLI for hosted read-only checks.
-- Worker (`apps/worker`): `npm run worker:typecheck`, `worker:lint`, `worker:test` (419 node:test tests); bundle check `npx expo export --platform ios` (or android) from `apps/worker`.
-- Admin (`apps/admin`): `npm run admin:typecheck`, `admin:lint`, `admin:test` (159; the standalone portal copy has 142), `admin:build`; attack drills `node scripts/challenge-admin-session-local.cjs --hosted` (46 checks) and `challenge-admin-reset-local.cjs --hosted` (71); QA record `docs/ADMIN-QA.md`; releases are tags (`docs/RELEASES.md`).
-- Functions: in `send-push`, `deno test` (13), `deno lint` and `deno fmt --check`; in `admin-2fa`, `deno test` (15) and `deno lint`.
-- Single app test: `node --test apps/worker/src/features/quote/rules.test.ts` (same pattern for admin).
-- `.sh` scripts need Git Bash: `& "C:\Program Files\Git\bin\bash.exe" <script>`. Concurrency: `supabase/tests/concurrency/{accept,claim,register}_race.sh` against local only, then `db reset`. Proposal tests: `supabase/proposals/run_proposal_test.sh`.
-- Worker local run: `apps/worker/.env` (gitignored) points at the PC's LAN IP and local anon key; the user runs `npx expo start --lan` in their own PowerShell and tests in Expo Go on iPhone (Android untested on device). Local test numbers use fixed OTPs and send nothing.
-- Admin local run: start the stack, seed with `supabase/dev/seed_local_admin.sql` and `seed_local_operations.sql`, serve `admin-2fa` with `ADMIN_MAIL_MODE=dev-log`, set `apps/admin/.env.local`, then `npm run admin` (localhost:3000). Details in `docs/ADMIN-PORTAL.md`.
-- Hosted: the linked project is DEV. Run `db push` only when the user explicitly asks in the current task, after checking branch `dev`, ref `xiozwoocisesgmegewww`, and that `db push --dry-run` lists only expected migrations. Never push `main`; no production project exists. Never deploy functions or set secrets unless asked.
-- Hosted config only via `npm run supabase:config-push -- <dev|production>` (check-only without `--run`; CLI 2.109.1 pinned). Never run raw `supabase config push`. On DEV, auth providers and rate limits are managed in the Dashboard, not by config push (the shared config has Twilio off).
-- Tooling: use the Write tool for scratch files; PowerShell quoting and heredocs are fragile here.
+| Area | Commands |
+| --- | --- |
+| Worker | `npm run worker:typecheck` -> `npm run worker:lint` -> `npm run worker:test` |
+| Admin | `npm run admin:typecheck` -> `npm run admin:lint` -> `npm run admin:test` -> `npm run admin:build` |
+| One test file | `node --test apps/worker/src/features/quote/rules.test.ts` (same pattern for admin) |
 
-## Hard rules
+- App unit tests are `node --test` with `*.test.ts`, not Jest/Vitest. `npm install` at the root once.
+- Admin dev: `npm run admin` (port 3000); `apps/admin/.env.local` points at hosted DEV.
+- Worker dev: `apps/worker/.env` points at hosted DEV; the user starts `npx expo start --lan` themselves. Don't start Metro unprompted.
+- Worker phone builds: the dev APK is standalone (no dev client/Metro); build with `npx eas-cli build --profile development --platform android --non-interactive --no-wait` from `apps/worker`, then `adb install -r`. Do not retry local Android release builds: the space in the Windows user folder breaks the NDK/CMake paths.
+- Other checks: `npx expo export --platform ios` (or `android`) from `apps/worker`; `deno test` + `deno lint` in each function (`send-push` also `deno fmt --check`); `pip install -r requirements-dev.txt` then `python -m pytest -q` in `services/screenshot-reader`.
+- Guards: `npm run safety:supabase`, `npm run safety:test`, `npm run safety:prod-ready`.
+- Windows/PowerShell: paths contain a space; quote them. `.sh` scripts need Git Bash: `& "C:\Program Files\Git\bin\bash.exe" <script>`. Use the Write tool for scratch files instead of PowerShell heredocs.
 
-- Business rules live in the database: state-machine RPCs, RLS, server-computed quote totals. Apps call RPCs; never reimplement transitions or totals client-side.
-- Schema changes are new files only; never edit an applied migration or hand-edit a local/hosted DB. Apply locally with `db reset`; push to DEV only as above.
-- Claim-and-lock with customer approval is current (0031 + 0043): a worker claims an open job with a price via `accept_job`, which sends the quote and makes the job `quoted`, locked to that worker (a second worker is refused; the job leaves the feed). The customer then calls `accept_quote` (job `scheduled` at the customer's time, cash amount set), `reject_quote` (shown as "Replace worker": job reopens, worker excluded) or `cancel_job`. After acceptance `replace_worker` reopens the job and excludes the old worker (no re-quote; revisions are MVP 2). `express_interest`/`submit_quote` are unused by the worker app; the competition model is superseded.
-- Cash is worker-only (Shariq, 9 Nov; `20261109130000_worker_only_cash`): `record_cash_worker` is write-once and closes the job as `cash_collected` at once; `confirm_cash_resident` refuses; a rating below 3 files a `poor_work` report. A material bill is required at `complete_job` when the accepted quote has materials > 0, and the worker can attach it any time before (`attach_material_bill`, 0045; the customer sees it in view quote); a filed bill cannot be deleted by the worker. The worker proposes the visit window and accepting the quote books it (0044); rejected/cancelled jobs are hidden from workers.
-- Privacy: before acceptance never expose resident name, phone, plot or address (not in notifications). Push text: workers see the job title only; customers also see the worker's name and the quote amount (Shariq, 7 Nov). Wording is in `supabase/functions/send-push/templates.ts`. Helpline/FAQ stay hidden until `app_settings.helpline_enabled`. Do not put real CNIC/resident data anywhere until a backup/restore is tested (free tier has no PITR).
-- Worker auth: phone + WhatsApp OTP; email login removed (`profiles.email` stays nullable). `auth.users.phone` has no `+` (`92300...`), `profiles.phone` keeps `+92...`. The sign-in phone is locked (0034); there is no Change number feature. Fixed test OTPs live only in generated `.supabase-local/`, never `supabase/config.toml` or a hosted project. Production WhatsApp is not configured.
-- Secrets: `SUPABASE_SERVICE_ROLE_KEY`, `FIREBASE_SERVICE_ACCOUNT` (Edge Function secret), the Vault entry `push_webhook_secret`, `ADMIN_MAIL_API_KEY`, `SUPABASE_AUTH_SMS_TWILIO_AUTH_TOKEN` are server-only; only `.env.example` is committed.
-- Grants: least privilege. Since 0015 new tables/views get no app-role privileges by default; each migration grants exactly what is needed, never TRUNCATE/REFERENCES/TRIGGER/MAINTAIN. `service_role` bypasses RLS; 0014 column grants are pinned by `service_role_grants.test.sql`. Never give app roles `device_tokens` or write access to `notifications`.
+## Database tests without Docker
+
+- **No Docker and no local Supabase stack** (owner, 20 Nov 2026). Do not start Docker Desktop, `supabase start`, or `npm run db:local`. CI's database job uses an ephemeral stack in the GitHub runner only.
+- pgTAP: `node scripts/test-db-hosted.cjs [--push] [--reset] [--only name] [--list] [--no-tests]`. It uses hosted TEST `bqjzzjhwcxvomcabpyfm` linked in `C:/Users/Abdullah Ali/dha-works-testdb`; never link this repo to TEST. `--reset` wipes TEST; tests expect empty tables. Do not use `supabase db reset --linked`.
+- Write pgTAP as the app role (worker/resident/admin), not the owner; a green test as owner can hide RLS/grant holes.
+- Attack drills: `node scripts/challenge-admin-reset-local.cjs --hosted`, `challenge-admin-session-local.cjs --hosted`, `challenge-busy-worker-local.cjs --hosted`. Reset TEST before each.
+
+## Database changes
+
+- Business rules live in the DB: state-machine RPCs, RLS, server-computed quote totals. Apps call RPCs; never reimplement transitions or totals client-side.
+- New files only in `supabase/migrations`; never edit an applied migration or hand-edit DEV/TEST. Names are timestamped (`YYYYMMDDHHMMSS_slug.sql`), **not** 4-digit numbers even though comments say e.g. "0117"; choose a timestamp after the newest file.
+- Check applied state with `supabase migration list --linked` (read-only). Push to DEV only when the user asks in the current task: branch `dev`, ref `xiozwoocisesgmegewww`, and `supabase db push --dry-run` listing only expected migrations. Never push `main`; no production project exists. Never deploy functions or set secrets unless asked.
+- After schema changes regenerate types from Git Bash: `supabase gen types typescript --linked > packages/supabase/database.types.ts`. PowerShell 5.1 `>` writes UTF-16 and corrupts the file.
+- Grants are least privilege: since 0015 new tables/views get no app-role privileges; grant exactly what each migration needs. `quotes` has column-level grants, so every new column needs an explicit grant. Never grant TRUNCATE/REFERENCES/TRIGGER/MAINTAIN; never give app roles `device_tokens` or write access to `notifications`.
 - The 0010 read views are security-definer and filter on `auth.uid()`; the Supabase advisor warning is expected.
-- Admin portal: never use the service-role key. Every signed-in portal screen/server action goes through `requireAdmin()`; `src/proxy.ts` only refreshes cookies and redirects. `is_admin()` also requires a session verified by `admin-2fa`; since 0060 (18 Nov) the emailed code is asked only at sign-in and a verified session lasts until sign-out (HARD RULE, owner 5 Dec 2026: never add an expiry, a maximum age or an idle logout; guarded by `scripts/admin-session-rule.test.mjs`; the 12-hour limit of 0095 was removed by 0097). 0096 refuses storage file names with a `..` folder, a leading slash or a double slash. Admin accounts are invited by a verified admin; the first admin is seeded by SQL. Forgot password (0068, 0069, 20 Nov): the `admin-password-reset` Edge Function (verify_jwt = false, checks Turnstile itself) emails a code; a trigger on `auth.users` refuses every other admin password change (so Supabase recover and magic links cannot take over an admin); emailed sign-in codes need a password session; the first password sign-in after a reset skips the code once (10-minute marker). Do not weaken any of this. No authenticator app (owner). New admin DB functions need `is_admin()`, an audit row, explicit grants and pgTAP for password-only admin/resident/worker/anon. The emailed code is the interim second factor; TOTP needs a paid plan and is a `safety:prod-ready` blocker. Read `apps/admin/AGENTS.md` before Next.js work: this Next 16 differs from training data (docs in `node_modules/next/dist/docs/`; `next dev` re-adds that file, keep it).
-- App conventions: all worker text is in `apps/worker/src/i18n/en.ts`; no `select('*')`; paged lists, short-lived signed URLs and stable image sources; guards live in `apps/worker/src/lib/{queryRules,textRules}.test.ts` and admin rule tests.
-- Out of scope: W09 direct requests, GPS tracking, chat, online payment, refunds; the customer app is Shariq's repository (pull requests only). The Nearest sort and "within X km" use a phase-centre estimate, not GPS. For unclear requirements, build the clear part and add to `docs/OPEN-QUESTIONS.md`; do not invent product behavior.
+- `supabase/dev/` holds fake seeds. `hosted_dev_*.sql` are DEV SQL Editor only (add jobs, never users/auth). Do not run other seeds on hosted projects except the attack drills that seed TEST.
+- Config changes only via `npm run supabase:config-push -- <dev|production>` (check-only; add `--run` to push). Never raw `supabase config push`. On DEV, auth providers and rate limits are dashboard-managed. CLI is pinned to 2.109.1.
 
-## Never touch
+## Product and security rules
 
-- Relay project (`crhqgcphpivsjoqzgfzd`; local project id `Relay`), an old product: stop it with `supabase stop --project-id Relay`, never modify it.
-- Abandoned `dha-suite` (`qfxpluotmrxmxqseelnh`). The Supabase MCP connector is logged into the old account (sees Relay); use the Supabase CLI for this project.
-- `main` must not be pushed to; work on `dev`.
+- Claim-and-lock is current: worker `accept_job` -> `quoted` (locked, leaves the feed); customer `accept_quote` -> `scheduled` (customer time, cash amount set), `reject_quote` ("Replace worker"; reopens, worker excluded) or `cancel_job`. `replace_worker` after acceptance reopens and excludes the old worker; no re-quote. `express_interest`/`submit_quote` are unused.
+- Cash is worker-only: `record_cash_worker` is write-once and closes as `cash_collected`; `confirm_cash_resident` refuses. A rating below 3 files a `poor_work` report. If the accepted quote has materials > 0, `complete_job` requires a material bill; a filed bill cannot be deleted.
+- Privacy: before acceptance never expose resident name, phone, plot or address. Push text: workers see the job title only; customers also see the worker's name and quote amount. Wording lives in `supabase/functions/send-push/templates.ts`. The repo is public: never commit real screenshots, CNICs or resident data; screenshot-reader tests use synthetic fixtures only (`fixtures/synthetic`). No real CNIC/resident data anywhere until backup/restore is tested (free tier has no PITR).
+- Every day boundary (dashboard periods, dues, reports) is Karachi time (`Asia/Karachi`), not UTC.
+- Dues screenshots must never leave our system (Shariq): the reader service is OFF; use no third-party OCR.
+- Worker auth: phone + WhatsApp OTP. `auth.users.phone` is `92300...` (no `+`); `profiles.phone` keeps `+92...`. Workers can change name/phone in Settings (0066: code to the new number, change logged for staff to mark reviewed); customer/staff numbers stay locked. DEV only sends codes to numbers on the dashboard Test Phone Numbers list; others fail `sms_send_failed`. Static test OTPs must never be committed or set on hosted.
+- Edge Functions: `send-push` is `verify_jwt = false` by design (database caller, `x-push-secret` from Vault); do not "harden" it. `admin-2fa` is `verify_jwt = true`. `admin-password-reset` is `verify_jwt = false` and checks Turnstile itself. Secrets are server-only; only `.env.example` is committed.
+- Admin portal: never use the service-role key. The layout, every page/view, every route handler and every action run `requireAdmin()`; `src/proxy.ts` only refreshes cookies and redirects. Pages/views must gate themselves: Next.js does not re-run a layout on client-side navigation. An admin session lasts **2 days** after the emailed code, enforced in the DB, and there is **no idle logout** (`IDLE_LIMIT_SECONDS` is a test/drill override only). `scripts/admin-session-rule.test.mjs` guards this; do not change the length or add an expiry/idle timeout without the owner. `scripts/admin-routes.test.mjs` guards per-page gating.
+- Admin reset takeover paths stay closed (0068/0069): a trigger refuses every admin password change except the reset functions; sign-in codes need a password session. No authenticator app (owner). New admin DB functions need `is_admin()`, an audit row, explicit grants, and pgTAP as password-only admin/resident/worker/anon.
+- App conventions: all worker text in `apps/worker/src/i18n/en.ts`; no `select('*')`; paged lists; short-lived signed URLs. Realtime is published only for `public.notifications`; screens refresh via `apps/worker/src/features/live/useLiveRefresh.ts`; do not publish job tables.
+
+## Out of scope / never touch
+
+- W09 direct requests, GPS tracking, chat, online payment, refunds. Nearest / "within X km" is a phase-centre estimate, not GPS.
+- If a requirement is unclear, build the clear part and add it to `docs/OPEN-QUESTIONS.md`; do not invent product behavior.
+- Relay project (`crhqgcphpivsjoqzgfzd`, project id `Relay`) and abandoned `dha-suite` (`qfxpluotmrxmxqseelnh`). Stop Relay only with `supabase stop --project-id Relay`; never modify either. The Supabase MCP connector is on an old account; use the Supabase CLI.
+- `main` must not be pushed; work on `dev`. The standalone admin portal (`C:\Users\Abdullah Ali\DHA-Works-Admin-Portal`, `main` -> Vercel) is a separate copy kept in step by copying files; a push there deploys, so ask first.
 
 ## Workflow
 
-- CI exists (`.github/workflows/ci.yml`) but there is no repo-wide test/lint script. Run the checks for what you touched; after migration changes run `test db`, after throwaway scripts run `db reset`.
-- Enable the pre-push hook once per clone: `git config core.hooksPath .githooks`. It checks the Supabase config in pushed commits and blocks `main`.
-- Ask before committing or pushing. End commit messages with the `Co-Authored-By` line for the model doing the work.
+- Ask before committing or pushing. Stage explicit paths; other AI sessions share this tree, so never sweep in or revert files you did not change. End commit messages with the `Co-Authored-By` line for the model.
+- Enable the pre-push hook once per clone: `git config core.hooksPath .githooks` (blocks `main`, checks pushed commits).
+- Run checks for what you touched; after migration changes run the hosted pgTAP suite, after throwaway scripts reset TEST.
+- CI (`.github/workflows/ci.yml`) runs the safety guards, worker/admin typecheck + lint + test, pgTAP, Deno tests (`admin-2fa`, `send-push` only), pytest and gitleaks. It does not run `admin:build`, `deno lint`/`fmt`, `admin-password-reset` tests or `safety:prod-ready`.
+- Release tags: `admin-vX.Y.Z` / `worker-vX.Y.Z` (`docs/RELEASES.md`).
