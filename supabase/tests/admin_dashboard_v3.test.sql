@@ -121,16 +121,16 @@ select is((select count(*) from pg_proc where proname = 'admin_dashboard'), 1::b
 select tests.act('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000a101');
 create temp table d as select public.admin_dashboard('today') as j;
 grant select on d to authenticated;
-select is((select count(*) from d, jsonb_array_elements(j -> 'attention') e where e ->> 'kind' = 'overdue'), 1::bigint,
-          'exactly one overdue visit is listed');
-select is((select e ->> 'id' from d, jsonb_array_elements(j -> 'attention') e where e ->> 'kind' = 'overdue'), (select id::text from t where n = 'over'),
+select is((select count(*) from d, jsonb_array_elements(j -> 'attention') e where e ->> 'kind' = 'overdue'), 2::bigint,
+          'two overdue visits are listed (the late one and the late stuck one)');
+select is((select e ->> 'id' from d, jsonb_array_elements(j -> 'attention') e where e ->> 'kind' = 'overdue' and e ->> 'id' = (select id::text from t where n = 'over')), (select id::text from t where n = 'over'),
           'it is the scheduled job whose agreed time was 3 hours ago');
-select is((select e ->> 'priority' from d, jsonb_array_elements(j -> 'attention') e where e ->> 'kind' = 'overdue'), 'normal', 'normal priority');
-select is((select e ->> 'status' from d, jsonb_array_elements(j -> 'attention') e where e ->> 'kind' = 'overdue'), 'Scheduled', 'status Scheduled');
-select ok((select e ->> 'title' like '% is overdue' and e ->> 'person' = 'Ali Raza · for Rida Resident' from d, jsonb_array_elements(j -> 'attention') e where e ->> 'kind' = 'overdue'),
+select is((select e ->> 'priority' from d, jsonb_array_elements(j -> 'attention') e where e ->> 'kind' = 'overdue' and e ->> 'id' = (select id::text from t where n = 'over')), 'normal', 'normal priority');
+select is((select e ->> 'status' from d, jsonb_array_elements(j -> 'attention') e where e ->> 'kind' = 'overdue' and e ->> 'id' = (select id::text from t where n = 'over')), 'Scheduled', 'status Scheduled');
+select ok((select e ->> 'title' like '% is overdue' and e ->> 'person' = 'Ali Raza · for Rida Resident' from d, jsonb_array_elements(j -> 'attention') e where e ->> 'kind' = 'overdue' and e ->> 'id' = (select id::text from t where n = 'over')),
           'it names the worker and the resident');
 select ok((select abs(extract(epoch from (e ->> 'since')::timestamptz - (select scheduled_start + interval '2 hours' from public.jobs where id = (select id from t where n = 'over')))) < 1
-             from d, jsonb_array_elements(j -> 'attention') e where e ->> 'kind' = 'overdue'),
+             from d, jsonb_array_elements(j -> 'attention') e where e ->> 'kind' = 'overdue' and e ->> 'id' = (select id::text from t where n = 'over')),
           'its waiting time starts when it became overdue (agreed time + 2 hours)');
 select is((select count(*) from d, jsonb_array_elements(j -> 'attention') e where e ->> 'id' = (select id::text from t where n = 'edge')), 0::bigint,
           '1 h 50 min late is not overdue yet (the rule is more than 2 hours)');
@@ -142,12 +142,12 @@ select is((select count(*) from d, jsonb_array_elements(j -> 'attention') e wher
 select is((select count(*) from d, jsonb_array_elements(j -> 'attention') e where e ->> 'kind' = 'report'), 1::bigint, 'the "worker did not come" report is listed');
 select is((select count(*) from d, jsonb_array_elements(j -> 'attention') e where e ->> 'id' = (select id::text from t where n = 'rep') and e ->> 'kind' = 'overdue'), 0::bigint,
           'a late visit with an open report is not listed a second time as overdue');
-select is((select count(*) from d, jsonb_array_elements(j -> 'attention') e where e ->> 'id' = (select id::text from t where n = 'stuck') and e ->> 'kind' = 'stuck'), 1::bigint,
-          'a visit that is already stuck (24 hours) is listed as stuck');
-select is((select count(*) from d, jsonb_array_elements(j -> 'attention') e where e ->> 'id' = (select id::text from t where n = 'stuck') and e ->> 'kind' = 'overdue'), 0::bigint,
-          'and not also as overdue');
-select is((select j ->> 'attention_total' from d), '4', 'attention_total = 1 overdue + 1 stuck + 1 cancellation + 1 report');
-select is((select j -> 'today_ops' ->> 'overdue' from d), '1', 'the Today count of overdue visits equals the attention rows');
+select is((select count(*) from d, jsonb_array_elements(j -> 'attention') e where e ->> 'id' = (select id::text from t where n = 'stuck') and e ->> 'kind' = 'stuck'), 0::bigint,
+          'a visit that is stuck AND past its time is not listed as stuck (0119) ...');
+select is((select count(*) from d, jsonb_array_elements(j -> 'attention') e where e ->> 'id' = (select id::text from t where n = 'stuck') and e ->> 'kind' = 'overdue'), 1::bigint,
+          '... but once, as overdue (the DW-2870 case)');
+select is((select j ->> 'attention_total' from d), '4', 'attention_total = 2 overdue (one was stuck) + 1 cancellation + 1 report');
+select is((select (j -> 'today_ops' ->> 'overdue')::int from d), 4, 'the overdue tile counts every late visit (the shared rule), also those listed under a cancellation or report');
 
 -- 3. Today's operations (Karachi day) --------------------------------------------------------------------------------------------
 select tests.back();
