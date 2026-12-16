@@ -9,8 +9,9 @@ import { requireAdmin } from '@/lib/auth';
 import { CANCEL_REASON_TEXT, ago, dateOnly, dateTime, jobStatus, phoneText, PROGRESS_STEPS, progressDone, reportKind, reportStatus, rupees, sentence, telHref, timeOnly, underReviewText } from '@/lib/format';
 import { isUuid } from '@/lib/json';
 import { initials } from '../verification/rules';
-import { cancelJobAction, decideCancellationAction, replaceWorkerAction, resumeJobAction } from './actions';
-import { doneText, noteCaption, NOTE_LABEL, parseDone } from './cancellationRules';
+import { cancelJobAction, replaceWorkerAction, resumeJobAction } from './actions';
+import { CancelDecision } from './CancelDecision';
+import { doneText, noteCaption, parseDone } from './cancellationRules';
 import { quoteStatusText, dueSummaryText, overdueByText, requestedVisitText, timeAnswerText, timeAskText } from './parse';
 import { jobMediaUrls, loadJobDetail, loadJobMoney, loadJobSchedule } from './queries';
 import { stuckReasonText } from '@/features/dashboard/rules';
@@ -258,15 +259,7 @@ export async function JobView({ id, done: doneParam }: { id: string; done?: stri
                 <span className="xb">{pending.requesterName} ({pending.requesterRole}) · {CANCEL_REASON_TEXT[pending.reasonCode] ?? sentence(pending.reasonCode)}</span>
                 {pending.details ? <span>{pending.details}</span> : null}
               </div>
-              <ActionForm
-                action={decideCancellationAction}
-                hidden={{ requestId: pending.id, jobId: j.id, back: 'job' }}
-                submit="Save decision"
-                fields={[
-                  { name: 'decision', kind: 'select', label: 'Decision', required: true, options: [{ value: 'approve', label: 'Approve: cancel the job' }, { value: 'decline', label: 'Decline: the job carries on' }] },
-                  { name: 'note', kind: 'textarea', label: NOTE_LABEL, maxLength: 500 },
-                ]}
-              />
+              <CancelDecision hidden={{ requestId: pending.id, jobId: j.id, back: 'job' }} />
             </div>
           ) : null}
 

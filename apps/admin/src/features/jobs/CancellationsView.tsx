@@ -1,15 +1,14 @@
 import Link from 'next/link';
-import { ActionForm } from '@/components/FormKit';
 import { LoadError, PagerBar, PillRow } from '@/components/ListBits';
 import { ShowRows } from '@/components/ShowRows';
 import { PortalFrame } from '@/components/PortalFrame';
 import { Chip } from '@/components/ui';
 import { requireAdmin } from '@/lib/auth';
-import { ago, buildHref, CANCEL_REASON_TEXT, jobStatus, lastPage, pageNumber, sentence } from '@/lib/format';
+import { ago, buildHref, jobStatus, lastPage, pageNumber, sentence } from '@/lib/format';
 import { Icon, ICONS } from '@/components/ui';
-import { doneText, noteCaption, NOTE_LABEL, parseDone, safeJobCode } from './cancellationRules';
-import { decideCancellationAction } from './actions';
-import { loadCancellations } from './queries';
+import { CancelDecision, CancelFacts } from './CancelDecision';
+import { doneText, noteCaption, parseDone, safeJobCode } from './cancellationRules';
+import { loadCancellations, loadJobDetail } from './queries';
 
 /** Cancellation requests: after a job is accepted neither side cancels alone, staff decide here (Phase 2 of the portal). */
 export async function CancellationsView({ params }: { params: { show?: string; page?: string; done?: string; job?: string } }) {
@@ -19,6 +18,10 @@ export async function CancellationsView({ params }: { params: { show?: string; p
   const result = await loadCancellations(supabase, show, page);
   const { rows, total } = result.list;
   const done = parseDone(params.done);
+  // Waiting requests show the job, customer, worker and visit time (owner, 16 Dec): one read-only staff call per job, at most a page of them.
+  const details = new Map(
+    await Promise.all(rows.filter((r) => r.status === 'pending').map(async (r) => [r.id, await loadJobDetail(supabase, r.jobId)] as const)),
+  );
 
   return (
     <PortalFrame supabase={supabase} user={user} active="/jobs" title="Cancellation requests" sub="After a job is accepted, neither person can cancel alone. A staff member decides." back={{ href: '/jobs', label: 'Jobs' }}>
@@ -42,21 +45,9 @@ export async function CancellationsView({ params }: { params: { show?: string; p
               </div>
               <span className="mut b">{ago(r.createdAt)}</span>
             </div>
-            <div className="note y" style={{ flexDirection: 'column', gap: 4 }}>
-              <span className="xb">{r.requesterName} ({sentence(r.requesterRole)}) · {CANCEL_REASON_TEXT[r.reasonCode] ?? sentence(r.reasonCode)}</span>
-              {r.details ? <span>{r.details}</span> : null}
-            </div>
+            <CancelFacts detail={details.get(r.id) ?? null} request={r} />
             {r.status === 'pending' ? (
-              <ActionForm
-                action={decideCancellationAction}
-                hidden={{ requestId: r.id, jobId: r.jobId, back: 'list', jobCode: r.jobCode, show }}
-                submit="Save decision"
-                inline
-                fields={[
-                  { name: 'decision', kind: 'select', label: 'Decision', required: true, options: [{ value: 'approve', label: 'Approve: cancel the job' }, { value: 'decline', label: 'Decline: the job carries on' }] },
-                  { name: 'note', kind: 'text', label: NOTE_LABEL, maxLength: 500 },
-                ]}
-              />
+              <CancelDecision hidden={{ requestId: r.id, jobId: r.jobId, back: 'list', jobCode: r.jobCode, show }} />
             ) : (
               <div className="col" style={{ gap: 6 }}>
                 <div className="row g8"><Chip tone={r.status === 'approved' ? 'ok' : 'gray'}>{sentence(r.status)}</Chip>{r.decidedAt ? <span className="mut b" style={{ fontSize: 13 }}>{ago(r.decidedAt)}</span> : null}</div>

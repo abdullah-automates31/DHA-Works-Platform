@@ -65,9 +65,9 @@ export async function decideCancellationAction(_prev: ActionState, formData: For
   const decision = formData.get('decision');
   const note = field(formData, 'note', 500);
   if (!isUuid(requestId) || (decision !== 'approve' && decision !== 'decline')) return BAD_REQUEST;
-  if (decision === 'decline') {
-    const bad = needReason(note);
-    if (bad) return { error: 'Write a note the requester will see (at least 3 characters).' };
+  // A reason is needed for both decisions (owner, 16 Dec).
+  if (needReason(note)) {
+    return { error: decision === 'decline' ? 'Write the reason the job carries on (at least 3 characters). The requester sees it.' : 'Write the reason for cancelling (at least 3 characters).' };
   }
   const { error } = await supabase.rpc('admin_decide_cancellation', { p_request: requestId, p_approve: decision === 'approve', p_note: note });
   if (error) return (await refusal(error))!;
