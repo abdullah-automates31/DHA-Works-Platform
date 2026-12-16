@@ -515,3 +515,17 @@ The owner asked for the Workers page to become a full verification workflow (doc
 
 - A visit time is NOT renegotiated once a quote is accepted. Shariq said the customer can simply replace the worker or click cancel, so the worker app gets no "propose a new time" flow, there is no migration or customer-app screen for it, and the 0085 time requests stay quote-stage only.
 - An overdue visit (more than 2 hours after the agreed time) stays an active job. The worker can call the customer, contact DHA support, start the job, or ask to cancel ("I could not come"); the customer can replace the worker or cancel; staff decide cancellation requests. Auto-close stays the admin rule `visit_auto_close_days` (0 = never, max 30).
+
+## 16 Dec 2026: no price negotiation in the app (owner, relaying Shariq)
+
+- The customer gets **no counter-offer or "negotiate" button**. If the customer wants a different price, they call the worker;
+  the worker has the authority to change the quote. Nothing is built for this: the worker can already change the price
+  **once** before the customer accepts (`revise_quote`, `quotes.price_revisions` 0..1, migration 0085), and an accept of a
+  quote changed since the customer loaded it is refused (`quotes.revision`). This answers the "quote revisions in the MVP"
+  item that was still listed as undecided (13 Dec, in this file).
+- **Open gap, for Shariq:** the customer only sees the worker's phone **after** accepting (`resident_quotes.worker_phone` is
+  null until the quote is `accepted`, since 0010), so while a quote is waiting there is no number to call. Options:
+  (a) show the worker's phone to the customer from the quoted stage (the customer's own phone, plot and address stay hidden
+  from the worker until acceptance, as now); (b) keep it hidden and accept that price talks happen only after acceptance, when
+  the price can no longer change in the app; (c) another contact path. Nothing changes until Shariq chooses.
+- The late-charge and quote-pause proposal for overdue dues is separate: docs/LATE-CHARGES-PROPOSAL.md (undecided).
