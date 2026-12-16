@@ -531,7 +531,7 @@ The owner asked for the Workers page to become a full verification workflow (doc
 - **Decided 16 Dec (owner): option (a).** Migration 0118 (`20261216100000_worker_phone_at_quote.sql`): `resident_quotes.worker_phone`
   is also returned for a `sent` quote while the job is `quoted`; rejected, not-selected and withdrawn quotes and cancelled or
   expired jobs still show none, and the worker still sees nothing of the customer before acceptance. pgTAP
-  `worker_phone_at_quote` (proved able to fail before the migration); `job_lifecycle` updated. Applied on TEST; **DEV only on
-  the owner's word.** Customer app: worker profile shows the phone, Call and a price note for a waiting quote (branch + PR on
+  `worker_phone_at_quote` (proved able to fail before the migration); `job_lifecycle` updated. Applied on TEST and **on DEV 16 Dec (owner: "do everything").**
+  Customer app: worker profile shows the phone, Call and a price note for a waiting quote (branch + PR on
   Shariq's repository; the booking details still unlock only after acceptance).
 - The late-charge and quote-pause proposal for overdue dues is separate: docs/LATE-CHARGES-PROPOSAL.md (undecided).
