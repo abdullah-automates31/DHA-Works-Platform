@@ -2867,6 +2867,7 @@ export type Database = {
       admin_mark_session_verified: { Args: never; Returns: string }
       admin_nav_counts: { Args: never; Returns: Json }
       admin_person_code: { Args: { p_profile: string }; Returns: string }
+      admin_quick_search: { Args: { p_q: string }; Returns: Json }
       admin_register_totp: { Args: { p_factor: string }; Returns: string }
       admin_remove_staff: {
         Args: { p_profile: string; p_reason: string }

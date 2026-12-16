@@ -8,6 +8,7 @@ import { navCountsAction } from '@/features/nav/actions';
 import { badgeText, type NavCounts } from '@/features/nav/counts';
 import { initials } from '@/features/verification/rules';
 import { navActive } from '@/lib/navActive';
+import { SearchPalette } from './SearchPalette';
 import { Avatar, Icon, ICONS } from './ui';
 
 type Item = { href: string; label: string; icon: keyof typeof ICONS; badge?: number; red?: boolean };
@@ -114,6 +115,7 @@ export function Sidebar({ initial }: { initial: NavCounts }) {
           <span>Admin portal</span>
         </div>
       </div>
+      <SearchPalette />
       {groups.map((g, i) => (
         <div key={g.title ?? i} style={{ display: 'contents' }}>
           {g.title ? <div className="sep">{g.title}</div> : null}
