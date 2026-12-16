@@ -71,3 +71,8 @@ test('sign-in hero: the three chips show their full label and wrap instead of cu
   assert.ok(!/chips:\s*\{[^}]*position:\s*'absolute'/.test(HERO), 'the chips are not pinned over the text');
   assert.ok(/minHeight:\s*328/.test(HERO) && !/[^n]height:\s*328/i.test(HERO.replace(/minHeight/g, '')), 'the hero grows with its content');
 });
+
+test('sign-in hero: the "DHA Works" wordmark is one colour (sky blue "Works" blended into the gradient, 16 Dec)', () => {
+  const HERO = read('components/AuthHero.tsx');
+  assert.ok(!/<Text style=\{styles\.gold\}>Works<\/Text>/.test(HERO), '"Works" is not sky blue on the blue gradient');
+});

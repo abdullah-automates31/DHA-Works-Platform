@@ -40,7 +40,7 @@ export function AuthHero({ compact = false }: { compact?: boolean }) {
       <Crest size={54} />
       <View>
         <Text style={styles.brand}>
-          DHA <Text style={styles.gold}>Works</Text>
+          DHA Works
         </Text>
         <Text style={styles.brandSub}>{t('auth.brandSub')}</Text>
       </View>
@@ -99,6 +99,7 @@ const styles = StyleSheet.create({
     borderColor: colors.signIn.heroRing,
   },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  // One colour for the whole wordmark: sky blue "Works" sat on the lightest part of the gradient (#2D6FB8, about 3:1) and blended in (owner, 16 Dec); white is 5 to 6.5:1 there.
   brand: { fontFamily: fontFamily.extrabold, fontSize: 18, lineHeight: 20, letterSpacing: -0.18, color: '#fff' },
   gold: { color: colors.goldOnDark },
   brandSub: { fontFamily: fontFamily.semibold, fontSize: 11.5, color: colors.signIn.heroSubtitle, marginTop: 3 },
