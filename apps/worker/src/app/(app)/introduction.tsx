@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AboutBox } from '@/components/AboutBox';
@@ -9,6 +9,7 @@ import { PrimaryButton } from '@/components/AuthForm';
 import { VoiceIntro, type Recorded } from '@/components/VoiceIntro';
 import { ChevronLeftIcon } from '@/components/icons';
 import { FieldError } from '@/components/onboarding';
+import { Scroll } from '@/components/Scroll';
 import { saveIntroduction, type IntroductionClient } from '@/features/work/introduction';
 import { VOICE_MIME, aboutChanged, buildVoicePath, checkVoice } from '@/features/work/rules';
 import { useWork } from '@/features/work/useWork';
@@ -121,10 +122,11 @@ function IntroductionForm({ work, userId }: { work: Ready; userId: string }) {
     setJustSaved(true);
     showToast(t('introduction.saved'));
   }
+  const insets = useSafeAreaInsets();
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+      <Scroll contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         <Text style={styles.subtitle}>{t('introduction.subtitle')}</Text>
         <VoiceIntro
           playbackUri={playbackUri}
@@ -148,8 +150,8 @@ function IntroductionForm({ work, userId }: { work: Ready; userId: string }) {
         />
         {error ? <FieldError>{error}</FieldError> : null}
         {justSaved && !dirty ? <Text style={styles.saved}>{t('introduction.saved')}</Text> : null}
-      </ScrollView>
-      <View style={styles.footer}>
+      </Scroll>
+      <View style={[styles.footer, { paddingBottom: 20 + insets.bottom }]}>
         <PrimaryButton label={t('introduction.save')} onPress={() => void onSave()} loading={saving} disabled={!dirty} showArrow={false} />
       </View>
     </KeyboardAvoidingView>

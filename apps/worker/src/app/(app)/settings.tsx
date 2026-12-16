@@ -1,10 +1,11 @@
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ProfilePhoto } from '@/components/ProfilePhoto';
 import { Card, InfoRow, NavRow, SectionTitle, SettingsTop, settingsStyles } from '@/components/SettingsParts';
+import { Scroll } from '@/components/Scroll';
 import { CRASH_TEST_TAPS, crashTestAllowed, nextTapCount } from '@/features/crash/rules';
 import { displayPhone, versionText } from '@/features/settings/rules';
 import { t } from '@/i18n';
@@ -61,7 +62,7 @@ export default function SettingsScreen() {
   return (
     <View style={settingsStyles.root}>
       <SettingsTop title={t('settings.title')} />
-      <ScrollView contentContainerStyle={settingsStyles.content}>
+      <Scroll contentContainerStyle={settingsStyles.content}>
         <Pressable accessibilityRole="button" accessibilityLabel={t('settings.personal')} onPress={() => router.push('/settings/personal')} style={styles.header}>
           <ProfilePhoto size={64} />
           <View style={{ flex: 1, gap: 2 }}>
@@ -117,7 +118,7 @@ export default function SettingsScreen() {
         <Card>
           <NavRow title={t('closure.title')} hint={t('closure.rowHint')} onPress={() => router.push('/settings/close-account')} />
         </Card>
-      </ScrollView>
+      </Scroll>
     </View>
   );
 }

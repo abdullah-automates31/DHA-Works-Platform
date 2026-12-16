@@ -1,10 +1,11 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BottomBar, FieldError } from '@/components/onboarding';
 import { CheckIcon, SearchIcon } from '@/components/icons';
+import { Scroll } from '@/components/Scroll';
 import { toggleTrade } from '@/features/work/rules';
 import { t } from '@/i18n';
 import { useMyProfile } from '@/lib/profile';
@@ -70,7 +71,7 @@ export default function AreasScreen() {
 
   return (
     <View style={styles.root}>
-      <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 12 }]}>
+      <Scroll contentContainerStyle={[styles.content, { paddingTop: insets.top + 12 }]}>
         {firstTime ? (
           <View style={styles.approved}>
             <View style={styles.approvedIcon}>
@@ -123,7 +124,7 @@ export default function AreasScreen() {
             <Text style={styles.moreBody}>{t('areas.moreBody')}</Text>
           </View>
         </View>
-      </ScrollView>
+      </Scroll>
       <BottomBar label={firstTime ? t('areas.start') : t('areas.save')} onPress={() => void onSave()} loading={saving} hideArrow />
     </View>
   );

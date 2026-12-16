@@ -1,12 +1,13 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { DuesPayForm } from '@/components/DuesPayForm';
 import { DuesPayTo } from '@/components/DuesPayTo';
 import { Card, LoadError, Notice, SectionTitle, SettingsTop, settingsStyles } from '@/components/SettingsParts';
 import { SearchIcon } from '@/components/icons';
 import { DetailSkeleton, SkeletonGroup } from '@/components/Skeleton';
+import { Scroll } from '@/components/Scroll';
 import { dueView, latestRejection, methodLabel, paymentView, SEARCH_FROM, searchText, spanText, type DuesPayment, type DueRow, type MyDues } from '@/features/dues/rules';
 import { useDuesSearch } from '@/features/dues/useDuesSearch';
 import { useMyDues } from '@/features/dues/useMyDues';
@@ -45,14 +46,14 @@ export default function DuesScreen() {
         </View>
       ) : null}
       {state.status === 'ready' ? (
-        <ScrollView
+        <Scroll
           contentContainerStyle={settingsStyles.content}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => void pull()} tintColor={colors.green} />}
         >
           <Body dues={state.dues} onSent={reload} />
-        </ScrollView>
+        </Scroll>
       ) : null}
     </KeyboardAvoidingView>
   );

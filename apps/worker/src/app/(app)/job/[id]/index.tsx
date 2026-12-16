@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PrimaryButton } from '@/components/AuthForm';
@@ -9,6 +9,7 @@ import { InfoCard, PhotoRow, ResidentCard, VoiceMessage } from '@/components/Job
 import { StatusChip } from '@/components/MyJobParts';
 import { BoltIcon, ChevronLeftIcon } from '@/components/icons';
 import { BottomBar } from '@/components/onboarding';
+import { Scroll } from '@/components/Scroll';
 import { timeAgo } from '@/features/feed/format';
 import { jobChip, postedText } from '@/features/job/detail';
 import { quoteHref, statusHref } from '@/features/job/routes';
@@ -70,7 +71,7 @@ export default function JobDetailScreen() {
 
       {job ? (
         <>
-          <ScrollView contentContainerStyle={[styles.content, { paddingBottom: job.standing === 'closed' && !fromStatus ? 32 : 112 }]}>
+          <Scroll contentContainerStyle={[styles.content, { paddingBottom: job.standing === 'closed' && !fromStatus ? 32 : 112 }]}>
             <View style={styles.chipRow}>
               {fromStatus && job.kind ? <StatusChip kind={job.kind} /> : <Chip kind={jobChip(job.urgency, job.postedAt)} />}
               <Text style={styles.posted}>{postedText(timeAgo(job.postedAt))}</Text>
@@ -93,7 +94,7 @@ export default function JobDetailScreen() {
                 <Text style={styles.closedBody}>{t('job.closedBody')}</Text>
               </View>
             ) : null}
-          </ScrollView>
+          </Scroll>
 
           {fromStatus ? (
             // W08b: "Accept this job" only for a job still open to this worker.

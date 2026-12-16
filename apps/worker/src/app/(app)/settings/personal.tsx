@@ -1,10 +1,11 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { ProfilePhoto } from '@/components/ProfilePhoto';
 import { Card, InfoRow, NavRow, Notice, SaveBar, SectionTitle, SettingsTop, settingsStyles } from '@/components/SettingsParts';
+import { Scroll } from '@/components/Scroll';
 import { pickImage, type PickedFile } from '@/features/documents/pick';
 import { dateText } from '@/features/myreports/rules';
 import { normalizeName } from '@/features/profile/validation';
@@ -118,7 +119,7 @@ export default function PersonalScreen() {
     <View style={settingsStyles.root}>
       <SettingsTop title={t('settings.personal')} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <ScrollView contentContainerStyle={settingsStyles.content} keyboardShouldPersistTaps="handled">
+        <Scroll contentContainerStyle={settingsStyles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.photoBlock}>
             {photo ? <Image source={{ uri: toDataUri(photo.bytes, photo.mime) }} style={styles.preview} contentFit="cover" accessibilityLabel={t('settings.personalScreen.photo')} /> : <ProfilePhoto size={96} />}
             <Pressable accessibilityRole="button" onPress={photoMenu} disabled={saving} style={styles.changeBtn}>
@@ -158,7 +159,7 @@ export default function PersonalScreen() {
 
           {error ? <Notice kind="error">{error}</Notice> : null}
           {done ? <Notice kind="ok">{t('settings.saved')}</Notice> : null}
-        </ScrollView>
+        </Scroll>
         <SaveBar canSave={view.canSave} saving={saving} onSave={() => void onSave()} onCancel={onCancel} />
       </KeyboardAvoidingView>
     </View>

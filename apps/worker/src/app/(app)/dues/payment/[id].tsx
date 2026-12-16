@@ -1,12 +1,13 @@
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PrimaryButton } from '@/components/AuthForm';
 import { Card, InfoRow, LoadError, SectionTitle, SettingsTop, settingsStyles } from '@/components/SettingsParts';
 import { DetailSkeleton, SkeletonGroup } from '@/components/Skeleton';
+import { Scroll } from '@/components/Scroll';
 import { dateTimeText, isOwnProofPath, methodLabel, paymentNoteKey, paymentView, whereText, type PaymentDetail } from '@/features/dues/rules';
 import { usePaymentDetail } from '@/features/dues/usePaymentDetail';
 import { formatRupees } from '@/features/home/format';
@@ -46,9 +47,9 @@ export default function PaymentDetailScreen() {
         </View>
       ) : null}
       {state.status === 'ready' ? (
-        <ScrollView contentContainerStyle={settingsStyles.content}>
+        <Scroll contentContainerStyle={settingsStyles.content}>
           <Body detail={state.detail} />
-        </ScrollView>
+        </Scroll>
       ) : null}
     </View>
   );

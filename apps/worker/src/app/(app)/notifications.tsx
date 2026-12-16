@@ -1,12 +1,13 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PrimaryButton } from '@/components/AuthForm';
 import { LoadMoreFooter } from '@/components/LoadMoreFooter';
 import { NoticeListSkeleton, SkeletonGroup } from '@/components/Skeleton';
 import { BellIcon, CheckIcon, ChevronLeftIcon } from '@/components/icons';
+import { Scroll } from '@/components/Scroll';
 import { jobHref, statusHref } from '@/features/job/routes';
 import { ago, describe, groupNotices, opensDetail, unreadIds, type Notice, type NoticeIcon } from '@/features/notifications/rules';
 import { useNotifications } from '@/features/notifications/useNotifications';
@@ -92,7 +93,7 @@ export default function NotificationsScreen() {
       ) : null}
 
       {data.status === 'ready' ? (
-        <ScrollView
+        <Scroll
           contentContainerStyle={styles.content}
           scrollEventThrottle={200}
           onScroll={(event) => {
@@ -144,7 +145,7 @@ export default function NotificationsScreen() {
             onLoad={() => void loadMore()}
             skeleton={<NoticeListSkeleton rows={2} />}
           />
-        </ScrollView>
+        </Scroll>
       ) : null}
     </View>
   );

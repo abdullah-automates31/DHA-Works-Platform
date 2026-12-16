@@ -1,10 +1,11 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, StyleSheet, Text, View } from 'react-native';
 
 import { PrimaryButton } from '@/components/AuthForm';
 import { DuesPayForm } from '@/components/DuesPayForm';
 import { Card, InfoRow, LoadError, SectionTitle, SettingsTop, settingsStyles } from '@/components/SettingsParts';
 import { DetailSkeleton, SkeletonGroup } from '@/components/Skeleton';
+import { Scroll } from '@/components/Scroll';
 import { dueView, whereText, type DueDetail } from '@/features/dues/rules';
 import { useDueDetail } from '@/features/dues/useDueDetail';
 import { formatRupees } from '@/features/home/format';
@@ -41,9 +42,9 @@ export default function DueDetailScreen() {
         </View>
       ) : null}
       {state.status === 'ready' ? (
-        <ScrollView contentContainerStyle={settingsStyles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+        <Scroll contentContainerStyle={settingsStyles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
           <Body detail={state.detail} onPaid={reload} onOpenJob={() => router.push(statusHref(state.detail.job.id))} />
-        </ScrollView>
+        </Scroll>
       ) : null}
     </KeyboardAvoidingView>
   );

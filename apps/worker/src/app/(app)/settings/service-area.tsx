@@ -1,8 +1,9 @@
 import { useRouter } from 'expo-router';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { PrimaryButton } from '@/components/AuthForm';
 import { Card, SectionTitle, SettingsTop, settingsStyles } from '@/components/SettingsParts';
+import { Scroll } from '@/components/Scroll';
 import { t } from '@/i18n';
 import { useMyProfile } from '@/lib/profile';
 import { colors, fontFamily } from '@/theme';
@@ -18,7 +19,7 @@ export default function ServiceAreaScreen() {
   return (
     <View style={settingsStyles.root}>
       <SettingsTop title={t('settings.serviceArea')} />
-      <ScrollView contentContainerStyle={settingsStyles.content}>
+      <Scroll contentContainerStyle={settingsStyles.content}>
         <SectionTitle>{t('settings.areaScreen.registered')}</SectionTitle>
         <Card>
           <View style={styles.box}>
@@ -38,7 +39,7 @@ export default function ServiceAreaScreen() {
         <Text style={settingsStyles.body}>{t('settings.areaScreen.coverage')}</Text>
         <PrimaryButton label={t('settings.areaScreen.change')} onPress={() => router.push('/areas')} showArrow={false} />
         <Text style={settingsStyles.body}>{t('settings.areaScreen.changeHint')}</Text>
-      </ScrollView>
+      </Scroll>
     </View>
   );
 }

@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PrimaryButton } from '@/components/AuthForm';
@@ -8,6 +8,7 @@ import { DetailSkeleton, SkeletonGroup } from '@/components/Skeleton';
 import { StatusChip } from '@/components/MyJobParts';
 import { ChevronLeftIcon, PhoneIcon, PlusIcon } from '@/components/icons';
 import { FieldError, Pill } from '@/components/onboarding';
+import { Scroll } from '@/components/Scroll';
 import { pickImage } from '@/features/documents/pick';
 import { statusHref } from '@/features/job/routes';
 import { canReport, jobKind } from '@/features/myjobs/rules';
@@ -129,7 +130,7 @@ export default function ReportProblemScreen() {
 
       {ready && job && kind && allowed ? (
         <>
-          <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
+          <Scroll contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
             {helpline ? (
               <View style={styles.helpline}>
                 <Text style={styles.helplineText}>{t('report.helplineLead')}</Text>
@@ -192,7 +193,7 @@ export default function ReportProblemScreen() {
 
             {error ? <FieldError>{error}</FieldError> : null}
             <PrimaryButton label={t('report.send')} onPress={() => void submit()} loading={busy} showArrow={false} />
-          </ScrollView>
+          </Scroll>
         </>
       ) : null}
     </KeyboardAvoidingView>

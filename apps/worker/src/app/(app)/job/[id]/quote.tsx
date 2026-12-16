@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PrimaryButton } from '@/components/AuthForm';
@@ -32,6 +32,7 @@ import { ArrivalPicker } from '@/components/ArrivalPicker';
 import { shortDate } from '@/features/feed/format';
 import { claimJob, reviseQuote } from '@/features/quote/submit';
 import { CurrentJobTimeScreen } from '@/components/CurrentJobTimeScreen';
+import { Scroll } from '@/components/Scroll';
 import { t, type TranslationKey } from '@/i18n';
 import { payout, percentText } from '@/features/quote/fee';
 import { useFeeRule } from '@/features/quote/useFeeRule';
@@ -244,7 +245,7 @@ function QuoteForm({ jobId, when, preferred, next, onAccepted, revise }: { jobId
   return (
     <>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+        <Scroll contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
           <LabeledInput
             label={t('quote.labour')}
             value={input.labour}
@@ -359,7 +360,7 @@ function QuoteForm({ jobId, when, preferred, next, onAccepted, revise }: { jobId
           <Text style={styles.fine}>{t('quote.fine')}</Text>
           {touched && errors.total ? <FieldError>{t('quote.errors.totalHint')}</FieldError> : null}
           {error ? <FieldError>{error}</FieldError> : null}
-        </ScrollView>
+        </Scroll>
         <BottomBar hideArrow label={revise ? t('quote.changeSend') : needsBusyTime ? t('common.continue') : t('quote.send')} onPress={onSend} loading={sending} disabled={!valid} />
       </KeyboardAvoidingView>
 

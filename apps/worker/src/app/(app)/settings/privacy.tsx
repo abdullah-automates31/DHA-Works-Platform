@@ -1,6 +1,7 @@
-import { ScrollView, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { Card, InfoRow, SectionTitle, SettingsTop, settingsStyles } from '@/components/SettingsParts';
+import { Scroll } from '@/components/Scroll';
 import { OTP_CHANNEL_NAME } from '@/features/auth/channel';
 import { dateText } from '@/features/myreports/rules';
 import { displayPhone } from '@/features/settings/rules';
@@ -20,7 +21,7 @@ export default function PrivacyScreen() {
   return (
     <View style={settingsStyles.root}>
       <SettingsTop title={t('settings.privacy')} />
-      <ScrollView contentContainerStyle={settingsStyles.content}>
+      <Scroll contentContainerStyle={settingsStyles.content}>
         <Card>
           <InfoRow title={t('settings.privacyScreen.phone')} value={displayPhone(profile?.phone)} divider />
           <InfoRow title={t('settings.privacyScreen.method')} value={t('settings.privacyScreen.methodValue', { channel: OTP_CHANNEL_NAME })} divider={lastSignIn !== ''} />
@@ -34,7 +35,7 @@ export default function PrivacyScreen() {
           <Text style={[settingsStyles.body, { paddingTop: 8 }]}>{`• ${t('settings.privacyScreen.tip2')}`}</Text>
           <Text style={[settingsStyles.body, { paddingVertical: 8, paddingBottom: 14 }]}>{`• ${t('settings.privacyScreen.tip3')}`}</Text>
         </Card>
-      </ScrollView>
+      </Scroll>
     </View>
   );
 }

@@ -1,11 +1,12 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, StyleSheet, Text, View } from 'react-native';
 
 import { AboutBox } from '@/components/AboutBox';
 import { LoadError, Notice, SaveBar, SectionTitle, SettingsTop, settingsStyles } from '@/components/SettingsParts';
 import { DetailSkeleton, SkeletonGroup } from '@/components/Skeleton';
 import { NumberField, Pill } from '@/components/onboarding';
+import { Scroll } from '@/components/Scroll';
 import { saveProfessional, type ProfessionalClient } from '@/features/settings/professional';
 import { professionalCanSave, professionalChanges } from '@/features/settings/rules';
 import { useUnsavedGuard } from '@/features/settings/useUnsavedGuard';
@@ -94,7 +95,7 @@ function Form({ work }: { work: Ready }) {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-      <ScrollView contentContainerStyle={settingsStyles.content} keyboardShouldPersistTaps="handled">
+      <Scroll contentContainerStyle={settingsStyles.content} keyboardShouldPersistTaps="handled">
         <SectionTitle>{t('settings.professionalScreen.skills')}</SectionTitle>
         <Text style={settingsStyles.body}>{t('settings.professionalScreen.skillsHint')}</Text>
         <View style={styles.pills}>
@@ -143,7 +144,7 @@ function Form({ work }: { work: Ready }) {
 
         {error ? <Notice kind="error">{error}</Notice> : null}
         {done ? <Notice kind="ok">{t('settings.saved')}</Notice> : null}
-      </ScrollView>
+      </Scroll>
       <SaveBar canSave={canSave} saving={saving} onSave={() => void onSave()} onCancel={() => router.back()} />
     </KeyboardAvoidingView>
   );

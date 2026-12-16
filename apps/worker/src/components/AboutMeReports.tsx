@@ -1,9 +1,10 @@
 import { useCallback, useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { RefreshControl, StyleSheet, Text, View } from 'react-native';
 
 import { PrimaryButton } from '@/components/AuthForm';
 import { LoadMoreFooter } from '@/components/LoadMoreFooter';
 import { NoticeListSkeleton, SkeletonGroup } from '@/components/Skeleton';
+import { Scroll } from '@/components/Scroll';
 import { aboutKindLabel, describeAbout, jobReference, openedLine, type AboutReport } from '@/features/myreports/about';
 import { useReportsAboutMe } from '@/features/myreports/useReportsAboutMe';
 import { t } from '@/i18n';
@@ -44,7 +45,7 @@ export function AboutMeReports() {
   if (data.status !== 'ready') return null;
 
   return (
-    <ScrollView
+    <Scroll
       contentContainerStyle={styles.content}
       scrollEventThrottle={200}
       onScroll={(event) => {
@@ -62,7 +63,7 @@ export function AboutMeReports() {
         <AboutCard key={report.id} report={report} />
       ))}
       <LoadMoreFooter hasMore={data.hasMore} loading={loadingMore} failed={moreFailed} onLoad={() => void loadMore()} skeleton={<NoticeListSkeleton rows={2} />} />
-    </ScrollView>
+    </Scroll>
   );
 }
 

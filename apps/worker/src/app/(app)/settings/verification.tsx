@@ -1,12 +1,13 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Linking, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
 import { PrimaryButton } from '@/components/AuthForm';
 import { DocumentUpdates } from '@/components/DocumentUpdates';
 import { Card, LoadError, NavRow, SectionTitle, SettingsTop, settingsStyles } from '@/components/SettingsParts';
 import { DetailSkeleton, SkeletonGroup } from '@/components/Skeleton';
 import { ShieldCheckIcon } from '@/components/icons';
+import { Scroll } from '@/components/Scroll';
 import { dateText } from '@/features/myreports/rules';
 import { useHelpline } from '@/features/profile/useHelpline';
 import { canResubmitDocuments, documentItems, staffReason, type DocumentKind, type DocumentRow, type DocumentStatus } from '@/features/settings/rules';
@@ -95,7 +96,7 @@ export default function VerificationScreen() {
       ) : null}
       {summary.status === 'error' ? <LoadError onRetry={() => { setSummary({ status: 'loading' }); setAttempt((n) => n + 1); }} /> : null}
       {summary.status === 'ready' ? (
-        <ScrollView contentContainerStyle={settingsStyles.content} refreshControl={<RefreshControl refreshing={reloading} onRefresh={() => void onRefresh()} tintColor={colors.green} />}>
+        <Scroll contentContainerStyle={settingsStyles.content} refreshControl={<RefreshControl refreshing={reloading} onRefresh={() => void onRefresh()} tintColor={colors.green} />}>
           <SectionTitle>{t('settings.verificationScreen.overall')}</SectionTitle>
           <View style={styles.overall}>
             <ShieldCheckIcon size={22} color={status === 'approved' ? colors.greenDark : colors.muted} />
@@ -139,7 +140,7 @@ export default function VerificationScreen() {
             {helpline ? <NavRow title={t('settings.callSupport', { number: helpline })} onPress={() => void Linking.openURL(`tel:${helpline}`)} divider /> : null}
             <NavRow title={t('settings.helpAndFaq')} onPress={() => router.push('/help')} />
           </Card>
-        </ScrollView>
+        </Scroll>
       ) : null}
     </View>
   );

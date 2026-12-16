@@ -1,9 +1,10 @@
 import * as Notifications from 'expo-notifications';
 import { useEffect, useState } from 'react';
-import { AppState, Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AppState, Linking, Platform, StyleSheet, Text, View } from 'react-native';
 
 import { Card, LoadError, Notice, NavRow, SectionTitle, SettingsTop, ToggleRow, settingsStyles } from '@/components/SettingsParts';
 import { DetailSkeleton, SkeletonGroup } from '@/components/Skeleton';
+import { Scroll } from '@/components/Scroll';
 import { parsePrefs, savePref, type PrefClient, type PrefKey, type Prefs } from '@/features/settings/rules';
 import { t } from '@/i18n';
 import { supabase } from '@/lib/supabase';
@@ -92,7 +93,7 @@ export default function NotificationsSettingsScreen() {
       ) : null}
       {data.status === 'error' ? <LoadError onRetry={retry} /> : null}
       {data.status === 'ready' ? (
-        <ScrollView contentContainerStyle={settingsStyles.content}>
+        <Scroll contentContainerStyle={settingsStyles.content}>
           <Text style={settingsStyles.body}>{t('settings.notificationsScreen.intro')}</Text>
           {phoneOff ? (
             <View style={styles.phoneOff}>
@@ -116,7 +117,7 @@ export default function NotificationsSettingsScreen() {
           {error ? <Notice kind="error">{t('settings.errors.generic')}</Notice> : null}
           <SectionTitle>{t('settings.notificationsScreen.alwaysTitle')}</SectionTitle>
           <Text style={settingsStyles.body}>{t('settings.notificationsScreen.alwaysBody')}</Text>
-        </ScrollView>
+        </Scroll>
       ) : null}
     </View>
   );

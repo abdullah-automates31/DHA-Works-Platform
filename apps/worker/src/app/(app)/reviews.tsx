@@ -1,9 +1,10 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { LoadMoreFooter } from '@/components/LoadMoreFooter';
 import { SectionTitle, SettingsTop, settingsStyles } from '@/components/SettingsParts';
 import { JobCardSkeleton, SkeletonGroup } from '@/components/Skeleton';
 import { PrimaryButton } from '@/components/AuthForm';
+import { Scroll } from '@/components/Scroll';
 import { hireAgainPercent, monthLabel, scoreText, type ReviewRow, type ReviewSummary } from '@/features/reviews/rules';
 import { useMyReviews } from '@/features/reviews/useMyReviews';
 import { t } from '@/i18n';
@@ -17,7 +18,7 @@ export default function ReviewsScreen() {
   return (
     <View style={settingsStyles.root}>
       <SettingsTop title={t('reviews.title')} />
-      <ScrollView contentContainerStyle={settingsStyles.content}>
+      <Scroll contentContainerStyle={settingsStyles.content}>
         {state.status === 'loading' ? (
           <SkeletonGroup style={{ gap: 12 }}>
             <JobCardSkeleton />
@@ -53,7 +54,7 @@ export default function ReviewsScreen() {
             )}
           </>
         ) : null}
-      </ScrollView>
+      </Scroll>
     </View>
   );
 }

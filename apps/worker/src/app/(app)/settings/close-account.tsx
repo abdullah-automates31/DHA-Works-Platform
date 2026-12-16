@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, KeyboardAvoidingView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { PrimaryButton } from '@/components/AuthForm';
 import { Notice, SectionTitle, SettingsTop, settingsStyles } from '@/components/SettingsParts';
+import { Scroll } from '@/components/Scroll';
 import { dateText } from '@/features/myreports/rules';
 import { parseRequests } from '@/features/settings/requests';
 import { closureState, REASON_MAX, reasonState, sendClosureRequest, withdrawClosureRequest, type ClosureClient, type ClosureState } from '@/features/settings/closure';
@@ -91,7 +92,7 @@ export default function CloseAccountScreen() {
     <View style={settingsStyles.root}>
       <SettingsTop title={t('closure.title')} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <ScrollView contentContainerStyle={settingsStyles.content} keyboardShouldPersistTaps="handled">
+        <Scroll contentContainerStyle={settingsStyles.content} keyboardShouldPersistTaps="handled">
           {failed && state === null ? (
             <View style={styles.errorBox}>
               <Text style={styles.errorTitle}>{t('closure.loadFailedTitle')}</Text>
@@ -161,7 +162,7 @@ export default function CloseAccountScreen() {
               )}
             </>
           ) : null}
-        </ScrollView>
+        </Scroll>
       </KeyboardAvoidingView>
     </View>
   );

@@ -128,7 +128,7 @@ export function ToggleRow({
 export function SaveBar({ canSave, saving, onSave, onCancel }: { canSave: boolean; saving: boolean; onSave: () => void; onCancel: () => void }) {
   const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.saveBar, { paddingBottom: Math.max(14, insets.bottom) }]}>
+    <View style={[styles.saveBar, { paddingBottom: Math.max(14, insets.bottom + 10) }]}>
       <PrimaryButton label={t('settings.save')} onPress={onSave} loading={saving} disabled={!canSave} showArrow={false} />
       <Pressable accessibilityRole="button" onPress={onCancel} disabled={saving} style={styles.cancel}>
         <Text style={styles.cancelText}>{t('settings.cancel')}</Text>

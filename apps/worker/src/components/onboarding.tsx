@@ -197,7 +197,7 @@ export function BottomBar({
   const inactive = disabled || loading;
   return (
     // The home-indicator space is not needed while the keyboard covers it.
-    <View style={[styles.cta, { paddingBottom: keyboardOpen ? 12 : Math.max(22, insets.bottom) }, secondary && { flexDirection: 'row', gap: 10 }]}>
+    <View style={[styles.cta, { paddingBottom: keyboardOpen ? 12 : Math.max(22, insets.bottom + 10) }, secondary && { flexDirection: 'row', gap: 10 }]}>
       {secondary ? (
         <Pressable
           accessibilityRole="button"

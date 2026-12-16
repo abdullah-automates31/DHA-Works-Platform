@@ -1,8 +1,9 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, StyleSheet, Text, View } from 'react-native';
 
 import { BottomBar, FieldError, LabeledInput, OnboardingTop } from '@/components/onboarding';
+import { Scroll } from '@/components/Scroll';
 import { referenceErrors, validateReferences, type ReferenceInput } from '@/features/documents/references';
 import { t } from '@/i18n';
 import { supabase } from '@/lib/supabase';
@@ -60,7 +61,7 @@ export default function ReferencesScreen() {
     <View style={styles.root}>
       <OnboardingTop step={2} onBack={() => router.back()} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+        <Scroll contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
           <View style={styles.heading}>
             <Text style={styles.title}>{t('references.title')}</Text>
             <Text style={styles.subtitle}>{t('references.subtitle')}</Text>
@@ -102,7 +103,7 @@ export default function ReferencesScreen() {
             );
           })}
           {error ? <FieldError>{error}</FieldError> : null}
-        </ScrollView>
+        </Scroll>
         <BottomBar label={t('references.save')} onPress={() => void onSave()} loading={saving} />
       </KeyboardAvoidingView>
     </View>

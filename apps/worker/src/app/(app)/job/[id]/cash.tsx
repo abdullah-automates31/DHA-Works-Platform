@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PrimaryButton } from '@/components/AuthForm';
@@ -8,6 +8,7 @@ import { DetailSkeleton, SkeletonGroup } from '@/components/Skeleton';
 import { StatusChip } from '@/components/MyJobParts';
 import { ChevronLeftIcon } from '@/components/icons';
 import { BottomBar, FieldError, NumberField, Pill } from '@/components/onboarding';
+import { Scroll } from '@/components/Scroll';
 import { CASH_REASONS, checkCash, isMoreThanQuote, recordCash, type CashMode } from '@/features/cash/rules';
 import { formatRupees } from '@/features/home/format';
 import { statusHref } from '@/features/job/routes';
@@ -102,7 +103,7 @@ export default function RecordCashScreen() {
 
       {ready && job && canRecord ? (
         <>
-          <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <Scroll contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
             <View style={styles.card}>
               <View style={styles.cardTop}>
                 <StatusChip kind="completed" />
@@ -166,7 +167,7 @@ export default function RecordCashScreen() {
             </View>
 
             {error ? <FieldError>{error}</FieldError> : null}
-          </ScrollView>
+          </Scroll>
 
           <BottomBar hideArrow label={t('cash.confirm')} onPress={() => void submit()} loading={busy} />
         </>

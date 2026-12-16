@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PrimaryButton } from '@/components/AuthForm';
@@ -10,6 +10,7 @@ import { DetailSkeleton, SkeletonGroup } from '@/components/Skeleton';
 import { Avatar, StatusChip, TimelineCard, whoLine } from '@/components/MyJobParts';
 import { ChevronLeftIcon, ChevronRightIcon, PhoneIcon, UserIcon } from '@/components/icons';
 import { BottomBar, FieldError } from '@/components/onboarding';
+import { Scroll } from '@/components/Scroll';
 import { formatRupees } from '@/features/home/format';
 import { withdrawCancellation } from '@/features/cancel/rules';
 import { cancelHref, cashHref, changeQuoteHref, jobDetailsHref, quoteHref, reportHref } from '@/features/job/routes';
@@ -238,7 +239,7 @@ export default function JobStatusScreen() {
       {ready && job && kind ? (
         <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
           <BusyEtaDialog visible={etaOwed && !etaLater} currentJobTitle={inProgress?.title ?? ''} sending={etaSending} error={etaError} onSend={(m) => void sendEta(m)} onLater={() => setEtaLater(true)} />
-          <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <Scroll contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
             {ready.extras.timeRequest ? <TimeRequestCard request={ready.extras.timeRequest} onAnswered={() => void reload()} /> : null}
             {etaOwed ? (
               <Pressable accessibilityRole="button" onPress={() => setEtaLater(false)} style={styles.etaBanner}>
@@ -380,7 +381,7 @@ export default function JobStatusScreen() {
             ) : null}
 
             {error ? <FieldError>{error}</FieldError> : null}
-          </ScrollView>
+          </Scroll>
 
           <BottomBar hideArrow soft={soft} label={label} onPress={onMain} loading={busy} disabled={action === 'waiting'} />
         </KeyboardAvoidingView>

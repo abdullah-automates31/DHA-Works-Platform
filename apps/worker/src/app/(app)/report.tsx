@@ -1,11 +1,12 @@
 import { useRouter } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PrimaryButton } from '@/components/AuthForm';
 import { DetailSkeleton, SkeletonGroup } from '@/components/Skeleton';
 import { StatusChip } from '@/components/MyJobParts';
 import { ChevronLeftIcon, ChevronRightIcon } from '@/components/icons';
+import { Scroll } from '@/components/Scroll';
 import { reportHref } from '@/features/job/routes';
 import { jobKind, reportableJobs } from '@/features/myjobs/rules';
 import { useMyJobs } from '@/features/myjobs/useMyJobs';
@@ -30,7 +31,7 @@ export default function ReportPickScreen() {
         <View style={{ width: 44 }} />
       </View>
 
-      <ScrollView contentContainerStyle={styles.content}>
+      <Scroll contentContainerStyle={styles.content}>
         {data.status === 'loading' ? (
           <SkeletonGroup>
             <DetailSkeleton inset={false} />
@@ -65,7 +66,7 @@ export default function ReportPickScreen() {
             <ChevronRightIcon size={20} color={colors.muted} />
           </Pressable>
         ))}
-      </ScrollView>
+      </Scroll>
     </View>
   );
 }

@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PrimaryButton } from '@/components/AuthForm';
@@ -8,6 +8,7 @@ import { LoadMoreFooter } from '@/components/LoadMoreFooter';
 import { NoticeListSkeleton, SkeletonGroup } from '@/components/Skeleton';
 import { AboutMeReports } from '@/components/AboutMeReports';
 import { ChevronLeftIcon } from '@/components/icons';
+import { Scroll } from '@/components/Scroll';
 import { datesLine, describeReport, kindLabel, stepOf, type MyReport } from '@/features/myreports/rules';
 import { useMyReports } from '@/features/myreports/useMyReports';
 import { t } from '@/i18n';
@@ -75,7 +76,7 @@ export default function MyReportsScreen() {
       ) : null}
 
       {section === 'mine' && data.status === 'ready' ? (
-        <ScrollView
+        <Scroll
           contentContainerStyle={styles.content}
           scrollEventThrottle={200}
           onScroll={(event) => {
@@ -94,7 +95,7 @@ export default function MyReportsScreen() {
             <ReportCard key={report.id} report={report} now={now} />
           ))}
           <LoadMoreFooter hasMore={data.hasMore} loading={loadingMore} failed={moreFailed} onLoad={() => void loadMore()} skeleton={<NoticeListSkeleton rows={2} />} />
-        </ScrollView>
+        </Scroll>
       ) : null}
     </View>
   );

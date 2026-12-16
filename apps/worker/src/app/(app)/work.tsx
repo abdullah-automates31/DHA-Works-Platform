@@ -1,11 +1,12 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, StyleSheet, Text, View } from 'react-native';
 
 import { AboutBox } from '@/components/AboutBox';
 import { TextLink } from '@/components/AuthForm';
 import { BottomBar, FieldError, NumberField, OnboardingTop, Pill, Stepper } from '@/components/onboarding';
 import { VoiceIntro, type Recorded } from '@/components/VoiceIntro';
+import { Scroll } from '@/components/Scroll';
 import {
   VOICE_MIME,
   aboutChanged,
@@ -137,7 +138,7 @@ function WorkForm({ work, userId, refresh, onBack }: { work: Ready; userId: stri
     <View style={styles.root}>
       <OnboardingTop step={3} onBack={onBack} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+        <Scroll contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
           <Stepper current={3} />
           <View style={styles.heading}>
             <Text style={styles.title}>{t('work.title')}</Text>
@@ -212,7 +213,7 @@ function WorkForm({ work, userId, refresh, onBack }: { work: Ready; userId: stri
             onChange={setAbout}
           />
           {formError ? <FieldError>{formError}</FieldError> : null}
-        </ScrollView>
+        </Scroll>
         <BottomBar label={t('work.submit')} onPress={() => void onSubmit()} loading={submitting} disabled={!ready} hideArrow />
       </KeyboardAvoidingView>
     </View>

@@ -1,10 +1,11 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, StyleSheet, Text, View } from 'react-native';
 
 import { TextLink } from '@/components/AuthForm';
 import { ProfilePhotoCard, UploadBox } from '@/components/documents';
 import { BottomBar, FieldError, OnboardingTop, Stepper } from '@/components/onboarding';
+import { Scroll } from '@/components/Scroll';
 import { storageClient } from '@/features/documents/client';
 import { imageKindFor, initials, missingItems, type DocType } from '@/features/documents/files';
 import { pickImage, pickPdf, type PickResult } from '@/features/documents/pick';
@@ -84,7 +85,7 @@ export default function DocumentsScreen() {
     <View style={styles.root}>
       <OnboardingTop step={2} onBack={() => router.replace('/about')} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <ScrollView contentContainerStyle={styles.content}>
+        <Scroll contentContainerStyle={styles.content}>
           <Stepper current={2} />
           <View style={styles.heading}>
             <Text style={styles.title}>{t('documents.title')}</Text>
@@ -141,7 +142,7 @@ export default function DocumentsScreen() {
           {hints.map((h) => (
             <FieldError key={h}>{h}</FieldError>
           ))}
-        </ScrollView>
+        </Scroll>
         <BottomBar label={t('documents.next')} onPress={onNext} disabled={data.status !== 'ready' || busy !== null} />
       </KeyboardAvoidingView>
     </View>

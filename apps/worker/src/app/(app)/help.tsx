@@ -1,8 +1,9 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Card, NavRow, Notice, SectionTitle, SettingsTop, settingsStyles } from '@/components/SettingsParts';
+import { Scroll } from '@/components/Scroll';
 import { SUPPORT_EMAIL, supportMailLink } from '@/features/dues/rules';
 import { faqs } from '@/features/help/faq';
 import { useHelpline } from '@/features/profile/useHelpline';
@@ -34,7 +35,7 @@ export default function HelpScreen() {
   return (
     <View style={settingsStyles.root}>
       <SettingsTop title={t('help.title')} />
-      <ScrollView contentContainerStyle={settingsStyles.content}>
+      <Scroll contentContainerStyle={settingsStyles.content}>
         <SectionTitle>{t('help.contactTitle')}</SectionTitle>
         <Card>
           {helpline ? <NavRow title={t('help.callHelpline', { number: helpline })} hint={t('help.urgentBody')} onPress={() => void Linking.openURL(`tel:${helpline}`)} divider /> : null}
@@ -65,7 +66,7 @@ export default function HelpScreen() {
           <NavRow title={t('help.report')} hint={t('help.reportBody')} onPress={() => router.push('/report')} divider />
           <NavRow title={t('help.myReports')} hint={t('help.myReportsBody')} onPress={() => router.push('/my-reports')} />
         </Card>
-      </ScrollView>
+      </Scroll>
     </View>
   );
 }

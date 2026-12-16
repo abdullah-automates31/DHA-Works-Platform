@@ -75,3 +75,22 @@ test('Open jobs: Newest/Nearest and the distance pill sit side by side on a 360 
   assert.ok(pad('radius') <= 11, 'distance pill: at most 11 padding');
   assert.match(FEED, /controls: \{[^}]*flexWrap: 'wrap'[^}]*columnGap: 8/, 'still wraps with larger text, never runs off the screen');
 });
+
+test('no page ends under Android navigation buttons: every non-tab page list is <Scroll> (owner, 16 Dec, Moto)', async () => {
+  const { readdirSync, statSync } = await import('node:fs');
+  const walk = (dir: string): string[] =>
+    readdirSync(join(SRC, dir)).flatMap((n) => {
+      const p = `${dir}/${n}`;
+      return statSync(join(SRC, p)).isDirectory() ? walk(p) : /\.tsx$/.test(n) ? [p] : [];
+    });
+  // These pad the bottom inset themselves (full screens, a photo viewer) or are tabs, which sit above the tab bar.
+  const OWN = new Set(['components/ClosedScreen.tsx', 'components/SuspendedScreen.tsx', 'components/CrashBoundary.tsx', 'components/AuthScreen.tsx', 'components/JobDetailParts.tsx', 'components/Scroll.tsx', 'app/(app)/job/[id]/customer.tsx']);
+  const offenders = [...walk('app'), ...walk('components')]
+    .filter((p) => !p.includes('(tabs)') && !OWN.has(p))
+    .filter((p) => /<ScrollView\b(?![^>]*\bhorizontal\b)/.test(read(p)));
+  assert.deepEqual(offenders, [], 'use <Scroll> from components/Scroll.tsx so the last row clears the navigation buttons');
+  const SCROLL = read('components/Scroll.tsx');
+  assert.match(SCROLL, /paddingBottom: base \+ insets\.bottom/);
+  assert.match(read('components/onboarding.tsx'), /Math\.max\(22, insets\.bottom \+ 10\)/, 'BottomBar button clears the navigation buttons');
+  assert.match(read('components/SettingsParts.tsx'), /Math\.max\(14, insets\.bottom \+ 10\)/, 'SaveBar clears the navigation buttons');
+});

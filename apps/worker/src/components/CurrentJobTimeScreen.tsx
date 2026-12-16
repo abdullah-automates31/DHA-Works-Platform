@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BackHandler, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { BackHandler, KeyboardAvoidingView, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ChevronLeftIcon, ClockIcon, ToolIcon } from '@/components/icons';
 import { BottomBar, FieldError } from '@/components/onboarding';
+import { Scroll } from '@/components/Scroll';
 import type { JobInProgress } from '@/features/feed/useJobInProgress';
 import { BUSY_CHIPS, busyEtaLabel, chipLabel, clockLabel, finishTimeLabel, parseBusyMinutes } from '@/features/quote/busy';
 import { t } from '@/i18n';
@@ -69,7 +70,7 @@ export function CurrentJobTimeScreen({
       </View>
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+        <Scroll contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
           <View style={styles.card}>
             <Text style={styles.cap}>{t('quote.ctYourJob')}</Text>
             <View style={styles.row}>
@@ -174,7 +175,7 @@ export function CurrentJobTimeScreen({
             </Text>
           </View>
           {error ? <FieldError>{error}</FieldError> : null}
-        </ScrollView>
+        </Scroll>
         <BottomBar hideArrow label={sending ? t('quote.ctSending') : t('quote.ctSend')} onPress={send} loading={sending} disabled={minutes === null} />
       </KeyboardAvoidingView>
     </View>

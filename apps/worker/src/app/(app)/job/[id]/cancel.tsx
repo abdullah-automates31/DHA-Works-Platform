@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PrimaryButton } from '@/components/AuthForm';
@@ -8,6 +8,7 @@ import { DetailSkeleton, SkeletonGroup } from '@/components/Skeleton';
 import { StatusChip } from '@/components/MyJobParts';
 import { ChevronLeftIcon } from '@/components/icons';
 import { BottomBar, FieldError, Pill } from '@/components/onboarding';
+import { Scroll } from '@/components/Scroll';
 import { DETAILS_MAX, WORKER_REASONS, requestCancellation, type WorkerReason } from '@/features/cancel/rules';
 import { statusHref } from '@/features/job/routes';
 import { canRequestCancellation, jobKind } from '@/features/myjobs/rules';
@@ -91,7 +92,7 @@ export default function RequestCancellationScreen() {
 
       {ready && job && kind && allowed ? (
         <>
-          <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <Scroll contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
             <View style={styles.card}>
               <View style={styles.cardTop}>
                 <StatusChip kind={kind} />
@@ -126,7 +127,7 @@ export default function RequestCancellationScreen() {
             />
 
             {error ? <FieldError>{error}</FieldError> : null}
-          </ScrollView>
+          </Scroll>
 
           <BottomBar hideArrow label={t('cancel.send')} onPress={() => void submit()} loading={busy} />
         </>

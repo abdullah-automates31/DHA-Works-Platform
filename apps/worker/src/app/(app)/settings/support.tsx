@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Linking, KeyboardAvoidingView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Linking, KeyboardAvoidingView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { PrimaryButton } from '@/components/AuthForm';
 import { Card, NavRow, Notice, SectionTitle, SettingsTop, settingsStyles } from '@/components/SettingsParts';
+import { Scroll } from '@/components/Scroll';
 import { dateText } from '@/features/myreports/rules';
 import { useHelpline } from '@/features/profile/useHelpline';
 import { BODY_MAX, SUBJECT_MAX, parseRequests, sendSupport, supportState, type MyRequest } from '@/features/settings/requests';
@@ -63,7 +64,7 @@ export default function SupportScreen() {
     <View style={settingsStyles.root}>
       <SettingsTop title={t('settings.supportScreen.title')} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <ScrollView contentContainerStyle={settingsStyles.content} keyboardShouldPersistTaps="handled">
+        <Scroll contentContainerStyle={settingsStyles.content} keyboardShouldPersistTaps="handled">
           <Text style={settingsStyles.body}>{t('settings.supportScreen.intro')}</Text>
           {helpline ? (
             <Card>
@@ -132,7 +133,7 @@ export default function SupportScreen() {
               ) : null}
             </View>
           ))}
-        </ScrollView>
+        </Scroll>
       </KeyboardAvoidingView>
     </View>
   );

@@ -1,9 +1,10 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, StyleSheet, Text, View } from 'react-native';
 
 import { BottomBar, FieldError, GenderSegment, InfoNote, LabeledInput, OnboardingTop, PhoneField, Stepper } from '@/components/onboarding';
 import { TextLink } from '@/components/AuthForm';
+import { Scroll } from '@/components/Scroll';
 import { saveAbout, type RpcClient } from '@/features/profile/save';
 import {
   cnicDigits,
@@ -101,7 +102,7 @@ export default function AboutScreen() {
     <View style={styles.root}>
       <OnboardingTop step={1} onBack={onBack} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <ScrollView
+        <Scroll
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
@@ -198,7 +199,7 @@ export default function AboutScreen() {
           <InfoNote>{t('about.cnicNote')}</InfoNote>
           {formError ? <FieldError>{formError}</FieldError> : null}
           <TextLink label={t('temp.notYou')} onPress={() => void signOut()} />
-        </ScrollView>
+        </Scroll>
         <BottomBar label={t('about.next')} onPress={() => void onNext()} loading={saving} />
       </KeyboardAvoidingView>
     </View>

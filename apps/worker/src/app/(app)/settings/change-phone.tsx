@@ -1,9 +1,10 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, StyleSheet, Text, View } from 'react-native';
 
 import { AuthPhoneField, ErrorText, Field, FieldLabel, PrimaryButton, TextLink } from '@/components/AuthForm';
 import { Card, InfoRow, SettingsTop, settingsStyles } from '@/components/SettingsParts';
+import { Scroll } from '@/components/Scroll';
 import { formatPhoneDisplay, formatNational, isCompleteOtp, maskPhone, OTP_LENGTH, sanitizeNationalInput, sanitizeOtp } from '@/features/auth/validation';
 import { confirmPhoneChange, requestPhoneChange, type PhoneClient } from '@/features/settings/phone';
 import { t } from '@/i18n';
@@ -88,7 +89,7 @@ export default function ChangePhoneScreen() {
     <View style={settingsStyles.root}>
       <SettingsTop title={t('settings.personalScreen.changePhone')} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <ScrollView contentContainerStyle={settingsStyles.content} keyboardShouldPersistTaps="handled">
+        <Scroll contentContainerStyle={settingsStyles.content} keyboardShouldPersistTaps="handled">
           {step === 'enter' ? (
             <>
               <Card>
@@ -157,7 +158,7 @@ export default function ChangePhoneScreen() {
               <PrimaryButton label={t('settings.phoneScreen.back')} onPress={() => router.back()} showArrow={false} />
             </>
           ) : null}
-        </ScrollView>
+        </Scroll>
       </KeyboardAvoidingView>
     </View>
   );
