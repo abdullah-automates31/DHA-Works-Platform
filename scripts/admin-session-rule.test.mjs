@@ -69,3 +69,15 @@ test('the portal never states another expiry length', () => {
     assert.equal(/lasts\s+\d+\s+hours|\b12 hours\b/i.test(text), false, `${RULE} Found wrong expiry wording in apps/admin/${t}`);
   }
 });
+
+test('signing out ends the session on the server, on every device (16 Dec, shared office computers)', () => {
+  const actions = readFileSync(join(root, 'apps', 'admin', 'src', 'app', 'signin', 'actions.ts'), 'utf8');
+  const body = actions.slice(actions.indexOf('export async function signOutAction'));
+  assert.match(body.slice(0, 900), /signOut\(\{ scope: 'global' \}\)/, 'signOutAction must end every session on the server');
+});
+
+test('Settings > Security describes the rule as it is (2 days, no idle logout)', () => {
+  const view = readFileSync(join(root, 'apps', 'admin', 'src', 'features', 'settings', 'SettingsView.tsx'), 'utf8');
+  assert.match(view, /A sign-in lasts 2 days after the emailed code/);
+  assert.equal(/stays signed in until they sign out/.test(view), false, 'old "until they sign out" wording is back');
+});

@@ -361,7 +361,7 @@ export async function SettingsView({ tab, params = {} }: { tab?: string; params?
                 items={[
                   { label: 'Password and bot check', text: <>Email and password, then a Cloudflare Turnstile check on the sign-in page. Status: <b>{turnstile ? 'configured' : 'not configured'}</b>.</> },
                   { label: 'Emailed six-digit code', text: 'A new code is emailed at every sign-in. It works for 10 minutes, allows 5 tries, and a new one can be asked for once a minute (5 an hour).' },
-                  { label: 'Staying signed in', text: 'An admin stays signed in until they sign out. To end other admins’ sessions at once use the Danger zone.' },
+                  { label: 'Staying signed in', text: 'A sign-in lasts 2 days after the emailed code; then the admin signs in again with the password and a new code. There is no logout for being idle. Signing out ends the session on the server at once, on every device. To end other admins’ sessions at once use the Danger zone.' },
                   { label: 'New admin passwords', text: `At least ${PASSWORD_MIN} characters. New admins are added only by an invite from an existing admin; the invite link is shown once.` },
                   { label: 'Everything is recorded', text: 'Changes and sensitive actions are written to the audit log, which nobody can edit or delete.' },
                 ]}

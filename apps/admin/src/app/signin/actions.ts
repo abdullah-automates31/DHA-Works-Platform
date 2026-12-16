@@ -75,7 +75,11 @@ export async function verifyCodeAction(_prev: FormState, formData: FormData): Pr
 
 export async function signOutAction(): Promise<void> {
   const supabase = await createClient();
-  await supabase.auth.signOut();
+  // Ends the session on the server at once, on every device (owner, 16 Dec: shared office computers). Deleting the
+  // auth session also deletes its admin verification (on delete cascade), so a copied cookie stops working immediately.
+  const { error } = await supabase.auth.signOut({ scope: 'global' });
+  // If the server could not be reached, still clear this browser's cookies.
+  if (error) await supabase.auth.signOut({ scope: 'local' });
   redirect('/signin');
 }
 

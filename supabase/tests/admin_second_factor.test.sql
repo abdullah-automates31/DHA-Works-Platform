@@ -114,6 +114,11 @@ select tests.back();
 update public.admin_verified_sessions set verified_at = now();
 delete from auth.sessions where id = '00000000-0000-0000-0000-00000000a101';
 select is((select count(*) from public.admin_verified_sessions), 0::bigint, 'ending the session removes its verification');
+-- Sign-out (16 Dec, owner: shared office computers): the token of the ended session, still unexpired, is refused at once.
+select tests.act('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000a101');
+select is(public.is_admin(), false, 'after sign-out the same, still unexpired token is no longer an admin');
+select throws_ok($$select public.admin_dashboard('today')$$, '42501', null, 'and an admin function refuses it');
+select tests.back();
 -- Suspending an admin ends their sessions (0036), so the verification goes too.
 insert into auth.sessions (id, user_id) values ('00000000-0000-0000-0000-00000000a103', '00000000-0000-0000-0000-0000000000a1');
 insert into public.admin_verified_sessions (session_id, user_id) values ('00000000-0000-0000-0000-00000000a103', '00000000-0000-0000-0000-0000000000a1');
