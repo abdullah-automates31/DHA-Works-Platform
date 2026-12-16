@@ -96,8 +96,9 @@ select tests.act('00000000-0000-0000-0000-0000000000a1');
 select is((select status from public.jobs), 'quoted'::public.job_status, 'job is quoted');
 select is((select count(*) from public.resident_quotes), 2::bigint, 'resident sees both quotes');
 select is((select min(lowest_quote) from public.resident_jobs), 2800, 'lowest quote shown on the job card');
-select is((select count(*) from public.resident_quotes where worker_phone is not null), 0::bigint,
-  'worker phone is hidden before acceptance');
+-- Since 0118 (16 Dec 2026) a waiting quote shows the worker's phone, so the customer can call about the price.
+select is((select count(*) from public.resident_quotes where worker_phone is not null), 2::bigint,
+  'waiting quotes show the worker phone (0118)');
 
 -- Reject worker 2 first: they cannot quote or show interest again.
 select lives_ok($$select public.reject_quote((select id from public.quotes where worker_id = '00000000-0000-0000-0000-0000000000b2'))$$,
