@@ -1,15 +1,77 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
 import { signOutAction } from '@/app/signin/actions';
+import { navCountsAction } from '@/features/nav/actions';
+import { badgeText, type NavCounts } from '@/features/nav/counts';
 import { initials } from '@/features/verification/rules';
 import { navActive } from '@/lib/navActive';
 import { Avatar, Icon, ICONS } from './ui';
 
 type Item = { href: string; label: string; icon: keyof typeof ICONS; badge?: number; red?: boolean };
 
-export function Sidebar({ name, workers, residents, reports, requests = 0, dues = 0, cancellations = 0 }: { name: string | null; workers: number; residents: number; reports: number; requests?: number; dues?: number; cancellations?: number }) {
+// The badges come from one call (admin_nav_counts, migration 0120). The layout stays mounted between pages, so the sidebar
+// asks again after every page change, after any form is sent (an admin action) and when the tab comes back into view.
+// No timer polls in the background.
+function useNavCounts(initial: NavCounts): NavCounts {
+  const [counts, setCounts] = useState(initial);
+  const pathname = usePathname();
+  const search = useSearchParams().toString();
+  const first = useRef(true);
+  const busy = useRef(false);
+  const refresh = useRef(async () => {
+    if (busy.current) return;
+    busy.current = true;
+    try {
+      const next = await navCountsAction();
+      if (next) setCounts(next);
+    } catch {
+      /* keep what is shown */
+    } finally {
+      busy.current = false;
+    }
+  });
+
+  // a new render of the layout brings fresh numbers too
+  const [seen, setSeen] = useState(initial);
+  if (seen !== initial) {
+    setSeen(initial);
+    setCounts(initial);
+  }
+
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    void refresh.current();
+  }, [pathname, search]);
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const onSubmit = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => void refresh.current(), 1500);
+    };
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void refresh.current();
+    };
+    document.addEventListener('submit', onSubmit, true);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('submit', onSubmit, true);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, []);
+
+  return counts;
+}
+
+export function Sidebar({ initial }: { initial: NavCounts }) {
+  const { name, workers, residents, reports, unsafeOpen, requests, dues, cancellations } = useNavCounts(initial);
   const pathname = usePathname();
   const isActive = (href: string) => navActive(pathname, href);
   const groups: { title?: string; items: Item[] }[] = [
@@ -26,7 +88,7 @@ export function Sidebar({ name, workers, residents, reports, requests = 0, dues 
       items: [
         { href: '/jobs', label: 'Jobs', icon: 'jobs' },
         { href: '/jobs/cancellations', label: 'Cancellations', icon: 'cancel', badge: cancellations },
-        { href: '/reports', label: 'Reports', icon: 'reports', badge: reports, red: true },
+        { href: '/reports', label: 'Reports', icon: 'reports', badge: reports, red: unsafeOpen > 0 },
         { href: '/helpline', label: 'Helpline log', icon: 'helpline' },
         { href: '/requests', label: 'Worker requests', icon: 'users', badge: requests },
         { href: '/dues', label: 'Dues', icon: 'jobs', badge: dues },
@@ -59,7 +121,9 @@ export function Sidebar({ name, workers, residents, reports, requests = 0, dues 
             <Link key={it.href} className={`ni${isActive(it.href) ? ' on' : ''}`} href={it.href} aria-current={isActive(it.href) ? 'page' : undefined}>
               <Icon>{ICONS[it.icon]}</Icon>
               {it.label}
-              {it.badge ? <span className={`n${it.red ? ' r' : ''}`}>{it.badge}</span> : null}
+              {badgeText(it.badge) ? (
+                <span className={`n${it.red ? ' r' : ''}`} aria-label={`${it.badge} waiting${it.red ? ', including unsafe reports' : ''}`}>{badgeText(it.badge)}</span>
+              ) : null}
             </Link>
           ))}
         </div>
