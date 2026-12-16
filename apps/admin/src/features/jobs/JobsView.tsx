@@ -5,7 +5,7 @@ import { PortalFrame } from '@/components/PortalFrame';
 import { ShowRows } from '@/components/ShowRows';
 import { ClearAllBar, EmptyRow, LoadError, PagerBar, PillRow, SearchBox } from '@/components/ListBits';
 import { Chip } from '@/components/ui';
-import { requireSession } from '@/lib/auth';
+import { requireAdmin } from '@/lib/auth';
 import { ago, buildHref, JOB_FILTERS, JOB_STAGES, jobStatus, lastPage, pageNumber, parseJobFilter, parseJobStage, rupees, searchText } from '@/lib/format';
 import { loadFilterOptions, loadJobCounts, loadJobs } from './queries';
 
@@ -17,7 +17,7 @@ function smallInt(v: unknown, max: number): number | null {
 
 /** All jobs (A10): status pills with counts, phase / category / today filters, the table and paging. */
 export async function JobsView({ params }: { params: Params }) {
-  const { supabase, user } = await requireSession();
+  const { supabase, user } = await requireAdmin();
   const status = parseJobFilter(params.status);
   // A grouped stage (from the dashboard, or the Scheduled / Cash collected pills); an exact status wins if both are given.
   const stage = status ? null : parseJobStage(params.stage);

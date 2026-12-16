@@ -5,7 +5,7 @@ import { PhotoGrid } from '@/components/ListBits';
 import { PortalFrame } from '@/components/PortalFrame';
 import { Avatar, Chip, Icon, ICONS } from '@/components/ui';
 import { loadAvatarSrcs } from '@/lib/avatars';
-import { requireSession } from '@/lib/auth';
+import { requireAdmin } from '@/lib/auth';
 import { CANCEL_REASON_TEXT, ago, dateOnly, dateTime, jobStatus, phoneText, PROGRESS_STEPS, progressDone, reportKind, reportStatus, rupees, sentence, telHref, timeOnly, underReviewText } from '@/lib/format';
 import { isUuid } from '@/lib/json';
 import { initials } from '../verification/rules';
@@ -24,7 +24,7 @@ function CallLink({ phone, label }: { phone: string | null; label: string }) {
 
 /** One job (A11): description, people, quote, cash, progress, reports and the staff actions. */
 export async function JobView({ id, done: doneParam }: { id: string; done?: string }) {
-  const { supabase, user } = await requireSession();
+  const { supabase, user } = await requireAdmin();
   if (!isUuid(id)) notFound();
   const d = await loadJobDetail(supabase, id);
   if (!d) notFound();

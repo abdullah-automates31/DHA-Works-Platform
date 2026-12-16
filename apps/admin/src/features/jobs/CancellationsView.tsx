@@ -4,7 +4,7 @@ import { LoadError, PagerBar, PillRow } from '@/components/ListBits';
 import { ShowRows } from '@/components/ShowRows';
 import { PortalFrame } from '@/components/PortalFrame';
 import { Chip } from '@/components/ui';
-import { requireSession } from '@/lib/auth';
+import { requireAdmin } from '@/lib/auth';
 import { ago, buildHref, CANCEL_REASON_TEXT, jobStatus, lastPage, pageNumber, sentence } from '@/lib/format';
 import { Icon, ICONS } from '@/components/ui';
 import { doneText, noteCaption, NOTE_LABEL, parseDone, safeJobCode } from './cancellationRules';
@@ -13,7 +13,7 @@ import { loadCancellations } from './queries';
 
 /** Cancellation requests: after a job is accepted neither side cancels alone, staff decide here (Phase 2 of the portal). */
 export async function CancellationsView({ params }: { params: { show?: string; page?: string; done?: string; job?: string } }) {
-  const { supabase, user } = await requireSession();
+  const { supabase, user } = await requireAdmin();
   const show = params.show === 'all' ? 'all' : 'pending';
   const page = pageNumber(params.page);
   const result = await loadCancellations(supabase, show, page);

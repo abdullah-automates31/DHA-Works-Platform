@@ -4,7 +4,7 @@ import { ShowRows } from '@/components/ShowRows';
 import { Avatar, Chip, Icon, ICONS } from '@/components/ui';
 import { loadAvatarSrcs } from '@/lib/avatars';
 import { ClearAllBar } from '@/components/ListBits';
-import { requireSession } from '@/lib/auth';
+import { requireAdmin } from '@/lib/auth';
 import { loadCounts, loadFilters, loadQueue } from './queries';
 import { dateOnly, dateTime } from '@/lib/format';
 import { documentsChip, initials, maskCnicText, PAGE_SIZE, parsePositiveInt, parseTab, phasesText, phoneText, showsWaiting, tabsFor, waitingText, type Role } from './rules';
@@ -30,7 +30,7 @@ function href(role: Role, p: { tab: string; q?: string; f?: number | null; page?
 
 /** The queue screen for workers (A03) and residents (A05): tabs, filter pills, search, table, paging. */
 export async function QueueView({ role, params }: { role: Role; params: Params }) {
-  const { supabase, user } = await requireSession();
+  const { supabase, user } = await requireAdmin();
   const tab = parseTab(role, params.tab);
   const q = (typeof params.q === 'string' ? params.q : '').trim().slice(0, 80);
   const filter = parsePositiveInt(params.f, 0, 1000) || null;

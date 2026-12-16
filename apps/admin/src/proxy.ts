@@ -9,9 +9,9 @@ import { timeoutFetch } from './lib/timeout-fetch';
 // Runs before every page. Four jobs:
 //  1. Give the page a fresh CSP nonce, so only Next.js's own scripts run (no inline script can be injected).
 //  2. Keep the Supabase session cookie fresh (a Server Component cannot write cookies, so the refresh happens here).
-//  3. Sign out anyone who has done nothing for 30 minutes (an HttpOnly activity cookie; Supabase's own session timebox needs a paid plan).
-//  4. Send anyone who is not signed in to the sign-in page. This is only the first, cheap gate: every page and action
-//     also calls requireSession() (layout and actions: requireAdmin()), and the database decides what an account may read or change (migration 0037).
+//  3. Apply the idle rule when IDLE_LIMIT_SECONDS is set (tests and drills only; there is NO idle logout by default).
+//  4. Send anyone who is not signed in to the sign-in page. This is only the cheap gate: every portal page, view and
+//     action also calls requireAdmin(), and the database decides what an account may read or change (migration 0037).
 export async function proxy(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;

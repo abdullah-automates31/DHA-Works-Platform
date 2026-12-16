@@ -29,7 +29,7 @@ import {
   stageHref,
   upcomingHref,
 } from '@/features/dashboard/rules';
-import { requireSession } from '@/lib/auth';
+import { requireAdmin } from '@/lib/auth';
 import { dateTime, rupees } from '@/lib/format';
 
 export const metadata = { title: 'Dashboard' };
@@ -49,7 +49,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const custom = wantsCustom ? parseCustomRange(sp.from, sp.to) : null;
   const customOk = custom && custom.ok ? custom : null;
   const range = wantsCustom ? 'today' : parseRange(sp.range);
-  const { supabase, user } = await requireSession();
+  const { supabase, user } = await requireAdmin();
   const { data, error } = await supabase.rpc('admin_dashboard', { p_range: customOk ? customOk.rpc : range });
   const d = parseDashboard(error ? null : data);
   const max = maxStage(d.stages);

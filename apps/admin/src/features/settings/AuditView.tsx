@@ -1,7 +1,7 @@
 import { ClearAllBar, EmptyRow, LoadError, PagerBar } from '@/components/ListBits';
 import { ShowRows } from '@/components/ShowRows';
 import { Select } from '@/components/Select';
-import { requireSession } from '@/lib/auth';
+import { requireAdmin } from '@/lib/auth';
 import { buildHref, dateTime, lastPage, PAGE_SIZE, pageNumber } from '@/lib/format';
 import { isUuid } from '@/lib/json';
 import { parseAudit } from './parse';
@@ -15,7 +15,7 @@ const shortRecord = (r: string | null) => (r && /^[0-9a-f]{8}-[0-9a-f]{4}-/i.tes
 
 /** The audit log: who did what and when, newest first. Read-only; filters by admin, action and dates. */
 export async function AuditView({ params }: { params: AuditParams }) {
-  const { supabase } = await requireSession();
+  const { supabase } = await requireAdmin();
   const admin = isUuid(params.admin) ? params.admin : null;
   const action = typeof params.action === 'string' && /^[a-z_]{1,60}$/.test(params.action) ? params.action : null;
   const from = day(params.from);

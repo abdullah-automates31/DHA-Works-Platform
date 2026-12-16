@@ -5,7 +5,7 @@ import { LoadError, PagerBar, TabBar } from '@/components/ListBits';
 import { PortalFrame } from '@/components/PortalFrame';
 import { Avatar, Chip } from '@/components/ui';
 import { avatarSrc } from '@/lib/avatars';
-import { requireSession } from '@/lib/auth';
+import { requireAdmin } from '@/lib/auth';
 import { buildHref, dateOnly, dateTime, jobStatus, lastPage, PAGE_SIZE, pageNumber, rupees } from '@/lib/format';
 import { isUuid } from '@/lib/json';
 import { parseReviews } from '../reviews/parse';
@@ -23,7 +23,7 @@ const LIVE_JOBS_SHOWN = 8;
 
 /** One person (A13): details, numbers, recent jobs, documents, reviews, staff notes and the account controls. */
 export async function UserView({ id, params }: { id: string; params: { tab?: string; page?: string } }) {
-  const { supabase, user } = await requireSession();
+  const { supabase, user } = await requireAdmin();
   if (!isUuid(id)) notFound();
   const d = await loadUserDetail(supabase, id);
   if (!d) notFound();

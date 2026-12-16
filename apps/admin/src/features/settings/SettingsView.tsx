@@ -4,7 +4,7 @@ import { ActionForm, ButtonForm, PillToggleForm, SwitchForm } from '@/components
 import { LoadError } from '@/components/ListBits';
 import { PortalFrame } from '@/components/PortalFrame';
 import { Avatar, Chip, Icon, ICONS } from '@/components/ui';
-import { requireSession } from '@/lib/auth';
+import { requireAdmin } from '@/lib/auth';
 import { ago, dateOnly, dateTime } from '@/lib/format';
 import { initials } from '../verification/rules';
 import { addPayAccountAction, removePayAccountAction, savePayToAction } from '../dues/actions';
@@ -81,7 +81,7 @@ const navItem = (key: SectionKey, label: string): NavItem => ({ key, label, icon
  */
 export async function SettingsView({ tab, params = {} }: { tab?: string; params?: AuditParams }) {
   const active = parseSection(tab);
-  const { supabase, user } = await requireSession();
+  const { supabase, user } = await requireAdmin();
   const needsSettings = active === 'categories' || active === 'areas' || active === 'helpline';
   const needsRules = active === 'jobs' || active === 'workers' || active === 'dues';
   const needsStaff = active === 'admins';

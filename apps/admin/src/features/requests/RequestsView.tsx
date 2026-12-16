@@ -4,7 +4,7 @@ import { ShowRows } from '@/components/ShowRows';
 import { PortalFrame } from '@/components/PortalFrame';
 import { Avatar, Chip } from '@/components/ui';
 import { loadAvatarSrcs } from '@/lib/avatars';
-import { requireSession } from '@/lib/auth';
+import { requireAdmin } from '@/lib/auth';
 import { buildHref, dateTime, lastPage, pageNumber, phoneText, rupees } from '@/lib/format';
 import { PAGE_SIZE } from '@/lib/format';
 import { safeStoragePath } from '@/features/verification/parse';
@@ -17,7 +17,7 @@ type Tab = (typeof TABS)[number];
 
 /** Worker requests (migration 0067): messages to answer, replacement documents to approve, name and number changes to review. */
 export async function RequestsView({ params }: { params: Params }) {
-  const { supabase, user } = await requireSession();
+  const { supabase, user } = await requireAdmin();
   const tab: Tab = (TABS as readonly string[]).includes(params.kind ?? '') ? (params.kind as Tab) : 'all';
   const status = params.status === 'closed' ? 'closed' : 'open';
   const page = pageNumber(params.page);

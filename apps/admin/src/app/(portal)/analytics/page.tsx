@@ -17,7 +17,7 @@ import {
   SECTIONS,
   type Section,
 } from '@/features/analytics/rules';
-import { requireSession } from '@/lib/auth';
+import { requireAdmin } from '@/lib/auth';
 import { buildHref, dateTime } from '@/lib/format';
 
 export const metadata = { title: 'Analytics' };
@@ -50,7 +50,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
   const customOk = custom && custom.ok ? custom : null;
   const range = parseRange(sp.range);
   const rpcRange = customOk ? customOk.rpc : range;
-  const { supabase, user } = await requireSession();
+  const { supabase, user } = await requireAdmin();
   const { data, error } = await supabase.rpc('admin_analytics', { p_section: section, p_range: rpcRange });
   const d = obj(error ? null : data);
   const w = obj(d.window);

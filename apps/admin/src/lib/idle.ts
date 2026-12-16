@@ -1,10 +1,10 @@
-// OWNER RULE (hard-coded 5 Dec 2026): an admin sign-in lasts until the admin signs out. There is NO idle logout, NO maximum
-// age and NO expiry, here or in the database (is_admin() and admin_fresh() never look at the age of the verification).
-// Do not turn any of it on. scripts/admin-session-rule.test.mjs fails if IDLE_LIMIT_MS is not infinite or if the database
-// functions gain a time check. A finite IDLE_LIMIT_SECONDS exists only so tests and drills can exercise the idle code.
-// Pure rules here; src/proxy.ts would apply them with an HttpOnly cookie.
+// OWNER RULE (changed 6 Dec 2026): an admin sign-in lasts 2 days after the emailed code, enforced in the database
+// (is_admin() and admin_fresh() both compare verified_at with private.admin_session_max_age()). There is still NO idle
+// logout. scripts/admin-session-rule.test.mjs fails if the database time check is dropped or if IDLE_LIMIT_MS is not
+// infinite. A finite IDLE_LIMIT_SECONDS exists only so tests and drills can exercise the idle code.
+// Pure rules here; src/proxy.ts applies them with an HttpOnly cookie.
 
-/** No idle logout (user decision, 14 Nov 2026): staff stay signed in until they sign out. A finite IDLE_LIMIT_SECONDS (5 or more) turns it back on for tests. */
+/** No idle logout: only the 2-day session limit (migration 0110) ends a session. A finite IDLE_LIMIT_SECONDS (5 or more) turns idle logout back on for tests. */
 export const IDLE_LIMIT_MS = Number.POSITIVE_INFINITY;
 /** The activity cookie is refreshed at most once a minute, so ordinary browsing does not rewrite it on every request. */
 export const IDLE_TOUCH_MS = 60 * 1000;

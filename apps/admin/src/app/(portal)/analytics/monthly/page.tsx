@@ -3,7 +3,7 @@ import { PortalFrame } from '@/components/PortalFrame';
 import { PrintButton } from '@/components/PrintButton';
 import { num, obj, str } from '@/features/analytics/parse';
 import { change, fmtNum, karachiMonth, monthTitle, parseMonth, shiftMonth } from '@/features/analytics/rules';
-import { requireSession } from '@/lib/auth';
+import { requireAdmin } from '@/lib/auth';
 import { dateTime } from '@/lib/format';
 
 export const metadata = { title: 'Monthly report' };
@@ -41,7 +41,7 @@ function show(v: number | null, kind: Line['kind']): string {
 export default async function MonthlyReportPage({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
   const sp = await searchParams;
   const month = parseMonth(sp.month);
-  const { supabase, user } = await requireSession();
+  const { supabase, user } = await requireAdmin();
   const { data, error } = await supabase.rpc('admin_analytics_monthly', { p_month: month });
   const d = obj(error ? null : data);
   const cur = obj(d.current);

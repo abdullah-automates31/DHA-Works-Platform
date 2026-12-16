@@ -6,7 +6,7 @@ import { parseJobs } from '@/features/jobs/parse';
 import { parseReports } from '@/features/reports/parse';
 import { moreText, PER_GROUP, queryFrom, searchState, seeAllHref } from '@/features/search/rules';
 import { parseUsers, type UserRow } from '@/features/users/parse';
-import { requireSession } from '@/lib/auth';
+import { requireAdmin } from '@/lib/auth';
 import { ago, jobStatus, reportKind } from '@/lib/format';
 
 export const metadata = { title: 'Search' };
@@ -18,7 +18,7 @@ export const metadata = { title: 'Search' };
 export default async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const q = queryFrom((await searchParams).q);
   const state = searchState(q);
-  const { supabase, user } = await requireSession();
+  const { supabase, user } = await requireAdmin();
 
   let workers = parseUsers(null);
   let residents = parseUsers(null);

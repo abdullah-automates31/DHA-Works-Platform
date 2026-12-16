@@ -7,9 +7,8 @@ import { createClient } from './supabase/server.ts';
 
 /**
  * The signed-in session, checked without any network call: getClaims verifies the token signature locally (the project
- * signs with an asymmetric key). Portal pages use this so they start loading their data at once. They do not need the
- * database check first, because every admin function runs is_admin() itself and refuses a password-only session; the
- * shared layout (and every action) runs requireAdmin() below, which redirects before anything is shown.
+ * signs with an asymmetric key). This is the building block under requireAdmin(); portal pages, views and actions all
+ * use requireAdmin() themselves so a navigation that skips the layout still gets the database check.
  */
 export const requireSession = cache(async function requireSession() {
   const supabase = await createClient();
@@ -20,7 +19,7 @@ export const requireSession = cache(async function requireSession() {
 });
 
 /**
- * The full check, used by the layout and by every action. A password alone is not enough: the database must report this
+ * The full check, used by every portal page, view and action. A password alone is not enough: the database must report this
  * very session as verified (migration 0037). Anything unexpected is treated as "not an admin". The database rules
  * (is_admin) are the real gate; this is the first, friendly one. A revoked or suspended session is caught here.
  */

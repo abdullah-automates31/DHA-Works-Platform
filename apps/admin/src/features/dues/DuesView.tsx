@@ -4,7 +4,7 @@ import { EmptyRow, LoadError, PagerBar, PillRow, SearchBox, TabBar } from '@/com
 import { ShowRows } from '@/components/ShowRows';
 import { PortalFrame } from '@/components/PortalFrame';
 import { Chip } from '@/components/ui';
-import { requireSession } from '@/lib/auth';
+import { requireAdmin } from '@/lib/auth';
 import { buildHref, dateTime, lastPage, PAGE_SIZE, pageNumber, phoneText, rupees, searchText } from '@/lib/format';
 import { decidePaymentAction } from './actions';
 import { CheckPanel } from './CheckPanel';
@@ -25,7 +25,7 @@ const EMPTY: Record<Tab, string> = {
 
 /** Dues (migration 0071): what workers owe DHA, the payments waiting to be checked, and who is overdue. */
 export async function DuesView({ params }: { params: Params }) {
-  const { supabase, user } = await requireSession();
+  const { supabase, user } = await requireAdmin();
   const tab = parseTab(params.tab);
   const q = searchText(params.q);
   const page = pageNumber(params.page);

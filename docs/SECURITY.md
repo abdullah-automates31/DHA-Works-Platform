@@ -298,3 +298,13 @@ Owner request: "make sure users only access their own data, close all the doors"
 - The portal writes CSV cells with a leading `'` before `=`, `+`, `-`, `@`, tab or carriage return (formula injection),
   sends `Cache-Control: no-store` and `nosniff`, and links to exports only with plain links (no prefetch).
 - Aggregates never show resident or worker contact details; worker names appear only in staff-only rankings.
+
+## 24. Admin route protection re-check (15 Dec 2026)
+
+Every portal page and view now calls `requireAdmin()` itself. Before this, thin pages and views trusted the shared `(portal)/layout.tsx` (and the server actions) to run the database check. Next.js keeps a layout mounted between client-side navigations, so a page reached that way was not re-checked after the account was suspended or demoted, or after the 2-day emailed-code window expired. `requireSession()` is now internal to `apps/admin/src/lib/auth.ts`.
+
+- `scripts/admin-routes.test.mjs` guards the rule: every page under `app/(portal)` must call `requireAdmin()` directly or render a guarded view, the layout and every route handler must call it, and no portal page, view or feature may fall back to `requireSession()`. It runs in `npm run safety:test`.
+- Verified against a production build on 15 Dec: unauthenticated `/dashboard`, `/jobs`, `/analytics/export`, `/avatar` and unknown paths all return `307` to `/signin`; `/signin` and `/accept-invite` are the only public pages. The response carried a per-request CSP nonce, HSTS, `X-Frame-Options: DENY`, `nosniff`, `no-store`, Referrer-Policy, Permissions-Policy and COOP/CORP. The CSP nonce was present on the rendered script tags.
+- Hosted TEST drills, 15 Dec: `challenge-admin-session-local.cjs --hosted` 50/50 (including 47 hours old works, 49 hours old refused), `challenge-admin-reset-local.cjs --hosted` 71/71, `test-db-hosted.cjs --only admin` 22/22 files, `npm run safety:test` 46/46. TEST was reset afterwards.
+- The accepted reset-enumeration limit in section 20 is unchanged: the public reset endpoint says when an address is not an admin. The drill tests it as a known limit.
+- Dependency audit on 15 Dec: the admin portal's production dependencies had no listed advisory. The remaining `npm audit` findings are in Expo/worker tooling (`css-what` via `react-native-svg`, `minimatch` via `@expo/fingerprint`), not the portal.

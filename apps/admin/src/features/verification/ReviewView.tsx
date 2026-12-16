@@ -4,7 +4,7 @@ import { ActionForm } from '@/components/FormKit';
 import { PortalFrame } from '@/components/PortalFrame';
 import { Avatar, Chip, Icon, ICONS } from '@/components/ui';
 import { avatarSrc } from '@/lib/avatars';
-import { requireSession } from '@/lib/auth';
+import { requireAdmin } from '@/lib/auth';
 import { dateOnly, dateTime } from '@/lib/format';
 import { addNoteAction, recordVisitAction, reopenApprovedAction, reviewDocumentAction } from './actions';
 import { DecisionForm } from './DecisionForm';
@@ -80,7 +80,7 @@ function Kv({ rows }: { rows: [string, React.ReactNode][] }) {
 
 /** The review screen for one worker (A04) or resident (A06). Opening it is written to the audit log by the database. */
 export async function ReviewView({ role, id }: { role: Role; id: string }) {
-  const { supabase, user } = await requireSession();
+  const { supabase, user } = await requireAdmin();
   if (!isUuid(id)) notFound();
   const detail = await loadDetail(supabase, id);
   if (!detail || detail.role !== role) notFound();

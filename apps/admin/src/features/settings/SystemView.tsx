@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { LoadError } from '@/components/ListBits';
 import { Chip } from '@/components/ui';
-import { requireSession } from '@/lib/auth';
+import { requireAdmin } from '@/lib/auth';
 import { ago } from '@/lib/format';
 import { parseSystemStatus } from './parse';
 import { formatBytes } from './rules';
@@ -29,7 +29,7 @@ async function timed<T>(work: PromiseLike<T>): Promise<{ value: T; ms: number }>
 
 /** System status: live checks of the services the platform depends on. Read-only, and no key or secret is ever shown. */
 export async function SystemView() {
-  const { supabase } = await requireSession();
+  const { supabase } = await requireAdmin();
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
   const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '';
   const [rpcCall, auth, mail, push] = await Promise.all([
