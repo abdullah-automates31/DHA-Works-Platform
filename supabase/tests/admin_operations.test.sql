@@ -29,6 +29,9 @@ create function tests.scalar(p_sql text) returns text language plpgsql security 
 declare v text;
 begin execute p_sql into v; return v; end $$;
 grant execute on function tests.act(uuid, uuid), tests.back(), tests.refused(text), tests.scalar(text) to authenticated;
+-- 0123: profiles rows are their owner's only, so a check made while acting as staff reads through this test-only helper
+create function tests.prof() returns setof public.profiles language sql stable security definer set search_path = '' as 'select * from public.profiles';
+grant execute on function tests.prof() to authenticated;
 
 insert into auth.users (id, aud, role, email) values
   ('00000000-0000-0000-0000-0000000000a1', 'authenticated', 'authenticated', 'admin@test.dev'),
@@ -228,7 +231,7 @@ select is(tests.scalar($$select count(*) from public.notifications where user_id
 select is(tests.scalar($$select payload ->> 'message' from public.notifications where type = 'report_warning'$$), 'Please speak politely to workers.', 'with the staff message');
 select is(tests.scalar($$select payload ->> 'outcome' from public.notifications where type = 'report_resolved' and payload ->> 'code' = (select code from public.reports where kind = 'rude_damage')$$), 'action_taken', 'a warning tells the reporter that action was taken');
 select is(tests.scalar($$select (payload::text ~* 'polite') from public.notifications where type = 'report_resolved' and user_id = (select reporter_id from public.reports where kind = 'rude_damage')$$), 'false', 'without saying what the warning said');
-select is((select account_status::text from public.profiles where id = '00000000-0000-0000-0000-0000000000b1'), 'active', 'a warning does not suspend');
+select is((select account_status::text from tests.prof() where id = '00000000-0000-0000-0000-0000000000b1'), 'active', 'a warning does not suspend');
 
 -- unsafe: call, note, then suspend the resident
 select throws_ok(format($$select public.admin_report_log_call(%L, '00000000-0000-0000-0000-0000000000b2', 'x')$$, (select id from public.reports where kind = 'unsafe')),
@@ -242,7 +245,7 @@ select throws_ok(format($$select public.admin_report_add_note(%L, '   ')$$, (sel
 select is((select count(*) from public.report_notes), 1::bigint, 'the note is saved');
 select ok((select (public.admin_reports_counts() ->> 'first_call_minutes') is not null), 'a first-call time now exists');
 select public.admin_report_decide((select id from public.reports where kind = 'unsafe'), 'suspend', 'Threatened the worker at the door');
-select is((select account_status::text from public.profiles where id = '00000000-0000-0000-0000-0000000000c1'), 'suspended', 'suspend suspends the person reported');
+select is((select account_status::text from tests.prof() where id = '00000000-0000-0000-0000-0000000000c1'), 'suspended', 'suspend suspends the person reported');
 select is(tests.scalar($$select action::text from public.reports where kind = 'unsafe'$$), 'suspend', 'and records the outcome');
 select is(tests.scalar($$select payload ->> 'message' from public.notifications where type = 'account_suspended' and user_id = '00000000-0000-0000-0000-0000000000c1'$$), 'Threatened the worker at the door', 'the suspended person gets a notice with the reason');
 select is(tests.scalar($$select payload ->> 'outcome' from public.notifications where type = 'report_resolved' and payload ->> 'code' = (select code from public.reports where kind = 'unsafe')$$), 'action_taken', 'and the reporter is told that action was taken');
@@ -505,7 +508,7 @@ select ok((select position('token' in (public.admin_staff_list() -> 'invites')::
 select throws_ok($$select public.admin_remove_staff('00000000-0000-0000-0000-0000000000a1', 'testing')$$, 'P0001', 'you cannot remove your own account', 'nobody removes themselves');
 select throws_ok($$select public.admin_remove_staff('00000000-0000-0000-0000-0000000000c1', 'testing')$$, 'P0001', 'no such admin', 'only admins can be removed here');
 select public.admin_remove_staff('00000000-0000-0000-0000-0000000000a2', 'Left the organisation');
-select is((select account_status::text from public.profiles where id = '00000000-0000-0000-0000-0000000000a2'), 'suspended', 'a removed admin is suspended');
+select is((select account_status::text from tests.prof() where id = '00000000-0000-0000-0000-0000000000a2'), 'suspended', 'a removed admin is suspended');
 select is(tests.scalar($$select count(*) from auth.sessions where user_id = '00000000-0000-0000-0000-0000000000a2'$$), '0', 'and signed out everywhere');
 select tests.back();
 select tests.act('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-00000000a201');

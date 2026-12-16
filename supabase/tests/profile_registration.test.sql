@@ -147,8 +147,8 @@ select is((select count(*) from public.profiles where id = '00000000-0000-0000-0
   'another worker cannot read this worker''s profile (CNIC, date of birth)');
 select is((select count(*) from public.profiles where id = '00000000-0000-0000-0000-000000000003'), 1::bigint, 'a user reads their own profile');
 select tests.act('00000000-0000-0000-0000-000000000007');
-select ok((select count(*) from public.profiles where id = '00000000-0000-0000-0000-000000000001') = 1,
-  'staff can read worker profiles (to verify identity)');
+select ok((select count(*) from public.profiles where id = '00000000-0000-0000-0000-000000000001') = 0,
+  'staff cannot read a worker''s row directly (0123); the review screens use admin functions that mask the CNIC');
 select tests.back();
 
 select is((select count(*) from information_schema.columns

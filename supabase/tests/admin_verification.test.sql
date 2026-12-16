@@ -17,6 +17,9 @@ begin
   execute 'reset role';
 end $$;
 grant execute on function tests.act(uuid, uuid), tests.back() to authenticated;
+-- 0123: profiles rows are their owner's only, so a check made while acting as staff reads through this test-only helper
+create function tests.prof() returns setof public.profiles language sql stable security definer set search_path = '' as 'select * from public.profiles';
+grant execute on function tests.prof() to authenticated;
 
 -- People ------------------------------------------------------------------------------------------------------
 insert into auth.users (id, aud, role, email) values
@@ -149,7 +152,7 @@ select tests.back();
 insert into public.verification_documents (profile_id, doc_type, storage_path) values ('00000000-0000-0000-0000-0000000000b1', 'profile_photo', '00000000-0000-0000-0000-0000000000b1/photo.jpg');
 select tests.act('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000a101');
 select lives_ok($$select public.admin_decide_verification('00000000-0000-0000-0000-0000000000b1', 'approve', null, '{"cnic":true,"photo":true,"police":true,"voice":true}')$$, 'approve with everything ticked');
-select is((select verification_status::text from public.profiles where id = '00000000-0000-0000-0000-0000000000b1'), 'approved', 'the worker is approved');
+select is((select verification_status::text from tests.prof() where id = '00000000-0000-0000-0000-0000000000b1'), 'approved', 'the worker is approved');
 select is((select count(*) from public.verification_decisions where profile_id = '00000000-0000-0000-0000-0000000000b1' and decision = 'approve'), 1::bigint, 'the decision and its checklist are kept');
 select tests.back();
 select is((select count(*) from public.notifications where user_id = '00000000-0000-0000-0000-0000000000b1' and type = 'verification_decided' and payload = '{"decision":"approve"}'::jsonb), 1::bigint, 'the worker is told, without any reason text in the notice');
@@ -157,9 +160,9 @@ select tests.act('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-000
 select is((select count(*) from public.audit_log where action = 'verification_approve' and actor_id = '00000000-0000-0000-0000-0000000000a1'), 1::bigint, 'the approval is audited');
 select throws_ok($$select public.admin_decide_verification('00000000-0000-0000-0000-0000000000b1', 'reject', 'too late', '{"a":false}')$$, 'P0001', 'this application is not waiting for a decision', 'a second decision on the same application is refused');
 select lives_ok($$select public.admin_decide_verification('00000000-0000-0000-0000-0000000000b2', 'reject', 'CNIC photo is unreadable. Upload a clear one.', '{"cnic":false}')$$, 'reject with a reason');
-select is((select verification_reason from public.profiles where id = '00000000-0000-0000-0000-0000000000b2'), 'CNIC photo is unreadable. Upload a clear one.', 'the applicant can see the reason');
+select is((select verification_reason from tests.prof() where id = '00000000-0000-0000-0000-0000000000b2'), 'CNIC photo is unreadable. Upload a clear one.', 'the applicant can see the reason');
 select lives_ok($$select public.admin_decide_verification('00000000-0000-0000-0000-0000000000c2', 'ask_for_changes', 'Utility bill is blurry.', '{"bill":false}')$$, 'ask a resident for changes');
-select is((select verification_status::text from public.profiles where id = '00000000-0000-0000-0000-0000000000c2'), 'needs_changes', 'the resident is sent back to fix it');
+select is((select verification_status::text from tests.prof() where id = '00000000-0000-0000-0000-0000000000c2'), 'needs_changes', 'the resident is sent back to fix it');
 select tests.back();
 select is((select payload ->> 'reason' from public.notifications where user_id = '00000000-0000-0000-0000-0000000000c2' and type = 'verification_decided'), 'Utility bill is blurry.', 'the notice tells the resident what to fix, in the words staff wrote');
 select is((select payload ->> 'decision' from public.notifications where user_id = '00000000-0000-0000-0000-0000000000c2' and type = 'verification_decided'), 'ask_for_changes', 'and which decision it was');
@@ -206,8 +209,8 @@ select throws_ok($$select public.admin_set_account_status('00000000-0000-0000-00
 select throws_ok($$select public.admin_set_account_status('00000000-0000-0000-0000-0000000000a2', true, 'because')$$, 'P0001', 'no such user', 'staff cannot suspend another admin');
 select throws_ok($$select public.admin_set_account_status('00000000-0000-0000-0000-0000000000b4', false, 'because')$$, 'P0001', 'this account is not suspended', 'reactivating an active account is refused');
 select lives_ok($$select public.admin_set_account_status('00000000-0000-0000-0000-0000000000b1', true, 'Unsafe report confirmed')$$, 'suspend a worker');
-select is((select account_status::text from public.profiles where id = '00000000-0000-0000-0000-0000000000b1'), 'suspended', 'the worker is suspended');
-select is((select suspension_reason from public.profiles where id = '00000000-0000-0000-0000-0000000000b1'), 'Unsafe report confirmed', 'with the reason');
+select is((select account_status::text from tests.prof() where id = '00000000-0000-0000-0000-0000000000b1'), 'suspended', 'the worker is suspended');
+select is((select suspension_reason from tests.prof() where id = '00000000-0000-0000-0000-0000000000b1'), 'Unsafe report confirmed', 'with the reason');
 select throws_ok($$select public.admin_set_account_status('00000000-0000-0000-0000-0000000000b1', true, 'again')$$, 'P0001', 'this account is already suspended', 'suspending twice is refused');
 select is((select under_review_reason from public.jobs where id = (select job from t)), 'worker_suspended', 'the worker''s live job is flagged for staff');
 select tests.back();
@@ -216,8 +219,8 @@ select is((select count(*) from public.device_tokens where user_id = '00000000-0
 select is((select count(*) from public.audit_log where action = 'account_suspended'), 1::bigint, 'the suspension is audited with the reason');
 select tests.act('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000a101');
 select lives_ok($$select public.admin_set_account_status('00000000-0000-0000-0000-0000000000b1', false, 'Cleared after the visit')$$, 'reactivate');
-select is((select account_status::text from public.profiles where id = '00000000-0000-0000-0000-0000000000b1'), 'active', 'active again');
-select is((select suspension_reason from public.profiles where id = '00000000-0000-0000-0000-0000000000b1'), null, 'the suspension reason is cleared');
+select is((select account_status::text from tests.prof() where id = '00000000-0000-0000-0000-0000000000b1'), 'active', 'active again');
+select is((select suspension_reason from tests.prof() where id = '00000000-0000-0000-0000-0000000000b1'), null, 'the suspension reason is cleared');
 select tests.back();
 select is((select count(*) from public.notifications where user_id = '00000000-0000-0000-0000-0000000000b1' and type = 'account_reactivated'), 1::bigint, 'the worker is told');
 

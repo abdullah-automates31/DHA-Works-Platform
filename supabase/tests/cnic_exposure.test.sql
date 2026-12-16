@@ -148,8 +148,10 @@ select is(tests.sweep(array['90002-7654321-3', '900027654321' || '3'], (select i
 
 -- 2. A verified admin sees only the masked form (90001-*******-1), never the full number
 select tests.act('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-00000000c101');
-select is(tests.sweep((select secrets from v), (select ids from v)),
-          array['read profiles', 'read profiles']::text[], 'a verified admin: the full CNIC only in the profiles table (RLS: staff), never from a function');
+select is(tests.sweep((select secrets from v), (select ids from v)), '{}'::text[],
+          'a verified admin: no full CNIC anywhere either, not even in the profiles table (0123: rows are their owner''s only)');
+select is((select count(*)::int from public.profiles), 1, 'a verified admin reads only their own profiles row directly (0123)');
+select is(public.admin_avatar_paths(array['00000000-0000-0000-0000-0000000000a1']::uuid[]), '{}'::jsonb, 'admin_avatar_paths: a person without a picture is left out');
 select ok((public.admin_user_detail('00000000-0000-0000-0000-0000000000a1')::text) like '%90001-*******-1%', 'the admin user page gets the masked CNIC');
 -- control for the function half of the sweep: it really calls functions with the victim id and reads what they return
 select ok('call admin_user_detail(uuid) with 00000000-0000-0000-0000-0000000000a1' = any(tests.sweep(array['90001-*******-1'], (select ids from v))),
@@ -171,7 +173,7 @@ select is((select count(*)::int from pg_depend d join pg_rewrite r on r.oid = d.
           0, 'no view reads profiles.cnic (a view runs with its owner''s rights and would skip RLS)');
 select is(has_column_privilege('anon', 'public.profiles', 'cnic', 'SELECT'), false, 'anon has no SELECT on profiles.cnic');
 select is((select count(*)::int from pg_policies where schemaname = 'public' and tablename = 'profiles' and cmd in ('SELECT', 'ALL')
-            and (qual is null or qual not like '%auth.uid()%')), 0, 'every read policy on profiles is tied to the caller (own row or is_admin)');
+            and (qual is null or qual not like '%auth.uid()%' or qual like '%is_admin%')), 0, 'every read policy on profiles is the caller''s own row only (0123: not even staff)');
 select is((select public from storage.buckets where id = 'identity'), false, 'the identity bucket (CNIC photos) is private');
 select is((select count(*)::int from pg_policies where schemaname = 'storage' and tablename = 'objects' and cmd in ('SELECT', 'ALL')
             and coalesce(qual, '') like '%identity%' and coalesce(qual, '') not like '%is_admin()%'), 0, 'only a verified admin may read the identity bucket');

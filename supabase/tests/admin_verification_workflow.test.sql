@@ -17,6 +17,9 @@ begin
   execute 'reset role';
 end $$;
 grant execute on function tests.act(uuid, uuid), tests.back() to authenticated;
+-- 0123: profiles rows are their owner's only, so a check made while acting as staff reads through this test-only helper
+create function tests.prof() returns setof public.profiles language sql stable security definer set search_path = '' as 'select * from public.profiles';
+grant execute on function tests.prof() to authenticated;
 
 insert into auth.users (id, aud, role, email) values
   ('00000000-0000-0000-0000-00000000f0a1', 'authenticated', 'authenticated', 'wf-admin@test.dev'),
@@ -90,7 +93,7 @@ select is((public.admin_verification_queue('worker', 'pending') -> 'rows' -> 0 -
 select throws_ok($$select public.admin_decide_verification('00000000-0000-0000-0000-00000000f0b1', 'approve', null, '{"cnic":true,"photo":true,"police":true,"voice":true}')$$, 'P0001', 'cannot approve: a document is marked invalid or needs a new upload', 'a flagged document blocks approval');
 select throws_ok($$select public.admin_decide_verification('00000000-0000-0000-0000-00000000f0b2', 'approve', null, '{"cnic":true,"photo":true,"police":true,"voice":true}')$$, 'P0001', 'cannot approve: missing CNIC (both sides), profile photo, police certificate or two references, an area', 'missing documents block approval and are named');
 select lives_ok($$select public.admin_decide_verification('00000000-0000-0000-0000-00000000f0b2', 'ask_for_changes', 'Upload both CNIC sides and a photo.', '{"cnic":false}')$$, 'a worker can be asked for a new upload');
-select is((select verification_status::text from public.profiles where id = '00000000-0000-0000-0000-00000000f0b2'), 'needs_changes', 'the worker is back to needs changes');
+select is((select verification_status::text from tests.prof() where id = '00000000-0000-0000-0000-00000000f0b2'), 'needs_changes', 'the worker is back to needs changes');
 select tests.back();
 -- The worker uploads a new police certificate: the old check no longer counts.
 update public.verification_documents set storage_path = '00000000-0000-0000-0000-00000000f0b1/pc2.jpg', uploaded_at = now()

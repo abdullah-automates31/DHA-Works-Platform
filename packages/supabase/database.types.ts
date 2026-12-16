@@ -2713,6 +2713,7 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_avatar_paths: { Args: { p_ids: string[] }; Returns: Json }
       admin_cancel_job: {
         Args: { p_job: string; p_reason: string }
         Returns: undefined

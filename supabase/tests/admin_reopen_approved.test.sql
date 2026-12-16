@@ -17,6 +17,9 @@ begin
   execute 'reset role';
 end $$;
 grant execute on function tests.act(uuid, uuid), tests.back() to authenticated;
+-- 0123: profiles rows are their owner's only, so a check made while acting as staff reads through this test-only helper
+create function tests.prof() returns setof public.profiles language sql stable security definer set search_path = '' as 'select * from public.profiles';
+grant execute on function tests.prof() to authenticated;
 
 insert into auth.users (id, aud, role, email) values
   ('00000000-0000-0000-0000-00000000e0a1', 'authenticated', 'authenticated', 'ra-admin@test.dev'),
@@ -69,12 +72,12 @@ select throws_ok($$select public.admin_reopen_approved('00000000-0000-0000-0000-
 select throws_ok($$select public.admin_reopen_approved('00000000-0000-0000-0000-00000000e0c1', 'CNIC looks altered')$$, 'P0001', 'no such application', 'a resident is not reopened here');
 select throws_ok($$select public.admin_reopen_approved('00000000-0000-0000-0000-00000000e0b2', 'CNIC looks altered')$$, 'P0001', 'this worker has 1 live job(s); finish, replace or cancel them first', 'a worker with a scheduled job is refused');
 select throws_ok($$select public.admin_reopen_approved('00000000-0000-0000-0000-00000000e0b3', 'CNIC looks altered')$$, 'P0001', 'this worker has 1 quote(s) waiting for a customer; wait for them or replace the worker first', 'a worker with a waiting quote is refused');
-select is((select verification_status::text from public.profiles where id = '00000000-0000-0000-0000-00000000e0b2'), 'approved', 'the busy worker stays approved');
+select is((select verification_status::text from tests.prof() where id = '00000000-0000-0000-0000-00000000e0b2'), 'approved', 'the busy worker stays approved');
 
 -- 3. The free worker goes to Visit HQ ---------------------------------------------------------------------------------
 select lives_ok($$select public.admin_reopen_approved('00000000-0000-0000-0000-00000000e0b1', '  Please bring your original CNIC to HQ.  ')$$, 'an approved worker with no live work is sent back');
-select is((select verification_status::text from public.profiles where id = '00000000-0000-0000-0000-00000000e0b1'), 'visit_hq', 'now in Visit HQ');
-select is((select verification_reason from public.profiles where id = '00000000-0000-0000-0000-00000000e0b1'), 'Please bring your original CNIC to HQ.', 'with the trimmed reason');
+select is((select verification_status::text from tests.prof() where id = '00000000-0000-0000-0000-00000000e0b1'), 'visit_hq', 'now in Visit HQ');
+select is((select verification_reason from tests.prof() where id = '00000000-0000-0000-0000-00000000e0b1'), 'Please bring your original CNIC to HQ.', 'with the trimmed reason');
 select is(public.admin_verification_detail('00000000-0000-0000-0000-00000000e0b1') -> 'history' -> 0 ->> 'decision', 'visit_hq', 'kept in the history as a Send to HQ decision');
 select throws_ok($$select public.admin_reopen_approved('00000000-0000-0000-0000-00000000e0b1', 'again')$$, 'P0001', 'only an approved worker can be sent back to verification', 'a second reopen is refused');
 

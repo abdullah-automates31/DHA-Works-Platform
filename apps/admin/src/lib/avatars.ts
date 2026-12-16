@@ -11,13 +11,19 @@ export function avatarSrc(path: string | null | undefined): string | null {
   return safePath(path) ? `/avatar?p=${encodeURIComponent(path)}` : null;
 }
 
-/** profiles.avatar_path for the people on one page, in a single read (staff can read every profile). */
+/**
+ * profiles.avatar_path for the people on one page, in a single call. Through admin_avatar_paths (migration 0122, staff only):
+ * the portal does not read other people's profiles rows directly, so that 0123 can limit those rows to their owner.
+ */
 export async function loadAvatarPaths(supabase: SupabaseClient<Database>, ids: readonly (string | null | undefined)[]): Promise<Record<string, string>> {
   const unique = [...new Set(ids.filter((id): id is string => isUuid(id)))];
   if (unique.length === 0) return {};
-  const { data } = await supabase.from('profiles').select('id, avatar_path').in('id', unique);
+  const { data } = await supabase.rpc('admin_avatar_paths', { p_ids: unique.slice(0, 200) });
   const out: Record<string, string> = {};
-  for (const row of data ?? []) if (row.avatar_path && safePath(row.avatar_path)) out[row.id] = row.avatar_path;
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return out;
+  for (const [id, path] of Object.entries(data as Record<string, unknown>)) {
+    if (isUuid(id) && typeof path === 'string' && safePath(path)) out[id] = path;
+  }
   return out;
 }
 

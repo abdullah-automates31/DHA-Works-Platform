@@ -16,6 +16,9 @@ begin
   execute 'reset role';
 end $$;
 grant execute on function tests.act(uuid, uuid), tests.back() to authenticated;
+-- 0123: profiles rows are their owner's only, so a check made while acting as staff reads through this test-only helper
+create function tests.prof() returns setof public.profiles language sql stable security definer set search_path = '' as 'select * from public.profiles';
+grant execute on function tests.prof() to authenticated;
 
 insert into auth.users (id, aud, role, email) values
   ('00000000-0000-0000-0000-0000000000a1', 'authenticated', 'authenticated', 'admin@test.dev'),
@@ -53,7 +56,7 @@ select tests.back();
 
 -- 3. Staff search and read ------------------------------------------------------------------------------------------
 select tests.act('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000a101');
-select is(public.admin_person_code('00000000-0000-0000-0000-0000000000b1'), (select code from (select code from public.profiles where id = '00000000-0000-0000-0000-0000000000b1') s), 'staff read one person''s code');
+select is(public.admin_person_code('00000000-0000-0000-0000-0000000000b1'), (select code from (select code from tests.prof() where id = '00000000-0000-0000-0000-0000000000b1') s), 'staff read one person''s code');
 select is(((public.admin_users_list('worker', 'all', null, (select 'x'::text), 25, 0))->>'total')::int, 0, 'sanity: a search with no match returns nothing');
 select tests.back();
 create temp table t_code as select code from public.profiles where id = '00000000-0000-0000-0000-0000000000b1';
