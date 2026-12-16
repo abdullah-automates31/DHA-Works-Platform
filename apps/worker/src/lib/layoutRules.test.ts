@@ -76,3 +76,11 @@ test('sign-in hero: the "DHA Works" wordmark is one colour (sky blue "Works" ble
   const HERO = read('components/AuthHero.tsx');
   assert.ok(!/<Text style=\{styles\.gold\}>Works<\/Text>/.test(HERO), '"Works" is not sky blue on the blue gradient');
 });
+
+test('Open jobs: Newest/Nearest and the distance pill sit side by side on a 360 dp phone at font 1.15 (Moto, 16 Dec)', () => {
+  const FEED = read('app/(app)/(tabs)/open-jobs.tsx');
+  const pad = (name: string) => Number(new RegExp(`${name}: \\{[^}]*paddingHorizontal: (\\d+)`).exec(FEED)?.[1]);
+  assert.ok(pad('segItem') <= 13, 'sort switch items: at most 13 padding');
+  assert.ok(pad('radius') <= 11, 'distance pill: at most 11 padding');
+  assert.match(FEED, /controls: \{[^}]*flexWrap: 'wrap'[^}]*columnGap: 8/, 'still wraps with larger text, never runs off the screen');
+});

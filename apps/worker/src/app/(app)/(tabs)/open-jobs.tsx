@@ -169,13 +169,14 @@ const styles = StyleSheet.create({
   menuHolder: { position: 'absolute', right: 20, zIndex: 20, elevation: 20 },
   title: { fontFamily: fontFamily.extraboldItalic, fontSize: 28, lineHeight: 34, letterSpacing: -0.28, color: colors.ink },
   subtitle: { fontFamily: fontFamily.bold, fontSize: 12, color: colors.muted, marginTop: 2 },
-  // wraps: on a phone with large text the sort switch and the distance pill no longer fit on one line, and the pill ran off the screen
-  controls: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 10, rowGap: 8, marginTop: 12 },
+  // Side by side as in the design; tight padding keeps them on one line on a 360 dp phone up to font 1.15 (Moto, 16 Dec).
+  // Wraps only with larger text, so the pill never runs off the screen.
+  controls: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 8, rowGap: 8, marginTop: 12 },
   segment: { flexDirection: 'row', backgroundColor: '#fff', borderRadius: 20, padding: 4 },
-  segItem: { height: 36, paddingHorizontal: 18, borderRadius: 16, justifyContent: 'center' },
+  segItem: { height: 36, paddingHorizontal: 13, borderRadius: 16, justifyContent: 'center' },
   segOn: { backgroundColor: colors.selected },
   segText: { fontFamily: fontFamily.extrabold, fontSize: 13, color: colors.ink },
-  radius: { height: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: '#fff', flexDirection: 'row', alignItems: 'center', gap: 6 },
+  radius: { height: 44, paddingHorizontal: 11, borderRadius: 22, backgroundColor: '#fff', flexDirection: 'row', alignItems: 'center', gap: 4 },
   radiusText: { fontFamily: fontFamily.bold, fontSize: 13, color: colors.ink },
   hint: { fontFamily: fontFamily.semibold, fontSize: 11, color: colors.muted, marginTop: 6 },
   content: { paddingHorizontal: 20, paddingTop: 6, paddingBottom: 24, gap: 12 },
