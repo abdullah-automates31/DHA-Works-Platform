@@ -317,3 +317,9 @@ Plan and bug log: [DEMO-SCRIPT.md](DEMO-SCRIPT.md). Decisions: DECISIONS.md 21 N
 4. DONE 12 Dec: all 75 pgTAP files passed on TEST one by one with 0116; the earlier single failure did not come back.
 
 Items 2 and 3: owner, 12 Dec: not yet decided.
+
+## 16 Dec 2026: price talks, overdue dues
+
+1. **Shariq:** review and merge customer PR #28 (worker profile: phone and Call while the quote waits). Backend 0118 is on DEV, so it can be tried there now.
+2. **Shariq / owner:** showing the worker's number before acceptance makes it easier to agree a deal off the app. Accepted by the owner on 16 Dec as the price of "the customer just calls the worker"; watch for it.
+3. **Mentor (overdue DHA dues), docs/LATE-CHARGES-PROPOSAL.md section 0a:** Q1 keep "no late charges"? Q2 pause new quotes for overdue workers? Q3 from the due date or after a 2-day grace? Q4 does a pending payment that covers the amount lift the pause? Q5 a late charge later only if collection does not improve? Q6 minimum overdue amount that pauses. Nothing is built.

@@ -66,7 +66,7 @@ numbers too).
    With fewer than 5 values the function returns `null` and the portal shows "Too few to measure". The count `n` is
    always returned.
 10. **Money is whole rupees** (the columns are integers). Sums are `bigint` in SQL and are never rounded twice.
-11. **Development data label (owner).** DEV holds seeded and test jobs. When the portal's Supabase URL is the DEV project
+11. **Development data label (owner). REMOVED 13 Dec 2026 (owner: "remove this"): no banner on any page or print.** DEV holds seeded and test jobs. When the portal's Supabase URL is the DEV project
     (ref `xiozwoocisesgmegewww`), every analytics page and the printed monthly report carry the banner "Development data:
     test jobs and fake people, not business results". The check lives in the portal (one function, unit-tested), not in
     the database, so the same migration can ship to production unchanged. Nothing on DEV is cleaned or re-seeded for
