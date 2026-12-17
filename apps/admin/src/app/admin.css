@@ -243,8 +243,10 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
 .chart .ccol .ctip{opacity:0;pointer-events:none;transition:opacity .12s ease;filter:drop-shadow(0 6px 14px rgba(10,31,56,.28))}
 .chart .ccol:hover .ctip{opacity:1}
 .chart svg text{font-family:inherit}
-/* Links in the content are navy, also after a visit (never the browser's purple); classes and inline colours still win. */
-:where(.ct) a,:where(.ct) a:visited{color:var(--g)}
+/* Links in the content are navy, also after a visit (never the browser's purple); classes and inline colours still win.
+   The whole selector sits inside :where() so it has ZERO specificity: a bare `a:visited` outside :where() counts as a pseudo-class
+   and beat .btn, which painted visited "Review" buttons navy on navy (17 Dec). */
+:where(.ct a, .ct a:visited){color:var(--g)}
 /* Jobs table (owner, 16 Dec): no sideways scroll at 1150 px, 1366 and 1920; the header sticks; the whole row opens the job. */
 .tw.jobs{overflow:visible}
 .tbl.jobs{min-width:0;font-size:13px}
