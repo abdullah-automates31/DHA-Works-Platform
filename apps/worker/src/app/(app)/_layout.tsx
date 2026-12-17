@@ -1,4 +1,5 @@
 import { Redirect, Stack, usePathname } from 'expo-router';
+import { useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import { TextLink, PrimaryButton } from '@/components/AuthForm';
@@ -7,6 +8,7 @@ import { allowedRoutes, isRouteAllowed, type ProfileSnapshot } from '@/features/
 import { usePushNotifications } from '@/features/push/usePushNotifications';
 import { t } from '@/i18n';
 import { useAuth } from '@/lib/auth';
+import { sendPendingError, setCurrentRoute } from '@/lib/errorLog';
 import { ProfileProvider, useMyProfile } from '@/lib/profile';
 import { signOut } from '@/lib/signOut';
 import { colors } from '@/theme';
@@ -17,6 +19,11 @@ function ProfileGate() {
   const { state, refresh } = useMyProfile();
   const pathname = usePathname();
   usePushNotifications(state.status !== 'loading' && state.status !== 'error');
+  // Crash logging (0126): remember the screen for error reports, and send a fatal error kept from the last run.
+  useEffect(() => setCurrentRoute(pathname), [pathname]);
+  useEffect(() => {
+    void sendPendingError();
+  }, []);
 
   if (state.status === 'loading') {
     return (

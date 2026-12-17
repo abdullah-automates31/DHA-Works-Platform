@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CRASH_NOTE_MAX, crashTestAllowed, sendCrashReport, type CrashSendResult } from '@/features/crash/rules';
 import { SUPPORT_EMAIL } from '@/features/dues/rules';
 import { t } from '@/i18n';
+import { reportError } from '@/lib/errorLog';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/theme';
 
@@ -26,6 +27,7 @@ export class CrashBoundary extends Component<{ children: ReactNode }, State> {
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('[CrashBoundary]', error, info.componentStack);
+    reportError(error, 'render', info.componentStack); // to our own database (0126), whether or not the worker taps Report
   }
 
   restart = () => {

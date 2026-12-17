@@ -21,11 +21,13 @@ import { WebFrame } from '@/components/WebFrame';
 import { showPushesInForeground } from '@/features/push/device';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { env } from '@/lib/env';
+import { installGlobalErrorLogger } from '@/lib/errorLog';
 import { ToastHost } from '@/lib/toast';
 import { colors } from '@/theme';
 
 void SplashScreen.preventAutoHideAsync();
 showPushesInForeground();
+installGlobalErrorLogger();
 
 function RootStack() {
   const { ready, session } = useAuth();
