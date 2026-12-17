@@ -84,6 +84,7 @@ export default function PersonalScreen() {
           {
             upload: (path, bytes, contentType) => supabase.storage.from('worker-media').upload(path, bytes, { contentType, upsert: false }),
             setAvatar: (path) => supabase.rpc('update_my_profile', { p_avatar_path: path }),
+            remove: (path) => supabase.storage.from('worker-media').remove([path]),
           },
           { userId, mime: photo.mime, bytes: photo.bytes },
         );

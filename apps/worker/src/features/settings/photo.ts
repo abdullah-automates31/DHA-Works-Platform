@@ -10,6 +10,8 @@ type Err = { name?: string; message?: string; statusCode?: string | number } | n
 export type PhotoClient = {
   upload(path: string, bytes: ArrayBuffer, contentType: string): PromiseLike<{ error: Err }>;
   setAvatar(path: string): PromiseLike<{ error: Err }>;
+  /** Deletes a file the save did not keep (0124 audit: a failed save used to leave its upload behind). Optional for tests. */
+  remove?(path: string): PromiseLike<unknown>;
 };
 
 function errorKey(error: Err): PhotoErrorKey {
@@ -29,8 +31,15 @@ export async function saveProfilePhoto(
   try {
     const uploaded = await client.upload(path, input.bytes, input.mime ?? 'image/jpeg');
     if (uploaded.error) return { ok: false, key: errorKey(uploaded.error) };
-    const saved = await client.setAvatar(path);
-    if (saved.error) return { ok: false, key: errorKey(saved.error) };
+    const saved = await client.setAvatar(path).then(
+      (value) => value,
+      (thrown: unknown) => ({ error: { name: thrown instanceof Error ? thrown.name : 'Error', message: 'network request failed' } as Err }),
+    );
+    if (saved.error) {
+      // The file is in storage but the profile does not point at it: remove it so it does not count against the upload limit.
+      await Promise.resolve(client.remove?.(path)).catch(() => undefined);
+      return { ok: false, key: errorKey(saved.error) };
+    }
     return { ok: true, path };
   } catch (thrown) {
     return { ok: false, key: errorKey({ name: thrown instanceof Error ? thrown.name : 'Error', message: 'network request failed' }) };

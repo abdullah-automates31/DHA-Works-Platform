@@ -65,3 +65,44 @@ test('a picture in memory becomes a data link for the preview', async () => {
   assert.equal(toDataUri(new Uint8Array([104, 105]).buffer), 'data:image/jpeg;base64,aGk=');
   assert.equal(toDataUri(new ArrayBuffer(70000)).startsWith('data:image/jpeg;base64,'), true);
 });
+
+test('a failed profile update deletes the photo it just uploaded (0124 audit: no file left behind)', async () => {
+  const removed: string[] = [];
+  const refused: PhotoClient = {
+    upload: () => Promise.resolve({ error: null }),
+    setAvatar: () => Promise.resolve({ error: { message: 'invalid file path' } }),
+    remove: (path) => {
+      removed.push(path);
+      return Promise.resolve({ error: null });
+    },
+  };
+  const result = await saveProfilePhoto(refused, { userId: USER, mime: 'image/jpeg', bytes, now: 9, random: 'cd' });
+  assert.deepEqual(result, { ok: false, key: 'settings.errors.generic' });
+  assert.deepEqual(removed, [`${USER}/profile_photo-9-cd.jpg`]);
+
+  const lost: string[] = [];
+  const offline: PhotoClient = {
+    upload: () => Promise.resolve({ error: null }),
+    setAvatar: () => Promise.reject(new TypeError('Network request failed')),
+    remove: (path) => {
+      lost.push(path);
+      return Promise.reject(new TypeError('Network request failed'));
+    },
+  };
+  assert.deepEqual(await saveProfilePhoto(offline, { userId: USER, mime: 'image/jpeg', bytes, now: 9, random: 'ef' }), { ok: false, key: 'settings.errors.network' });
+  assert.deepEqual(lost, [`${USER}/profile_photo-9-ef.jpg`], 'a failing delete is tried once and never throws');
+});
+
+test('a successful save deletes nothing', async () => {
+  const removed: string[] = [];
+  const ok: PhotoClient = {
+    upload: () => Promise.resolve({ error: null }),
+    setAvatar: () => Promise.resolve({ error: null }),
+    remove: (path) => {
+      removed.push(path);
+      return Promise.resolve({ error: null });
+    },
+  };
+  assert.equal((await saveProfilePhoto(ok, { userId: USER, mime: 'image/jpeg', bytes })).ok, true);
+  assert.deepEqual(removed, []);
+});
