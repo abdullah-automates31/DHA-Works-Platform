@@ -301,3 +301,12 @@ The portal uses the same navy, white and sky-blue palette as the worker app. The
 - No Decision dropdown any more, on the Cancellation requests list and on the job page: two forms side by side, **Cancel job** (red) and **Job carries on**, each with its own required reason (`features/jobs/CancelDecision.tsx`; labels in `cancellationRules.ts`). The server action also needs a reason for both (before, only a decline needed one).
 - A waiting request on the list first shows the job (category, phase, agreed price), the customer and the worker (name, phone, profile link), the visit time, then why they want to cancel. Loaded with the read-only `admin_job_detail` per waiting request (at most one page). No migration.
 - Guard test in `cancellationRules.test.ts`. On `dev`; the standalone portal (Vercel) needs its own push.
+
+## 16 and 17 Dec 2026: five-task brief and CNIC hardening (migrations 0119 to 0123)
+
+- One overdue rule (0119): the dashboard Overdue tile, `/jobs?stage=overdue` and the job page count the same jobs; Needs attention lists each job once (overdue wins over stuck).
+- Jobs table: the whole row opens the job (Ctrl/Cmd or middle click for a new tab), sticky header, codes on one line, no sideways scroll from 1150 px.
+- Sign-out ends the session on the server on every device; Settings > Security says: 2 days after the emailed code, then password and a new code; no idle logout.
+- Sidebar badges from `admin_nav_counts` (0120): Workers, Residents, Cancellations, Reports (red only for an open unsafe report), Worker requests, Dues (payments to check).
+- Quick search (0121): Ctrl+K / Cmd+K or the Search button; jobs by code or title, people by name, W-/R- code or phone (03..., +92..., 92...); Enter opens the best match; "All results" opens `/search`.
+- Profile pictures come from `admin_avatar_paths` (0122); staff can no longer read other people's `profiles` rows directly (0123).
