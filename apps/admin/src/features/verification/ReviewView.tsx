@@ -60,7 +60,7 @@ function DocTile({ type, doc, urls, height, detail, open }: { type: DocType; doc
 
 function submittedText(d: Detail): string {
   if (!d.submittedAt) return '';
-  const when = new Date(d.submittedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Karachi' });
+  const when = dateTime(d.submittedAt);
   const open = d.status === 'pending' || d.status === 'visit_hq';
   return open ? `Applied ${when} · waiting ${waitingText(d.submittedAt)}` : `Last changed ${when}`;
 }
