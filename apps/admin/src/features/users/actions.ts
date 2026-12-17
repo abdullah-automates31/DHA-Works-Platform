@@ -23,7 +23,7 @@ export async function setAccountStatusAction(_prev: ActionState, formData: FormD
   const days = suspend ? checkSuspendDays(field(formData, 'days', 10)) : ({ ok: true, days: null } as const);
   if (!days.ok) return { error: days.hint };
   const { error } = await supabase.rpc('admin_set_account_status', { p_profile: id, p_suspend: suspend, p_reason: reason, ...(days.days === null ? {} : { p_days: days.days }) });
-  if (error) return (await refusal(error))!;
+  if (error) return refusal(error)!;
   refresh(id);
   return { ok: suspend ? `The account is suspended${days.days === null ? '' : ` for ${days.days} day${days.days === 1 ? '' : 's'}`}. They are signed out everywhere and have been told why.` : 'The account is active again. They have been told.' };
 }
@@ -35,7 +35,7 @@ export async function addStaffNoteAction(_prev: ActionState, formData: FormData)
   if (!isUuid(id)) return BAD_REQUEST;
   if (!note) return { error: 'Write a note first.' };
   const { error } = await supabase.rpc('admin_add_staff_note', { p_profile: id, p_note: note });
-  if (error) return (await refusal(error))!;
+  if (error) return refusal(error)!;
   refresh(id);
   return { ok: 'Note saved.' };
 }
@@ -47,6 +47,6 @@ export async function sendMessageAction(_prev: ActionState, formData: FormData):
   if (!isUuid(id)) return BAD_REQUEST;
   if (text.length < 3) return { error: 'Write a message (at least 3 characters).' };
   const { error } = await supabase.rpc('admin_send_message', { p_profile: id, p_text: text });
-  if (error) return (await refusal(error))!;
+  if (error) return refusal(error)!;
   return { ok: 'Message sent. They see it in the app.' };
 }

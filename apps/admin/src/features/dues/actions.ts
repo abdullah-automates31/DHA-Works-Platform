@@ -42,7 +42,7 @@ export async function decidePaymentAction(_prev: ActionState, formData: FormData
     ...(amount === undefined ? {} : { p_amount: amount }),
     ...(reason === '' ? {} : { p_reason: reason }),
   });
-  if (error) return (await refusal(error))!;
+  if (error) return refusal(error)!;
   refresh(isUuid(workerId) ? workerId : null);
   return { ok: confirm ? 'Payment confirmed. The worker was told.' : 'Payment rejected. The worker was told why.' };
 }
@@ -65,7 +65,7 @@ export async function recordPaymentAction(_prev: ActionState, formData: FormData
     ...(reference === '' ? {} : { p_reference: reference }),
     ...(note === '' ? {} : { p_note: note }),
   });
-  if (error) return (await refusal(error))!;
+  if (error) return refusal(error)!;
   refresh(workerId);
   return { ok: 'Payment recorded. The worker was told.' };
 }
@@ -78,7 +78,7 @@ export async function waiveDueAction(_prev: ActionState, formData: FormData): Pr
   const reason = field(formData, 'reason', 300);
   if (reason.length < 3) return { error: 'Write a reason (at least 3 characters).' };
   const { error } = await supabase.rpc('admin_dues_waive', { p_due: dueId, p_reason: reason });
-  if (error) return (await refusal(error))!;
+  if (error) return refusal(error)!;
   refresh(isUuid(workerId) ? workerId : null);
   return { ok: 'The due was waived.' };
 }
@@ -90,7 +90,7 @@ export async function warnWorkerAction(_prev: ActionState, formData: FormData): 
   const text = field(formData, 'text', 300);
   if (text.length < 3) return { error: 'Write the warning (at least 3 characters).' };
   const { error } = await supabase.rpc('admin_dues_warn', { p_worker: workerId, p_text: text });
-  if (error) return (await refusal(error))!;
+  if (error) return refusal(error)!;
   refresh(workerId);
   return { ok: 'Warning sent. The worker sees it in the app.' };
 }
@@ -113,7 +113,7 @@ export async function addPayAccountAction(_prev: ActionState, formData: FormData
   if (current === null) return { error: 'Could not read the saved accounts. Reload the page and try again.' };
   if (current.length >= MAX_PAY_ACCOUNTS) return { error: `At most ${MAX_PAY_ACCOUNTS} accounts. Remove one first.` };
   const { error } = await supabase.rpc('admin_dues_pay_accounts_save', { p_accounts: [...current, added] });
-  if (error) return (await refusal(error))!;
+  if (error) return refusal(error)!;
   revalidatePath('/dues');
   revalidatePath('/settings');
   return { ok: 'Added. Workers see it in My Dues.' };
@@ -127,7 +127,7 @@ export async function removePayAccountAction(_prev: ActionState, formData: FormD
   const current = await currentAccounts(supabase);
   if (current === null || at > current.length) return { error: 'That account is already gone. Reload the page.' };
   const { error } = await supabase.rpc('admin_dues_pay_accounts_save', { p_accounts: current.filter((_, i) => i !== at - 1) });
-  if (error) return (await refusal(error))!;
+  if (error) return refusal(error)!;
   revalidatePath('/dues');
   revalidatePath('/settings');
   return { ok: 'Removed.' };
@@ -138,7 +138,7 @@ export async function savePayToAction(_prev: ActionState, formData: FormData): P
   const { supabase } = await requireAdmin();
   const text = field(formData, 'text', 500);
   const { error } = await supabase.rpc('admin_dues_pay_to_save', { p_text: text });
-  if (error) return (await refusal(error))!;
+  if (error) return refusal(error)!;
   revalidatePath('/dues');
   revalidatePath('/settings');
   return { ok: text === '' ? 'Payment details removed.' : 'Saved. Workers see this in My Dues.' };

@@ -46,7 +46,7 @@ function featureFiles(text) {
 
 test('every portal page is admin-gated directly or through the view it renders', () => {
   const pages = walk(portal).filter((f) => f.endsWith('page.tsx'));
-  assert.ok(pages.length > 20, 'the portal pages were found');
+  assert.ok(pages.length >= 18, 'the portal pages were found');
   for (const page of pages) {
     const text = read(page);
     const throughView = featureFiles(text).some((f) => guarded(read(f)));
@@ -79,4 +79,35 @@ test('every feature that asks for the session calls requireAdmin', () => {
     assert.match(text, /import\s*\{[^}]*requireAdmin[^}]*\}\s*from\s*['"]@\/lib\/auth['"]/, `${rel(file)} must import requireAdmin`);
     assert.ok(guarded(text), `${rel(file)} must call requireAdmin()`);
   }
+});
+
+// Every exported server action in a feature calls requireAdmin() itself. Two exceptions, each on purpose: the sidebar
+// refresh must never redirect (the database still refuses a non-admin), and accepting an invitation happens before the
+// person has an admin account.
+const ACTION_EXCEPTIONS = new Set(['navCountsAction', 'acceptInviteAction']);
+
+test('every feature server action calls requireAdmin() itself', () => {
+  const files = walk(features).filter((f) => /actions\.ts$/.test(f));
+  assert.ok(files.length >= 10, 'the action files were found');
+  let checked = 0;
+  for (const file of files) {
+    const text = read(file);
+    assert.match(text, /^'use server';/m, `${rel(file)} is a server action file`);
+    const parts = text.split(/^export async function /m).slice(1);
+    for (const part of parts) {
+      const name = /^(\w+)/.exec(part)[1];
+      if (ACTION_EXCEPTIONS.has(name)) continue;
+      checked++;
+      assert.ok(guarded(part), `${rel(file)}: ${name} must call requireAdmin()`);
+    }
+  }
+  assert.ok(checked > 40, 'many actions were checked');
+});
+
+test('the old step-up screen and actions are gone', () => {
+  for (const gone of [join(portal, 'confirm'), join(src, 'lib', 'stepup.ts')]) {
+    assert.throws(() => statSync(gone), `${rel(gone)} was removed (no step-up code since migration 0060)`);
+  }
+  const signin = read(join(src, 'app', 'signin', 'actions.ts'));
+  assert.doesNotMatch(signin, /stepUp(Resend|Verify)Action/, 'no step-up action in the sign-in actions');
 });

@@ -6,8 +6,6 @@ import { cleanCode, cleanEmail, codeMessage, GENERIC_SIGN_IN_ERROR, sendMessage,
 import { startActivity } from '@/lib/activity';
 import { parseStatus } from '@/lib/status';
 import { requestAdminCode } from '@/lib/adminCode';
-import { CODE_PAGE_AUTO_SEND } from '@/lib/codeRequest';
-import { safeNext } from '@/lib/stepup';
 import { createClient } from '@/lib/supabase/server';
 import { clientIp, verifyTurnstile } from '@/lib/turnstile';
 
@@ -82,30 +80,3 @@ export async function signOutAction(): Promise<void> {
   if (error) await supabase.auth.signOut({ scope: 'local' });
   redirect('/signin');
 }
-
-/** Step-up: asks for a new code for an already verified session (sensitive actions, migration 0048). */
-export async function stepUpResendAction(): Promise<FormState> {
-  const supabase = await createClient();
-  const { data: status } = await supabase.rpc('admin_session_status');
-  const st = parseStatus(status);
-  if (st === 'needs_code') redirect(CODE_PAGE_AUTO_SEND);
-  if (st !== 'verified') redirect('/signin');
-  const failure = await requestCode();
-  return failure ? { error: failure } : { info: 'A new code is on its way. It works for 10 minutes.' };
-}
-
-/** Step-up: checks the code and returns to the page the person came from (only a path inside the portal). */
-export async function stepUpVerifyAction(_prev: FormState, formData: FormData): Promise<FormState> {
-  const code = cleanCode(formData.get('code'));
-  if (!code) return { error: 'Enter the six-digit code from the email.' };
-  const supabase = await createClient();
-  const { data: status } = await supabase.rpc('admin_session_status');
-  const st = parseStatus(status);
-  if (st === 'needs_code') redirect(CODE_PAGE_AUTO_SEND);
-  if (st !== 'verified') redirect('/signin');
-  const { data, error } = await supabase.rpc('admin_verify_code', { p_code: code });
-  if (error) redirect('/signin');
-  if (data === 'ok') redirect(safeNext(formData.get('next')));
-  return { error: codeMessage(data) };
-}
-

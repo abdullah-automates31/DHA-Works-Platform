@@ -27,7 +27,7 @@ export async function cancelJobAction(_prev: ActionState, formData: FormData): P
   const bad = needReason(reason);
   if (bad) return bad;
   const { error } = await supabase.rpc('admin_cancel_job', { p_job: jobId, p_reason: reason });
-  if (error) return (await refusal(error))!;
+  if (error) return refusal(error)!;
   refresh(jobId);
   return { ok: 'The job is cancelled and both people have been told.' };
 }
@@ -40,7 +40,7 @@ export async function resumeJobAction(_prev: ActionState, formData: FormData): P
   const bad = needReason(note);
   if (bad) return bad;
   const { error } = await supabase.rpc('admin_job_resume', { p_job: jobId, p_note: note });
-  if (error) return (await refusal(error))!;
+  if (error) return refusal(error)!;
   refresh(jobId);
   return { ok: 'The job is no longer under review.' };
 }
@@ -53,7 +53,7 @@ export async function replaceWorkerAction(_prev: ActionState, formData: FormData
   const bad = needReason(reason);
   if (bad) return bad;
   const { error } = await supabase.rpc('admin_job_replace_worker', { p_job: jobId, p_reason: reason });
-  if (error) return (await refusal(error))!;
+  if (error) return refusal(error)!;
   refresh(jobId);
   return { ok: 'The worker is replaced. The job is open again for other workers.' };
 }
@@ -70,7 +70,7 @@ export async function decideCancellationAction(_prev: ActionState, formData: For
     return { error: decision === 'decline' ? 'Write the reason the job carries on (at least 3 characters). The requester sees it.' : 'Write the reason for cancelling (at least 3 characters).' };
   }
   const { error } = await supabase.rpc('admin_decide_cancellation', { p_request: requestId, p_approve: decision === 'approve', p_note: note });
-  if (error) return (await refusal(error))!;
+  if (error) return refusal(error)!;
   refresh(isUuid(jobId) ? jobId : null);
   // The request leaves the Waiting list (and its form with it), so a message inside the form would vanish with it: go to the page and show the
   // confirmation there. From the list the staff member lands back on the list; from the job page, on the job.

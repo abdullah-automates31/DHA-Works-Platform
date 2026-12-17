@@ -12,7 +12,7 @@ export function ReopenForm({ role, profileId }: { role: Role; profileId: string 
   const [reason, setReason] = useState('');
   const ready = reason.trim().length >= REASON_MIN;
 
-  // Sending needs a fresh code, which sends the person to another page and back: keep the reason for 15 minutes.
+  // Keep the reason for 15 minutes in this tab, so it is still there after a refusal or a reload.
   const draftKey = `adm-draft:reopen:${profileId}`;
   useEffect(() => {
     const t = setTimeout(() => {

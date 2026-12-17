@@ -45,7 +45,7 @@ export function securityHeaders(): { key: string; value: string }[] {
   return [
     { key: 'X-Frame-Options', value: 'DENY' },
     { key: 'X-Content-Type-Options', value: 'nosniff' },
-    // same-origin: the portal's own pages see where a form was submitted from (the step-up page returns there); other sites get nothing.
+    // same-origin: the portal's own pages see where a form was submitted from; other sites get nothing.
     { key: 'Referrer-Policy', value: 'same-origin' },
     { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), interest-cohort=()' },
     { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },

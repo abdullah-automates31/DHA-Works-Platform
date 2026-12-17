@@ -28,7 +28,7 @@ export async function saveSettingsAction(_prev: ActionState, formData: FormData)
     p_helpline_number: v.number, p_helpline_customer_enabled: v.customerEnabled, p_helpline_worker_enabled: v.workerEnabled,
     p_report_window_days: v.reportDays, p_review_window_days: v.reviewDays,
   });
-  if (error) return (await refusal(error))!;
+  if (error) return refusal(error)!;
   refresh();
   return { ok: 'Settings saved.' };
 }
@@ -41,7 +41,7 @@ export async function setCategoryAction(_prev: ActionState, formData: FormData):
   const subtitle = field(formData, 'subtitle', 80);
   if (!Number.isInteger(id) || id < 1) return BAD_REQUEST;
   const { error } = await supabase.rpc('admin_update_category', { p_id: id, p_name: name, p_subtitle: subtitle, p_active: active });
-  if (error) return (await refusal(error))!;
+  if (error) return refusal(error)!;
   refresh();
   return { ok: 'Saved.' };
 }
@@ -53,7 +53,7 @@ export async function deleteCategoryAction(_prev: ActionState, formData: FormDat
   const name = field(formData, 'name', 40);
   if (!Number.isInteger(id) || id < 1) return BAD_REQUEST;
   const { error } = await supabase.rpc('admin_delete_category', { p_id: id });
-  if (error) return (await refusal(error))!;
+  if (error) return refusal(error)!;
   refresh();
   return { ok: `${name || 'The category'} is deleted.` };
 }
@@ -64,7 +64,7 @@ export async function addCategoryAction(_prev: ActionState, formData: FormData):
   const subtitle = field(formData, 'subtitle', 80);
   if (name.length < 2) return { error: 'The category name must be 2 to 40 characters.' };
   const { error } = await supabase.rpc('admin_add_category', { p_name: name, p_subtitle: subtitle });
-  if (error) return (await refusal(error))!;
+  if (error) return refusal(error)!;
   refresh();
   return { ok: `${name} is added. Workers and residents see it in the apps.` };
 }
@@ -75,7 +75,7 @@ export async function setPhaseAction(_prev: ActionState, formData: FormData): Pr
   const active = formData.get('active') === '1';
   if (!Number.isInteger(phase) || phase < 1 || phase > 8) return BAD_REQUEST;
   const { error } = await supabase.rpc('admin_set_phase_active', { p_phase: phase, p_active: active });
-  if (error) return (await refusal(error))!;
+  if (error) return refusal(error)!;
   refresh();
   return { ok: 'Saved.' };
 }
@@ -86,7 +86,7 @@ export async function inviteStaffAction(_prev: ActionState, formData: FormData):
   const ok = checkInviteEmail(email);
   if (!ok.ok) return { error: ok.hint };
   const { data, error } = await supabase.rpc('invite_staff', { p_email: email });
-  if (error) return (await refusal(error))!;
+  if (error) return refusal(error)!;
   const h = await headers();
   const host = h.get('x-forwarded-host') ?? h.get('host') ?? 'localhost:3000';
   const proto = h.get('x-forwarded-proto') ?? (host.startsWith('localhost') || host.startsWith('127.') ? 'http' : 'https');
@@ -100,7 +100,7 @@ export async function revokeInviteAction(_prev: ActionState, formData: FormData)
   const id = formData.get('inviteId');
   if (!isUuid(id)) return BAD_REQUEST;
   const { error } = await supabase.rpc('revoke_staff_invite', { p_invite: id });
-  if (error) return (await refusal(error))!;
+  if (error) return refusal(error)!;
   refresh();
   return { ok: 'Invite cancelled.' };
 }
@@ -112,7 +112,7 @@ export async function removeStaffAction(_prev: ActionState, formData: FormData):
   if (!isUuid(id)) return BAD_REQUEST;
   if (reason.length < 3) return { error: 'Write a reason (at least 3 characters).' };
   const { error } = await supabase.rpc('admin_remove_staff', { p_profile: id, p_reason: reason });
-  if (error) return (await refusal(error))!;
+  if (error) return refusal(error)!;
   refresh();
   return { ok: 'Removed. They are signed out everywhere.' };
 }
@@ -166,7 +166,7 @@ export async function saveRulesAction(_prev: ActionState, formData: FormData): P
     values[name] = Number(raw.trim());
   }
   const { data, error } = await supabase.rpc('admin_rules_save', { p_group: group, p_values: values });
-  if (error) return (await refusal(error))!;
+  if (error) return refusal(error)!;
   refresh();
   const changed = typeof data === 'object' && data !== null && 'changed' in data ? Number((data as { changed: unknown }).changed) : 0;
   return { ok: changed === 0 ? 'Nothing changed.' : `Saved. ${changed} ${changed === 1 ? 'setting' : 'settings'} changed.` };
@@ -176,7 +176,7 @@ export async function saveRulesAction(_prev: ActionState, formData: FormData): P
 export async function signOutOthersAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase } = await requireAdmin();
   const { data, error } = await supabase.rpc('admin_signout_other_admins', { p_confirm: field(formData, 'confirm', 20) });
-  if (error) return (await refusal(error))!;
+  if (error) return refusal(error)!;
   refresh();
   const ended = typeof data === 'object' && data !== null && 'ended' in data ? Number((data as { ended: unknown }).ended) : 0;
   return { ok: ended === 0 ? 'No other admin was signed in.' : `${ended} other ${ended === 1 ? 'session was' : 'sessions were'} signed out. This one stays.` };
