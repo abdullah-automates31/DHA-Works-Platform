@@ -45,6 +45,8 @@ test('database refusals map to friendly keys', () => {
   assert.equal(reportErrorKey({ message: 'job not found' }), 'report.errors.notAllowed');
   assert.equal(reportErrorKey({ message: 'your account is suspended' }), 'report.errors.suspended');
   assert.equal(reportErrorKey({ name: 'TypeError', message: 'x' }), 'report.errors.network');
+  assert.equal(reportErrorKey({ message: 'you already have 3 open reports on this job; DHA staff will look at them first' }), 'report.errors.tooManyOpen');
+  assert.equal(reportErrorKey({ message: 'too many reports today; please try again tomorrow or call DHA support' }), 'report.errors.tooManyToday');
   assert.equal(reportErrorKey({ message: 'weird' }), 'report.errors.generic');
 });
 

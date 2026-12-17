@@ -68,6 +68,8 @@ export type ReportErrorKey =
   | 'report.errors.notAllowed'
   | 'report.errors.ended'
   | 'report.errors.suspended'
+  | 'report.errors.tooManyOpen'
+  | 'report.errors.tooManyToday'
   | 'report.errors.photoType'
   | 'report.errors.photoSize'
   | 'report.errors.photoEmpty'
@@ -82,6 +84,9 @@ export function reportErrorKey(error: Err): ReportErrorKey {
   if (text.includes('reporting period')) return 'report.errors.ended';
   if (text.includes('reports are possible') || text.includes('job not found')) return 'report.errors.notAllowed';
   if (text.includes('suspended')) return 'report.errors.suspended';
+  // 0125 limits: 3 open reports per job (I felt unsafe is never limited), 10 reports in 24 hours
+  if (text.includes('open reports on this job')) return 'report.errors.tooManyOpen';
+  if (text.includes('too many reports')) return 'report.errors.tooManyToday';
   if (text.includes('network') || text.includes('fetch') || error?.name === 'TypeError') return 'report.errors.network';
   return 'report.errors.generic';
 }

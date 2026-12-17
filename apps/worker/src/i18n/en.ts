@@ -643,6 +643,8 @@ export const en = {
       notAllowed: 'This job cannot be reported right now.',
       ended: 'The reporting period for this job has ended.',
       suspended: 'Your account is suspended. Contact DHA support.',
+      tooManyOpen: 'You already have 3 reports open on this job. DHA staff will look at them first. If you feel unsafe, choose I felt unsafe or call the helpline.',
+      tooManyToday: 'You have sent too many reports today. Please try again tomorrow, or call DHA support.',
       photoType: 'Photos must be JPEG, PNG or WebP.',
       photoSize: 'A photo is too large (5 MB at most), or there are too many (3 at most).',
       photoEmpty: 'That photo is empty. Please add it again.',
