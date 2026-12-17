@@ -13,7 +13,7 @@ import { Icon, ICONS } from './ui';
 type Phase = 'idle' | 'loading' | 'done' | 'error';
 
 /**
- * Ctrl+K / Cmd+K quick search (owner, 16 Dec), opened also by the Search button in the sidebar. Jobs by code or title,
+ * Ctrl+K / Cmd+K quick search (owner, 16 Dec), keyboard only (the sidebar Search button was removed 17 Dec). Jobs by code or title,
  * workers and residents by name, code or phone; the database searches (staff only, 5 per group, never CNIC).
  * Typing waits 250 ms before it asks; arrow keys move, Enter opens, Esc closes. "DW-2870" then Enter opens that job.
  */
@@ -123,15 +123,7 @@ export function SearchPalette() {
     }
   };
 
-  if (!open) {
-    return (
-      <button type="button" className="ni cmdk-open" onClick={openPalette} aria-keyshortcuts="Control+K Meta+K">
-        <Icon>{ICONS.search}</Icon>
-        Search
-        <kbd className="cmdk-kbd">Ctrl K</kbd>
-      </button>
-    );
-  }
+  if (!open) return null; // no sidebar button (owner, 17 Dec): Ctrl+K / Cmd+K only
 
   const q = quickQuery(text);
   const optionId = (i: number) => `${listId}-o${i}`;
@@ -174,11 +166,6 @@ export function SearchPalette() {
 
   return (
     <>
-      <button type="button" className="ni cmdk-open" onClick={() => input.current?.focus()} aria-keyshortcuts="Control+K Meta+K">
-        <Icon>{ICONS.search}</Icon>
-        Search
-        <kbd className="cmdk-kbd">Ctrl K</kbd>
-      </button>
       <div className="cmdk-back" onMouseDown={close} />
       <div className="cmdk" role="dialog" aria-modal="true" aria-label="Search jobs, workers and residents">
         <div className="cmdk-bar">

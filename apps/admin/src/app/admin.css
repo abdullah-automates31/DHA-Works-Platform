@@ -258,9 +258,6 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
 @media (max-width:1280px){.tbl.jobs{font-size:12.5px}.tbl.jobs th,.tbl.jobs td{padding:10px 7px}.tbl.jobs .chip{white-space:normal;height:auto;min-height:24px;padding:3px 9px;line-height:1.25}}
 @media (max-width:1100px){.tw.jobs{overflow-x:auto}.tbl.jobs thead th{position:static}}
 /* Quick search, Ctrl+K (owner, 16 Dec) */
-.cmdk-open{width:100%;border:0;background:rgba(255,255,255,.08);cursor:pointer;font-family:inherit;text-align:left;margin-bottom:6px}
-.cmdk-open:hover{background:rgba(255,255,255,.14);color:#fff}
-.cmdk-open .cmdk-kbd{margin-left:auto;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.2);color:#CCD8E6}
 .cmdk-kbd{display:inline-flex;align-items:center;height:20px;padding:0 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;font:600 11px/1 var(--font-jakarta),sans-serif;color:var(--mut);background:#F4F7FB;margin-right:4px}
 .cmdk-back{position:fixed;inset:0;background:rgba(10,31,56,.45);z-index:50}
 .cmdk{position:fixed;top:12vh;left:50%;transform:translateX(-50%);width:min(640px,calc(100vw - 32px));background:#fff;border-radius:16px;box-shadow:0 20px 60px rgba(8,43,87,.3);z-index:51;display:flex;flex-direction:column;max-height:72vh;color:var(--ink);overflow:hidden}

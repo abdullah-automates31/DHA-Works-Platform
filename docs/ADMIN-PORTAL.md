@@ -308,5 +308,5 @@ The portal uses the same navy, white and sky-blue palette as the worker app. The
 - Jobs table: the whole row opens the job (Ctrl/Cmd or middle click for a new tab), sticky header, codes on one line, no sideways scroll from 1150 px.
 - Sign-out ends the session on the server on every device; Settings > Security says: 2 days after the emailed code, then password and a new code; no idle logout.
 - Sidebar badges from `admin_nav_counts` (0120): Workers, Residents, Cancellations, Reports (red only for an open unsafe report), Worker requests, Dues (payments to check).
-- Quick search (0121): Ctrl+K / Cmd+K or the Search button; jobs by code or title, people by name, W-/R- code or phone (03..., +92..., 92...); Enter opens the best match; "All results" opens `/search`.
+- Quick search (0121): Ctrl+K / Cmd+K only (the sidebar Search button was removed 17 Dec at the owner's request); jobs by code or title, people by name, W-/R- code or phone (03..., +92..., 92...); Enter opens the best match; "All results" opens `/search`.
 - Profile pictures come from `admin_avatar_paths` (0122); staff can no longer read other people's `profiles` rows directly (0123).
