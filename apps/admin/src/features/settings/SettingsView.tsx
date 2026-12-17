@@ -11,10 +11,11 @@ import { addPayAccountAction, removePayAccountAction, savePayToAction } from '..
 import { MAX_PAY_ACCOUNTS, PAY_METHODS, parsePayAccounts, payMethodLabel } from '../dues/parse';
 import { addCategoryAction, deleteCategoryAction, inviteStaffAction, removeStaffAction, revokeInviteAction, setCategoryAction, setPhaseAction, signOutOthersAction } from './actions';
 import { AuditView, type AuditParams } from './AuditView';
+import { DeleteCategoryButton } from './DeleteCategoryButton';
 import { HelplineForm } from './HelplineForm';
 import { canDeleteCategory, parseRules, parseSettings, parseStaff, parseStaffActivity } from './parse';
 import { RulesForm } from './RulesForm';
-import { DANGER_ITEM, PASSWORD_MIN, parseSection, SECTION_GROUPS, SIGN_OUT_WORDS, type SectionKey } from './rules';
+import { DANGER_ITEM, PASSWORD_MIN, deletedCategoryName, parseSection, SECTION_GROUPS, SIGN_OUT_WORDS, type SectionKey } from './rules';
 import { SettingsNav, type NavItem } from './SettingsNav';
 import { SystemView } from './SystemView';
 
@@ -79,7 +80,7 @@ const navItem = (key: SectionKey, label: string): NavItem => ({ key, label, icon
  * Settings (A14). A list of sections on the left, one section on the right. Editable rules save through
  * admin_rules_save, the audit log and system status are read-only views, and the danger zone has one confirmed action.
  */
-export async function SettingsView({ tab, params = {} }: { tab?: string; params?: AuditParams }) {
+export async function SettingsView({ tab, params = {}, deleted }: { tab?: string; params?: AuditParams; deleted?: string }) {
   const active = parseSection(tab);
   const { supabase, user } = await requireAdmin();
   const needsSettings = active === 'categories' || active === 'areas' || active === 'helpline';
@@ -118,6 +119,7 @@ export async function SettingsView({ tab, params = {} }: { tab?: string; params?
 
           {active === 'categories' && settings ? (
             <div className="col" style={{ gap: 20 }}>
+              {deletedCategoryName(deleted) ? <div className="note g" role="status" style={{ padding: '10px 12px', fontSize: 13.5, overflowWrap: 'anywhere' }}>{deletedCategoryName(deleted)} is deleted.</div> : null}
               {(() => {
                 const total = settings.categories.length;
                 const on = settings.categories.filter((c) => c.active).length;
@@ -158,8 +160,8 @@ export async function SettingsView({ tab, params = {} }: { tab?: string; params?
                         />
                         {canDeleteCategory(c) ? (
                           <div className="col" style={{ gap: 8 }}>
-                            <div className="mut" style={{ fontSize: 13 }}>Nothing uses this category, so it can be deleted. This cannot be undone.</div>
-                            <div><ButtonForm action={deleteCategoryAction} hidden={{ categoryId: String(c.id), name: c.name }} label={`Delete ${c.name}`} tone="red" /></div>
+                            <div className="mut" style={{ fontSize: 13 }}>Nothing uses this category, so it can be deleted. You will be asked to confirm.</div>
+                            <div><DeleteCategoryButton action={deleteCategoryAction} id={c.id} name={c.name} /></div>
                           </div>
                         ) : (
                           <div className="mut" style={{ fontSize: 13 }}>

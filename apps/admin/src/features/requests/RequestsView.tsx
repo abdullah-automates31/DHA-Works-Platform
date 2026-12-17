@@ -73,7 +73,7 @@ export async function RequestsView({ params }: { params: Params }) {
       {listRes.error ? <LoadError /> : null}
       <div className="col" style={{ gap: 12 }}>
         {rows.length === 0 ? (
-          <table className="tbl"><tbody><EmptyRow cols={1} text={status === 'open' ? 'Nothing is waiting for you.' : 'Nothing closed yet.'} /></tbody></table>
+          <div className="tw"><table className="tbl"><tbody><EmptyRow cols={1} text={status === 'open' ? 'Nothing is waiting for you.' : 'Nothing closed yet.'} /></tbody></table></div>
         ) : null}
         <ShowRows noun="requests">
         {rows.map((r) => <RequestCard key={r.id} r={r} url={r.path ? urls[r.path] ?? null : null} avatar={avatars[r.workerId] ?? null} facts={facts[r.id] ?? null} />)}
@@ -94,7 +94,7 @@ function RequestCard({ r, url, avatar, facts }: { r: RequestRow; url: string | n
         <Chip tone={chip.tone}>{chip.label}</Chip>
         <span className="mut" style={{ fontSize: 12.5 }}>{dateTime(r.createdAt)}</span>
         <span style={{ flex: 1 }} />
-        <Avatar initials={r.workerName.trim().split(/s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('') || '?'} seed={r.workerId} src={avatar} />
+        <Avatar initials={r.workerName.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('') || '?'} seed={r.workerId} src={avatar} />
         <a className="xb" href={`/workers/${r.workerId}`} style={{ color: 'var(--g)', textDecoration: 'none' }}>{r.workerName}</a>
         <span className="mut" style={{ fontSize: 12.5 }}>{phoneText(r.workerPhone)}</span>
       </div>

@@ -278,3 +278,9 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
 .cmdk-foot{display:flex;align-items:center;gap:16px;padding:10px 16px;border-top:1px solid var(--line);font-size:12px;color:var(--mut)}
 .cmdk-all{margin-left:auto;color:var(--g);font-weight:700;text-decoration:none}
 .cmdk-all:hover{text-decoration:underline}
+/* confirmation dialog (native <dialog>: focus stays inside, Esc closes) */
+dialog.dlg{border:0;padding:0;border-radius:16px;width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;box-shadow:0 20px 60px rgba(8,43,87,.3);color:var(--ink);background:#fff}
+dialog.dlg::backdrop{background:rgba(10,31,56,.45)}
+.dlg-in{display:flex;flex-direction:column;gap:14px;padding:22px}
+.dlg-act{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+@media (max-width:480px){.dlg-act{flex-direction:column-reverse}.dlg-act .btn{width:100%}}

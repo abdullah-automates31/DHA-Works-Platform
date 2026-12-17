@@ -14,3 +14,26 @@
   .top{flex-wrap:wrap;padding:16px 20px}
   .ct{padding:20px}
 }
+
+/* Phone width (owner, 17 Dec). Checked at 390 px on every portal page: no page scrolls sideways; a wide table scrolls inside its own card.
+   Inline grid styles on a few pages (split, grid4, kv) beat a normal rule, so those three use !important here, on phones only. */
+@media (max-width:700px){
+  /* the menu becomes one strip that scrolls sideways instead of a block that fills the first screen */
+  .nav{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;padding:10px 12px;gap:2px;scrollbar-width:thin}
+  .nav>*{flex:none}
+  .nav .brand{border-bottom:0;margin:0 6px 0 0;padding:0 10px 0 0}
+  .ni{height:40px;white-space:nowrap}
+  /* title above the search box, not squeezed beside it */
+  .top{padding:14px 16px;gap:10px}
+  .top .fx{flex:1 1 100%}
+  .top h1{font-size:20px}
+  .top .srch{width:100%}
+  .ct{padding:16px 12px 32px;gap:16px}
+  .card{padding:16px}
+  .card.row{flex-wrap:wrap}
+  .tabs{flex-wrap:wrap}
+  .split{grid-template-columns:minmax(0,1fr) !important}
+  .grid2{grid-template-columns:minmax(0,1fr)}
+  .grid4{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
+  .kv{grid-template-columns:96px minmax(0,1fr) !important;gap:8px 12px}
+}

@@ -7,7 +7,7 @@ import { BAD_REQUEST, field, refusal, type ActionState } from '@/lib/action';
 import { requireAdmin } from '@/lib/auth';
 import { isUuid } from '@/lib/json';
 import { createClient } from '@/lib/supabase/server';
-import { checkInviteEmail, checkNewPassword, checkSettings, inviteLink } from './rules';
+import { categoryDeletedPath, checkInviteEmail, checkNewPassword, checkSettings, inviteLink } from './rules';
 
 function refresh() {
   revalidatePath('/settings');
@@ -55,7 +55,8 @@ export async function deleteCategoryAction(_prev: ActionState, formData: FormDat
   const { error } = await supabase.rpc('admin_delete_category', { p_id: id });
   if (error) return refusal(error)!;
   refresh();
-  return { ok: `${name || 'The category'} is deleted.` };
+  // The row (and the dialog that sent this) is gone after the delete, so the message goes on the list page itself.
+  redirect(categoryDeletedPath(name || 'The category'));
 }
 
 export async function addCategoryAction(_prev: ActionState, formData: FormData): Promise<ActionState> {

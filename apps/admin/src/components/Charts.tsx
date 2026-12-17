@@ -132,7 +132,7 @@ export function BarRows({ rows, unit }: { rows: { label: string; value: number; 
     <div className="col" style={{ gap: 10 }}>
       {rows.map((r) => (
         <div key={r.label} className="row" style={{ gap: 12 }} title={`${r.label}: ${fmtNum(r.value)}${unit ? ` ${unit}` : ''}${r.note ? ` (${r.note})` : ''}`}>
-          <span className="b" style={{ width: 150, flex: 'none', fontSize: 13 }}>{r.label}</span>
+          <span className="b" style={{ width: 'min(150px, 34%)', flex: 'none', fontSize: 13, overflowWrap: 'anywhere' }}>{r.label}</span>
           <div className="fx" style={{ height: 10, borderRadius: 5, background: '#E9EEF6' }} aria-hidden="true">
             <div style={{ width: `${Math.round((r.value / max) * 100)}%`, minWidth: r.value > 0 ? 4 : 0, height: '100%', borderRadius: 5, background: SERIES_COLORS[0] }} />
           </div>

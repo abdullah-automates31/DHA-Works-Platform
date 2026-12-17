@@ -157,3 +157,32 @@ test("the dues section: found by its words and its rules are checked like the ot
   assert.match(checkRules("dues", rules, { dha_fee_percent: "12.55", dues_due_days: "7" }) ?? "", /one decimal/);
   assert.match(checkRules("dues", rules, { dha_fee_percent: "20", dues_due_days: "0" }) ?? "", /between 1 and 30/);
 });
+
+test('delete category: the banner name is plain text and short, and the address goes back to the categories list', async () => {
+  const { categoryDeletedPath, deletedCategoryName } = await import('./rules.ts');
+  assert.equal(deletedCategoryName('Painting'), 'Painting');
+  assert.equal(deletedCategoryName('  Wall   paint \n'), 'Wall paint');
+  assert.equal(deletedCategoryName(''), null);
+  assert.equal(deletedCategoryName('   '), null);
+  assert.equal(deletedCategoryName(undefined), null);
+  assert.equal(deletedCategoryName(['a']), null);
+  assert.equal(deletedCategoryName('x'.repeat(100))!.length, 40);
+  assert.equal(categoryDeletedPath('Wall & paint'), '/settings?tab=categories&deleted=Wall+%26+paint');
+});
+
+test('delete category: the red button opens a confirmation, and the dialog guards against a double click', async () => {
+  const { readFileSync } = await import('node:fs');
+  const view = readFileSync(new URL('./SettingsView.tsx', import.meta.url), 'utf8');
+  assert.ok(!/<ButtonForm[^>]*deleteCategoryAction/.test(view), 'no one-click delete any more');
+  assert.ok(/<DeleteCategoryButton[^>]*deleteCategoryAction/.test(view));
+  const dialog = readFileSync(new URL('./DeleteCategoryButton.tsx', import.meta.url), 'utf8');
+  assert.match(dialog, /showModal\(\)/, 'a real modal dialog');
+  assert.match(dialog, /Delete “\{name\}”\?/, 'names the category');
+  assert.match(dialog, />Cancel</);
+  assert.match(dialog, /disabled=\{pending\}[^>]*autoFocus|autoFocus/, 'Cancel has the focus first');
+  assert.equal((dialog.match(/disabled=\{pending\}/g) ?? []).length >= 2, true, 'both buttons lock while the request runs');
+  assert.match(dialog, /if \(pending\) e\.preventDefault\(\)/, 'Esc does nothing while deleting');
+  assert.match(dialog, /role="alert"/, 'a refusal is shown inside the dialog');
+  const actions = readFileSync(new URL('./actions.ts', import.meta.url), 'utf8');
+  assert.match(actions, /redirect\(categoryDeletedPath\(/, 'a success leads to the list with a message');
+});

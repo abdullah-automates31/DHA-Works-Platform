@@ -202,3 +202,18 @@ export function formatBytes(n: number): string {
 }
 
 export const SIGN_OUT_WORDS = 'SIGN OUT';
+
+// Deleting a category (owner, 17 Dec): a confirmation dialog first, and the "deleted" message survives the row disappearing.
+/** The name echoed back in the "deleted" banner: plain text, at most 40 characters (the category name limit), or null. */
+export function deletedCategoryName(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const name = value.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
+  return name.length >= 1 ? name : null;
+}
+
+/** Where the portal goes after a category is deleted: the categories list with a message (the row itself is gone). */
+export function categoryDeletedPath(name: string): string {
+  return `/settings?${new URLSearchParams({ tab: 'categories', deleted: name })}`;
+}
+
+export const DELETE_CATEGORY_HELP = 'This cannot be undone. Nothing uses this category, so no job or worker is affected.';
