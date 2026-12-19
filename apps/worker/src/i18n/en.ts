@@ -6,6 +6,15 @@ export const en = {
     tagline: 'Home for Defenders',
     crestLabel: 'Pakistan Defence Officers Housing Authority crest',
   },
+  notFound: {
+    codeLabel: 'Error 404',
+    title: "We can't find that page",
+    body: 'The page you are looking for might have been removed, had its name changed, or is temporarily unavailable.',
+    goHome: 'Go to Home',
+    goBack: 'Go Back',
+    footer: 'DHA Works',
+    footerPlace: 'Karachi',
+  },
   offline: {
     banner: 'No internet connection. Check your mobile data or Wi-Fi.',
   },
