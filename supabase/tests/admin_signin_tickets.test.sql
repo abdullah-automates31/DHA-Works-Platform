@@ -41,6 +41,8 @@ select is(has_function_privilege('service_role', 'public.admin_signin_ticket_iss
 select is(has_function_privilege('anon', 'public.custom_access_token_hook(jsonb)', 'execute'), false, 'anon cannot run the hook');
 select is(has_function_privilege('authenticated', 'public.custom_access_token_hook(jsonb)', 'execute'), false, 'a signed-in user cannot run the hook');
 select is(has_function_privilege('supabase_auth_admin', 'public.custom_access_token_hook(jsonb)', 'execute'), true, 'Supabase Auth can run the hook');
+select is(has_schema_privilege('supabase_auth_admin', 'public', 'usage'), true, 'Supabase Auth can reach the public schema (0130), or the hook fails every sign-in');
+select is(has_schema_privilege('anon', 'public', 'usage') and not has_function_privilege('anon', 'public.custom_access_token_hook(jsonb)', 'execute'), true, 'but anon still cannot run the hook');
 select is(has_table_privilege('anon', 'public.admin_signin_tickets', 'select'), false, 'anon cannot read tickets');
 select is(has_table_privilege('authenticated', 'public.admin_signin_tickets', 'select'), false, 'a signed-in user cannot read tickets');
 select is((select relrowsecurity from pg_class where oid = 'public.admin_signin_tickets'::regclass), true, 'row level security is on');
@@ -61,8 +63,8 @@ select is(pg_temp.hook((select e from c1)), (select e from c1), 'with a live tic
 select is(pg_temp.open_tickets('admin1@test.dev'), 0, 'and the ticket is used up');
 select ok(pg_temp.is_refused(pg_temp.hook((select e from c1))), 'the SAME ticket cannot be used twice: the next sign-in is refused (403)');
 select is(pg_temp.hook((select e from c1)) -> 'error' ->> 'message', 'Sign in through the admin portal, with the security check.', 'the refusal message is plain and does not mention tickets');
-select is((select count(*)::int from public.audit_log where action = 'admin_signin_refused_no_ticket' and actor_id = '00000000-0000-0000-0000-0000000000c1'), 2, 'each refusal is written to the audit log');
-select is((select count(*)::int from public.audit_log where action = 'admin_signin_refused_no_ticket' and (record_id ~ '@' or reason is not null or new_data is not null)), 0, 'the audit row holds no address and no text');
+select is((select count(*)::int from public.audit_log where action = 'admin_signin_refused_no_ticket' and actor_id = '00000000-0000-0000-0000-0000000000c1'), 2, 'each refusal writes an audit row when the function is called directly (in a real sign-in Supabase Auth rolls that write back: see the plan, section 7)');
+select is((select count(*)::int from public.audit_log where action = 'admin_signin_refused_no_ticket' and (record_id ~ '@' or reason is not null or new_data is not null)), 0, 'that audit row holds no address and no text');
 
 -- a ticket for ANOTHER address never works
 select is(pg_temp.issue('admin2@test.dev'), 'ok', 'a ticket for admin two');
