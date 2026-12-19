@@ -4,6 +4,9 @@ Read this first in a new session. It is the detailed record of where the work st
 
 ## 0. Latest state (19 Dec 2026) - read this before section 1
 
+- **20 Dec 2026 (NEWEST).**
+  - **Sign-in ticket on DEV:** Vercel `ADMIN_SIGNIN_TICKETS=on` (Production) set and portal redeployed (Vercel CLI, 19 Dec evening); two real portal sign-ins through the Turnstile path created a ticket row on DEV; the owner created the Custom Access Token hook on DEV (ENABLED; grants checked read-only). **Open:** the owner's sign-in with the hook on, then check `admin_signin_tickets.used_at` and the Supabase Auth logs. Rollback: hook off, or empty the Vercel setting and redeploy.
+  - **404 page, all three apps** (owner's picture): admin portal dev `2755c40`, standalone `b39ce24` (live; see docs/ADMIN-PORTAL.md); worker app dev `ad3f87c` (`+not-found.tsx`, `NotFoundScreen`, `features/notfound/rules.ts` + test, `notFound.*` in `en.ts`; uses the shared `<Scroll>` as the 16 Dec guard requires; 473 tests; Android bundle exports; seen in a web render at 390 and 320 px; NOT on a phone, needs an EAS build); customer app **PR #31** (Shariq's repo, not merged; navy design in a green app, flagged; compile and `jvmTest` pass; iOS and phone not checked).
 - **19 Dec 2026 (NEWEST; migrations 0127 to 0130 on DEV and TEST, next free migration 0131; monorepo `dev` `11871b8`, standalone portal `main` `8fbbd43`).**
   - **Browser audit and fixes** (read-only QA agent on the live portal, then fixes): sticky menu with Sign out pinned `06cbac0`, `9476f28`; lazy document images, no sidebar prefetch, aria labels. Standalone `8c8884c`, `df9f542`.
   - **Owner decisions (pasted, 19 Dec):** Scheduled today list (approved), 30-day labels only (approved; Dashboard "Last 30 days (rolling)", Analytics "Last 30 calendar days"), sign-in abuse: D approved, B REJECTED, A approved in principle with plan and isolated tests first, confirmation dialogs approved.
