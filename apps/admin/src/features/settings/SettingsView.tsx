@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { ActionForm, ButtonForm, PillToggleForm, SwitchForm } from '@/components/FormKit';
+import { ConfirmAction } from '@/components/ConfirmAction';
+import { ActionForm, PillToggleForm, SwitchForm } from '@/components/FormKit';
 import { LoadError } from '@/components/ListBits';
 import { PortalFrame } from '@/components/PortalFrame';
 import { Avatar, Chip, Icon, ICONS } from '@/components/ui';
@@ -15,7 +16,7 @@ import { DeleteCategoryButton } from './DeleteCategoryButton';
 import { HelplineForm } from './HelplineForm';
 import { canDeleteCategory, parseRules, parseSettings, parseStaff, parseStaffActivity } from './parse';
 import { RulesForm } from './RulesForm';
-import { DANGER_ITEM, PASSWORD_MIN, deletedCategoryName, parseSection, SECTION_GROUPS, SIGN_OUT_WORDS, type SectionKey } from './rules';
+import { CANCEL_INVITE_HELP, DANGER_ITEM, PASSWORD_MIN, REMOVE_PAY_ACCOUNT_HELP, REMOVE_STAFF_HELP, REMOVE_STAFF_REASON, confirmedNotice, deletedCategoryName, parseSection, SECTION_GROUPS, SIGN_OUT_WORDS, type SectionKey } from './rules';
 import { SettingsNav, type NavItem } from './SettingsNav';
 import { SystemView } from './SystemView';
 
@@ -80,7 +81,7 @@ const navItem = (key: SectionKey, label: string): NavItem => ({ key, label, icon
  * Settings (A14). A list of sections on the left, one section on the right. Editable rules save through
  * admin_rules_save, the audit log and system status are read-only views, and the danger zone has one confirmed action.
  */
-export async function SettingsView({ tab, params = {}, deleted }: { tab?: string; params?: AuditParams; deleted?: string }) {
+export async function SettingsView({ tab, params = {}, deleted, done }: { tab?: string; params?: AuditParams; deleted?: string; done?: string }) {
   const active = parseSection(tab);
   const { supabase, user } = await requireAdmin();
   const needsSettings = active === 'categories' || active === 'areas' || active === 'helpline';
@@ -114,6 +115,7 @@ export async function SettingsView({ tab, params = {}, deleted }: { tab?: string
 
         <div className="col" style={{ gap: 20, minWidth: 0 }}>
           <div className="shead"><h2>{head.title}</h2><div className="mut" style={{ fontSize: 13.5 }}>{head.sub}</div></div>
+          {confirmedNotice(done, active) ? <div className="note g" role="status">{confirmedNotice(done, active)}</div> : null}
           {needsSettings && !settings ? <LoadError /> : null}
           {needsRules && !rules ? <LoadError /> : null}
 
@@ -256,7 +258,7 @@ export async function SettingsView({ tab, params = {}, deleted }: { tab?: string
                       <div style={{ fontWeight: 800 }}>{payMethodLabel(a.method)}{a.label ? ` - ${a.label}` : ''}: {a.number}</div>
                       <div className="mut" style={{ fontSize: 13 }}>Account title: {a.title}</div>
                     </div>
-                    <ButtonForm action={removePayAccountAction} hidden={{ position: String(i + 1) }} label="Remove" tone="red" />
+                    <ConfirmAction action={removePayAccountAction} hidden={{ position: String(i + 1), number: a.number }} trigger="Remove" title={`Remove ${payMethodLabel(a.method)}${a.label ? ` - ${a.label}` : ''}: ${a.number}?`} text={REMOVE_PAY_ACCOUNT_HELP} confirm="Remove account" pending="Removing..." />
                   </div>
                 ))}
                 {payAccounts.length < MAX_PAY_ACCOUNTS ? (
@@ -330,12 +332,9 @@ export async function SettingsView({ tab, params = {}, deleted }: { tab?: string
                         <Chip tone={a.accountStatus !== 'active' ? 'red' : x && !x.lastSignInAt ? 'wait' : 'ok'}>{a.accountStatus !== 'active' ? 'Removed' : x && !x.lastSignInAt ? 'Not signed in yet' : 'Active'}</Chip>
                       </div>
                       {!a.isMe && a.accountStatus === 'active' ? (
-                        <details style={{ marginLeft: 52 }}>
-                          <summary className="btn sm" style={{ cursor: 'pointer', background: '#FADCDA', color: '#7A1411', display: 'inline-flex' }}>Remove this admin</summary>
-                          <div style={{ marginTop: 10, maxWidth: 420 }}>
-                            <ActionForm action={removeStaffAction} hidden={{ profileId: a.id }} submit="Remove and sign out" tone="red" fields={[{ name: 'reason', label: 'Reason (kept in the audit log)', kind: 'text', placeholder: 'Why is this admin being removed?', required: true, maxLength: 500 }]} />
-                          </div>
-                        </details>
+                        <div style={{ marginLeft: 52 }}>
+                          <ConfirmAction action={removeStaffAction} hidden={{ profileId: a.id }} trigger="Remove this admin" title={`Remove ${a.name}?`} text={REMOVE_STAFF_HELP} confirm="Remove and sign out" pending="Removing..." reason={REMOVE_STAFF_REASON} />
+                        </div>
                       ) : null}
                     </div>
                   );
@@ -348,7 +347,7 @@ export async function SettingsView({ tab, params = {}, deleted }: { tab?: string
                       <div className="mut" style={{ fontSize: 12.5, overflowWrap: 'anywhere' }}>{i.email} · sent {dateOnly(i.createdAt)}</div>
                     </div>
                     <Chip tone={i.expired ? 'gray' : 'wait'}>{i.expired ? 'Invite expired' : 'Invite sent'}</Chip>
-                    <ButtonForm action={revokeInviteAction} hidden={{ inviteId: i.id }} label="Cancel invite" tone="red" />
+                    <ConfirmAction action={revokeInviteAction} hidden={{ inviteId: i.id }} trigger="Cancel invite" title={`Cancel the invitation to ${i.email}?`} text={CANCEL_INVITE_HELP} confirm="Cancel invitation" pending="Cancelling..." dismiss="Keep invitation" />
                   </div>
                 ))}
                 {!st?.error && staff.admins.length === 0 && staff.invites.length === 0 ? <div className="mut" style={{ padding: '14px 0' }}>No other admin accounts yet.</div> : null}

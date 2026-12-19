@@ -186,3 +186,49 @@ test('delete category: the red button opens a confirmation, and the dialog guard
   const actions = readFileSync(new URL('./actions.ts', import.meta.url), 'utf8');
   assert.match(actions, /redirect\(categoryDeletedPath\(/, 'a success leads to the list with a message');
 });
+
+// ---- 19 Dec 2026 (owner approved): Remove pay account, Cancel invitation and Remove staff ask first ----------------------------------------
+test('the three removals each have a fixed notice, shown only on their own tab, never from free text', async () => {
+  const { CONFIRMED_NOTICES, confirmedNotice, confirmedPath } = await import('./rules.ts');
+  assert.deepEqual(Object.keys(CONFIRMED_NOTICES).sort(), ['invite_cancelled', 'pay_account_removed', 'staff_removed']);
+  assert.equal(confirmedPath('staff_removed'), '/settings?tab=admins&done=staff_removed');
+  assert.equal(confirmedPath('invite_cancelled'), '/settings?tab=admins&done=invite_cancelled');
+  assert.equal(confirmedPath('pay_account_removed'), '/settings?tab=dues&done=pay_account_removed');
+  assert.match(confirmedNotice('staff_removed', 'admins') ?? '', /signed out everywhere.*audit log/);
+  assert.equal(confirmedNotice('staff_removed', 'dues'), null, 'another tab shows nothing');
+  assert.equal(confirmedNotice('<script>alert(1)</script>', 'admins'), null, 'an unknown key is never printed');
+  assert.equal(confirmedNotice('constructor', 'admins'), null, 'a prototype name is not a key');
+  assert.equal(confirmedNotice(undefined, 'admins'), null);
+});
+
+test('the three red buttons open a confirmation dialog instead of acting at once', async () => {
+  const { readFileSync } = await import('node:fs');
+  const view = readFileSync(new URL('./SettingsView.tsx', import.meta.url), 'utf8');
+  const dialog = readFileSync(new URL('../../components/ConfirmAction.tsx', import.meta.url), 'utf8');
+  const actions = readFileSync(new URL('./actions.ts', import.meta.url), 'utf8');
+  const dues = readFileSync(new URL('../dues/actions.ts', import.meta.url), 'utf8');
+  for (const action of ['removePayAccountAction', 'revokeInviteAction', 'removeStaffAction']) {
+    assert.ok(new RegExp(`<ConfirmAction action=\\{${action}\\}`).test(view), `${action} goes through the dialog`);
+    assert.ok(!new RegExp(`<ButtonForm action=\\{${action}\\}`).test(view), `${action} is not a one-click button any more`);
+  }
+  assert.ok(!/<ActionForm action=\{removeStaffAction\}/.test(view), 'staff removal is not an inline form any more');
+  // the dialog: modal, Esc and backdrop guarded while running, both buttons locked, errors inside, reason required when asked
+  assert.ok(dialog.includes('showModal()') && dialog.includes('onCancel') && dialog.includes('role="alert"'));
+  assert.ok((dialog.match(/disabled=\{pending\}/g) ?? []).length >= 2, 'Cancel and confirm are locked while the request runs');
+  assert.ok(dialog.includes('required minLength={reason.minLength}'), 'the reason is required');
+  // the staff dialog asks for the reason the database needs (3 to 500 characters) and names the person
+  assert.match(view, /title=\{`Remove \$\{a\.name\}\?`\}[^>]*reason=\{REMOVE_STAFF_REASON\}/);
+  // a success lands on the list with a message (the row is gone); no action still returns the old inline success
+  assert.ok(actions.includes("redirect(confirmedPath('invite_cancelled'))") && actions.includes("redirect(confirmedPath('staff_removed'))"));
+  assert.ok(dues.includes("redirect(confirmedPath('pay_account_removed'))"));
+  assert.ok(!actions.includes("ok: 'Invite cancelled.'") && !dues.includes("ok: 'Removed.'"));
+  // the account removal checks the number the dialog named, so a changed list never removes a different account
+  assert.ok(dues.includes('current[at - 1]?.number !== named'));
+});
+
+test('the removal still goes through the same database functions (audit rows, access revoked there)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const actions = readFileSync(new URL('./actions.ts', import.meta.url), 'utf8');
+  assert.ok(actions.includes("rpc('admin_remove_staff'") && actions.includes("rpc('revoke_staff_invite'"));
+  assert.ok(actions.includes('reason.length < 3'), 'the reason rule is still checked before the call');
+});

@@ -7,7 +7,7 @@ import { BAD_REQUEST, field, refusal, type ActionState } from '@/lib/action';
 import { requireAdmin } from '@/lib/auth';
 import { isUuid } from '@/lib/json';
 import { createClient } from '@/lib/supabase/server';
-import { categoryDeletedPath, checkInviteEmail, checkNewPassword, checkSettings, inviteLink } from './rules';
+import { categoryDeletedPath, checkInviteEmail, confirmedPath, checkNewPassword, checkSettings, inviteLink } from './rules';
 
 function refresh() {
   revalidatePath('/settings');
@@ -103,7 +103,7 @@ export async function revokeInviteAction(_prev: ActionState, formData: FormData)
   const { error } = await supabase.rpc('revoke_staff_invite', { p_invite: id });
   if (error) return refusal(error)!;
   refresh();
-  return { ok: 'Invite cancelled.' };
+  redirect(confirmedPath('invite_cancelled'));
 }
 
 export async function removeStaffAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -115,7 +115,7 @@ export async function removeStaffAction(_prev: ActionState, formData: FormData):
   const { error } = await supabase.rpc('admin_remove_staff', { p_profile: id, p_reason: reason });
   if (error) return refusal(error)!;
   refresh();
-  return { ok: 'Removed. They are signed out everywhere.' };
+  redirect(confirmedPath('staff_removed'));
 }
 
 /**

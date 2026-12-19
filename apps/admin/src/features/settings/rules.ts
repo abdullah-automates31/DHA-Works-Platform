@@ -217,3 +217,28 @@ export function categoryDeletedPath(name: string): string {
 }
 
 export const DELETE_CATEGORY_HELP = 'This cannot be undone. Nothing uses this category, so no job or worker is affected.';
+
+// ---- Confirmed removals (owner, 19 Dec 2026): Remove pay account, Cancel invitation, Remove staff ask first, then land back on the list with one of these messages.
+// The message comes from this fixed list by key: nothing typed in the address bar is ever shown (the key is looked up, never printed).
+export const CONFIRMED_NOTICES = {
+  pay_account_removed: { tab: 'dues', text: 'The payment account is removed. Workers no longer see it in My Dues. Payments already made are not changed.' },
+  invite_cancelled: { tab: 'admins', text: 'The invitation is cancelled. Its link no longer works.' },
+  staff_removed: { tab: 'admins', text: 'The admin is removed and signed out everywhere. They can no longer use the portal. What they did earlier stays in the audit log, together with your reason.' },
+} as const;
+export type ConfirmedKey = keyof typeof CONFIRMED_NOTICES;
+
+/** The message for ?done=<key> on a settings tab, or null when the key is unknown or belongs to another tab. */
+export function confirmedNotice(done: unknown, tab: string): string | null {
+  if (typeof done !== 'string' || !Object.hasOwn(CONFIRMED_NOTICES, done)) return null;
+  const n = CONFIRMED_NOTICES[done as ConfirmedKey];
+  return n.tab === tab ? n.text : null;
+}
+
+export function confirmedPath(key: ConfirmedKey): string {
+  return `/settings?${new URLSearchParams({ tab: CONFIRMED_NOTICES[key].tab, done: key })}`;
+}
+
+export const REMOVE_PAY_ACCOUNT_HELP = 'Workers will no longer see this account in My Dues. Payments already made are not changed. You can add the account again later.';
+export const CANCEL_INVITE_HELP = 'The invitation link stops working. The person is not told. You can invite the same email address again later.';
+export const REMOVE_STAFF_HELP = 'They are signed out everywhere at once and can no longer use the portal. What they did earlier stays in the audit log, and so does your reason.';
+export const REMOVE_STAFF_REASON = { name: 'reason', label: 'Reason (kept in the audit log)', placeholder: 'Why is this admin being removed?', minLength: 3, maxLength: 500 } as const;

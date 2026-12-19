@@ -1,9 +1,11 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
 import { BAD_REQUEST, field, refusal, type ActionState } from '@/lib/action';
 import { requireAdmin } from '@/lib/auth';
 import { isUuid } from '@/lib/json';
+import { confirmedPath } from '../settings/rules';
 import { MAX_PAY_ACCOUNTS, METHODS, parsePayAccounts, parseRupees, payAccountsFromForm, type PayAccount } from './parse';
 
 // Every action calls requireAdmin() and the database function checks again (is_admin, the code freshness, an audit row).
@@ -126,11 +128,14 @@ export async function removePayAccountAction(_prev: ActionState, formData: FormD
   if (!Number.isInteger(at) || at < 1 || at > MAX_PAY_ACCOUNTS) return BAD_REQUEST;
   const current = await currentAccounts(supabase);
   if (current === null || at > current.length) return { error: 'That account is already gone. Reload the page.' };
+  // the dialog names the account by its number: if another admin changed the list meanwhile, do not remove a different one
+  const named = field(formData, 'number', 60);
+  if (named && current[at - 1]?.number !== named) return { error: 'The list of accounts changed. Reload the page and try again.' };
   const { error } = await supabase.rpc('admin_dues_pay_accounts_save', { p_accounts: current.filter((_, i) => i !== at - 1) });
   if (error) return refusal(error)!;
   revalidatePath('/dues');
   revalidatePath('/settings');
-  return { ok: 'Removed.' };
+  redirect(confirmedPath('pay_account_removed'));
 }
 
 /** An extra note under the accounts (optional): shown in My Dues in the worker app. */
