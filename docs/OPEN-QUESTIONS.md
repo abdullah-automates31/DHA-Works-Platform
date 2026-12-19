@@ -335,3 +335,12 @@ Items 2 and 3: owner, 12 Dec: not yet decided.
 - **Standalone portal package description** still says "authenticator-app code" (stale; the portal uses the emailed code).
 - **Stale docs fixed 19 Dec:** ARCHITECTURE.md (repo tool, crash reporting), TESTING.md (CI exists). Others may still lag (PROJECT-OVERVIEW.md counts).
 - **Shared TEST project:** another tool (opencode) reset it several times on 19 Dec; coordinate before running drills; after a reset re-run the ticket drill.
+
+## 18 and 19 Dec 2026: worker app audit
+
+- **Sign-out scope:** the worker app signs out every phone of that worker (Supabase default global scope). Keep, or sign out this phone only? Owner decides.
+- **Crash reports page:** staff can read `client_errors` only through `admin_client_errors`; a portal page needs building (both portal copies) if the owner wants it.
+- **Customer app crash logging and offline bar:** not built (Shariq's repository, branch + PR only).
+- **Phone test pending:** the 0124 to 0126 app changes and the offline bar need a new worker EAS build (free builds return 1 Jan 2027); the offline bar can be tried earlier in Expo Go.
+- **`react-native-screens` 4.30.1** is installed where SDK 58 expects ~4.31.0 (older than this work); update only with a build test.
+- **npm advisories:** moderate, build tools only (css-what, semver, minimatch); low risk.

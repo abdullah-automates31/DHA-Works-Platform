@@ -69,3 +69,9 @@ Docker Desktop and the local Supabase stack are retired (owner decision, 20 Nov 
 - After ANY reset of a project that has the hook, run the ticket drill: a rebuilt project lacks schema usage for `supabase_auth_admin` and every sign-in fails 500 until migration 0130 is replayed.
 - `scripts/challenge-busy-worker-local.cjs` is OBSOLETE since 0085 (fails about 30 of 49 checks by design; marked in its header); do not use it as evidence.
 - Test files that read migration files skip when the portal runs outside the monorepo (standalone copy).
+
+## Update 18 and 19 Dec 2026: worker app audit
+
+- New pgTAP files: `upload_caps_rolling` (12), `report_limits` (12), `client_error_log` (20); each failed against the old rule or a broken copy before it passed. All 82 files green on TEST on 18 Dec (before the 19 Dec admin files).
+- Worker tests: 469 (`features/crash/log.test.ts`, `features/network/rules.test.ts` added).
+- A Node replace script on these CRLF files must normalise line endings and use a function replacement (a string replacement turns `$$` into `$`).

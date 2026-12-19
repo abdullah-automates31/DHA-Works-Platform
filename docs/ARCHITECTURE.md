@@ -123,7 +123,7 @@ See [TESTING.md](TESTING.md).
 
 ## 12. Observability
 
-- Crashes: no third-party service (owner, Dec 2026). Both apps log to our own table `public.client_errors` through `log_client_error(...)` (migration 0126; no app-role access; staff read it through `admin_client_errors(...)`; rows deleted after 90 days). Sentry was the first plan and is NOT used.
+- Crashes: no third-party service (owner, Dec 2026). The worker app logs to our own table `public.client_errors` (the customer app does not yet) through `log_client_error(...)` (migration 0126; no app-role access; staff read it through `admin_client_errors(...)`; rows deleted after 90 days). Sentry was the first plan and is NOT used.
 - Supabase logs and advisors for database and security warnings.
 - Simple admin numbers later: jobs posted, quoted, accepted, expired, average time to first quote.
 

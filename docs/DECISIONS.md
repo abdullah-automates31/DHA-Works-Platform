@@ -544,3 +544,11 @@ The owner asked for the Workers page to become a full verification workflow (doc
 - **Confirmation dialogs:** approved for Remove pay account, Cancel invitation and Remove staff; audit history preserved, staff removal revokes access.
 - **Worker suspension policy:** unchanged (not automatic).
 - **General rule restated:** preserve business rules; no unapproved production change; run typecheck, lint, unit tests, relevant database tests and builds; report exact migration numbers, results and SHAs; do not mark anything complete without verification.
+
+## 18 and 19 Dec 2026: worker app audit (owner said yes to each step)
+
+- **Upload limits** stay the same numbers but count the last 30 days (0124), because payment screenshots and filed bills can never be deleted.
+- **Report limits** (0125): 3 open reports per person per job and 10 a day; an "I felt unsafe" report is never blocked by the per-job limit and never counted in it.
+- **Crash logging** goes into our own Supabase table (0126), not Sentry or any other third party (owner rule: no third-party services).
+- **Offline bar:** a message at the top of every screen and reload when the connection is back; no offline queue; no separate offline check on each button.
+- **Not decided:** whether sign-out should end only this phone's session (today it is global).
