@@ -2,6 +2,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef } from 'react';
 
 import { useAuth } from '@/lib/auth';
+import { useReconnectWhileFocused } from '@/lib/network';
 import { supabase } from '@/lib/supabase';
 
 const QUIET_MS = 400; // several notifications can arrive together; refresh once
@@ -25,6 +26,9 @@ export function useLiveRefresh(onChange: () => void): void {
   useEffect(() => {
     latest.current = onChange;
   });
+
+  // The connection came back while this screen is in front: reload it (the offline bar has just gone away).
+  useReconnectWhileFocused(() => latest.current());
 
   useFocusEffect(
     useCallback(() => {

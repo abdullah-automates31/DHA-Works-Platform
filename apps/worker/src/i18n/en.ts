@@ -6,6 +6,9 @@ export const en = {
     tagline: 'Home for Defenders',
     crestLabel: 'Pakistan Defence Officers Housing Authority crest',
   },
+  offline: {
+    banner: 'No internet connection. Check your mobile data or Wi-Fi.',
+  },
   common: {
     continue: 'Continue',
     back: 'Back',

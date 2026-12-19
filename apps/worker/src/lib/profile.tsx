@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { AppState } from 'react-native';
 
 import { useAuth } from './auth';
+import { onReconnect } from './network';
 import { supabase } from './supabase';
 
 type ProfileRow = Database['public']['Tables']['profiles']['Row'];
@@ -92,7 +93,10 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
     const appState = AppState.addEventListener('change', (next) => {
       if (next === 'active') void refresh();
     });
+    // Back online after a drop: reload the profile too (it also clears the full-screen load error of a first start offline).
+    const stopReconnect = onReconnect(() => void refresh());
     return () => {
+      stopReconnect();
       appState.remove();
       void supabase.removeChannel(channel);
     };

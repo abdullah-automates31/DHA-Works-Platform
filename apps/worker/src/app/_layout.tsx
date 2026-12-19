@@ -17,6 +17,7 @@ import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ConfigMissing, CrashBoundary } from '@/components/CrashBoundary';
+import { OfflineBanner } from '@/components/OfflineBanner';
 import { WebFrame } from '@/components/WebFrame';
 import { showPushesInForeground } from '@/features/push/device';
 import { AuthProvider, useAuth } from '@/lib/auth';
@@ -83,6 +84,7 @@ export default function RootLayout() {
           <WebFrame>
             <RootStack />
             <ToastHost />
+            <OfflineBanner />
           </WebFrame>
         </AuthProvider>
       </CrashBoundary>

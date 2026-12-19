@@ -1,4 +1,6 @@
 import { useFocusEffect } from 'expo-router';
+
+import { useReconnectWhileFocused } from './network';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 // One paging state machine for the lists that grow without bound (open jobs, my jobs, notifications):
@@ -65,6 +67,9 @@ export function usePaged<R extends PagedBase>(options: {
     const shown = latest.current.status === 'ready' ? latest.current.consumed : 0;
     apply(await firstRef.current(Math.max(pageSize, shown)), shown);
   }, [pageSize, apply]);
+
+  // The connection came back while this list is in front: load it again, no Try again tap needed.
+  useReconnectWhileFocused(() => void load());
 
   const keyShown = useRef(key);
 
