@@ -451,3 +451,10 @@ entrypoint = "./functions/admin-2fa/index.ts"
 enabled = true
 verify_jwt = false
 entrypoint = "./functions/admin-password-reset/index.ts"
+
+# Admin sign-in ticket (migration 0129; owner decision A, 19 Dec 2026). Public entrance (the person is not signed in yet); it checks Cloudflare
+# Turnstile itself and writes a one-time ticket. NOT deployed and its hook NOT enabled anywhere yet: docs/ADMIN-SIGNIN-TICKET-PLAN.md.
+[functions.admin-signin-ticket]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/admin-signin-ticket/index.ts"

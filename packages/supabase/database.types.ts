@@ -218,6 +218,31 @@ export type Database = {
           },
         ]
       }
+      admin_signin_tickets: {
+        Row: {
+          created_at: string
+          email_hash: string
+          expires_at: string
+          id: string
+          used_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email_hash: string
+          expires_at: string
+          id?: string
+          used_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          email_hash?: string
+          expires_at?: string
+          id?: string
+          used_at?: string | null
+        }
+        Relationships: []
+      }
       admin_totp_factors: {
         Row: {
           factor_id: string
@@ -3255,6 +3280,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      admin_signin_ticket_issue: { Args: { p_email: string }; Returns: string }
       admin_signout_other_admins: { Args: { p_confirm: string }; Returns: Json }
       admin_staff_activity: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_staff_list: { Args: Record<PropertyKey, never>; Returns: Json }
@@ -3359,6 +3385,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Database["public"]["Enums"]["user_role"]
       }
+      custom_access_token_hook: { Args: { event: Json }; Returns: Json }
       delete_draft: { Args: { p_job_id: string }; Returns: undefined }
       dues_check_apply: {
         Args: {

@@ -6,6 +6,8 @@ import { cleanCode, cleanEmail, codeMessage, GENERIC_SIGN_IN_ERROR, sendMessage,
 import { startActivity } from '@/lib/activity';
 import { parseStatus } from '@/lib/status';
 import { requestAdminCode } from '@/lib/adminCode';
+import { publicEnv } from '@/lib/env';
+import { requestSigninTicket, ticketsEnabled, TICKET_MESSAGES } from '@/lib/signinTicket';
 import { createClient } from '@/lib/supabase/server';
 import { clientIp, verifyTurnstile } from '@/lib/turnstile';
 
@@ -22,11 +24,20 @@ export async function signInAction(_prev: FormState, formData: FormData): Promis
   const password = formData.get('password');
   if (!email || !validPassword(password)) return { error: GENERIC_SIGN_IN_ERROR };
 
-  // Bot check first (Cloudflare Turnstile, verified here on the server). It never says which of the two checks failed.
-  const h = await headers();
-  const ip = clientIp((name) => h.get(name));
-  const human = await verifyTurnstile({ fetch, secret: process.env.TURNSTILE_SECRET_KEY, nodeEnv: process.env.NODE_ENV }, formData.get('cf-turnstile-response'), ip);
-  if (!human) return { error: 'Complete the security check and try again.' };
+  // Bot check first. It never says which of the two checks failed.
+  if (ticketsEnabled(process.env.ADMIN_SIGNIN_TICKETS)) {
+    // Ticket mode (migration 0129): the admin-signin-ticket function checks Turnstile and writes a one-time ticket; the database refuses an
+    // admin password sign-in without one. A Turnstile token works only once, so it is NOT checked here as well.
+    const { url, anonKey } = publicEnv();
+    const outcome = await requestSigninTicket({ fetch, url, anonKey }, email, formData.get('cf-turnstile-response'));
+    if (outcome !== 'ok') return { error: TICKET_MESSAGES[outcome] };
+  } else {
+    // Cloudflare Turnstile, verified here on the server (the default until ticket mode is on).
+    const h = await headers();
+    const ip = clientIp((name) => h.get(name));
+    const human = await verifyTurnstile({ fetch, secret: process.env.TURNSTILE_SECRET_KEY, nodeEnv: process.env.NODE_ENV }, formData.get('cf-turnstile-response'), ip);
+    if (!human) return { error: 'Complete the security check and try again.' };
+  }
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
