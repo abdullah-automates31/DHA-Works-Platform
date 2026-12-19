@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { EMPTY_WATCH, parseSigninWatch, watchHeadline, watchHelp, watchLevel, watchSummary } from './signinWatch.ts';
 
@@ -57,14 +57,18 @@ test('the dashboard asks for it separately, so a failure cannot break the page, 
   const page = readFileSync(new URL('../../app/(portal)/dashboard/page.tsx', import.meta.url), 'utf8');
   assert.match(page, /supabase\.rpc\('admin_signin_code_watch'\)/);
   assert.match(page, /watchRes\.error \? EMPTY_WATCH/);
-  const sql = readFileSync(new URL('../../../../../supabase/migrations/20261219110000_admin_signin_code_watch.sql', import.meta.url), 'utf8');
-  assert.match(sql, /if not public\.is_admin\(\) then/);
-  assert.match(sql, /revoke all on function public\.admin_signin_code_watch\(\) from public, anon/);
-  assert.ok(!/\b(insert|update|delete)\b\s+(into|from)?\s*public\./i.test(sql.replace(/--.*$/gm, '')), 'it only reads');
-  assert.ok(!/email|phone|ip_address|session_id|code_hash/i.test(sql.replace(/--.*$/gm, '')), 'no sensitive column is read');
+  // The migration files exist only in the monorepo; the standalone portal copy has no supabase folder.
+  const sqlUrl = new URL('../../../../../supabase/migrations/20261219110000_admin_signin_code_watch.sql', import.meta.url);
+  if (existsSync(sqlUrl)) {
+    const sql = readFileSync(sqlUrl, 'utf8');
+    assert.match(sql, /if not public\.is_admin\(\) then/);
+    assert.match(sql, /revoke all on function public\.admin_signin_code_watch\(\) from public, anon/);
+    assert.ok(!/\b(insert|update|delete)\b\s+(into|from)?\s*public\./i.test(sql.replace(/--.*$/gm, '')), 'it only reads');
+    assert.ok(!/email|phone|ip_address|session_id|code_hash/i.test(sql.replace(/--.*$/gm, '')), 'no sensitive column is read');
+  }
 });
 
-test('the audit names it reads are the ones the sign-in code functions write', () => {
+test('the audit names it reads are the ones the sign-in code functions write', { skip: !existsSync(new URL('../../../../../supabase/migrations/20261115110000_admin_email_code_second_factor.sql', import.meta.url)) && 'migration files exist only in the monorepo' }, () => {
   const second = readFileSync(new URL('../../../../../supabase/migrations/20261115110000_admin_email_code_second_factor.sql', import.meta.url), 'utf8');
   const issue = readFileSync(new URL('../../../../../supabase/migrations/20261119140000_admin_password_reset.sql', import.meta.url), 'utf8');
   const first = readFileSync(new URL('../../../../../supabase/migrations/20261107000037_admin_second_factor.sql', import.meta.url), 'utf8');

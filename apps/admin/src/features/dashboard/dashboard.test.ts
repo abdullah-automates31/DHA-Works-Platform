@@ -363,9 +363,14 @@ test('the Scheduled today card opens the today-only Jobs list (0127), not every 
   assert.match(JOB_STAGES.scheduled_today, /today/i);
   const page = (await import('node:fs')).readFileSync(new URL('../../app/(portal)/dashboard/page.tsx', import.meta.url), 'utf8');
   assert.match(page, /<Link[^>]*href=\{SCHEDULED_TODAY_HREF\}[^>]*>\s*<span>Scheduled today<\/span>/, 'the Scheduled today card uses the today link (the "rest are in Jobs" link under the upcoming list may still open all scheduled jobs)');
-  const sql = (await import('node:fs')).readFileSync(new URL('../../../../../supabase/migrations/20261219100000_admin_jobs_scheduled_today.sql', import.meta.url), 'utf8');
-  assert.match(sql, /Asia\/Karachi/, 'Karachi day boundaries');
-  assert.match(sql, /scheduled_start >= v_today and j\.scheduled_start < v_tomorrow/, 'the same day window the dashboard card counts');
+  // The migration file exists only in the monorepo; the standalone portal copy has no supabase folder.
+  const sqlUrl = new URL('../../../../../supabase/migrations/20261219100000_admin_jobs_scheduled_today.sql', import.meta.url);
+  const fsMod = await import('node:fs');
+  if (fsMod.existsSync(sqlUrl)) {
+    const sql = fsMod.readFileSync(sqlUrl, 'utf8');
+    assert.match(sql, /Asia\/Karachi/, 'Karachi day boundaries');
+    assert.match(sql, /scheduled_start >= v_today and j\.scheduled_start < v_tomorrow/, 'the same day window the dashboard card counts');
+  }
 });
 
 test('the 30-day pills say which kind of 30 days: rolling on the dashboard, calendar days in Analytics', async () => {
