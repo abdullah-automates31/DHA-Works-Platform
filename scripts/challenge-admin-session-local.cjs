@@ -38,7 +38,15 @@ function totp(secretB32, t = Date.now()) {
   return String(((h.readUInt32BE(o) & 0x7fffffff) % 1e6)).padStart(6, '0');
 }
 
+// When the sign-in ticket hook (migration 0129) is switched on in the TEST project, a direct admin password sign-in needs a one-time ticket.
+// This is what the Edge Function does after Turnstile: the service role writes one. Hosted runs fetch one before each password sign-in; with the
+// hook off, or before 0129 exists, the call is skipped or harmless. Old tickets are cleared first (limit: 20 an hour per address).
+async function ticket(email) {
+  if (!HOSTED) return;
+  try { sql('delete from public.admin_signin_tickets; select 1'); await call('/rest/v1/rpc/admin_signin_ticket_issue', { token: HSVC, body: { p_email: email } }); } catch { /* no ticket table yet: nothing to fetch */ }
+}
 async function signIn() {
+  await ticket('admin@dha-local.test');
   const r = await call('/auth/v1/token?grant_type=password', { body: { email: 'admin@dha-local.test', password: 'LocalAdmin#2026' } });
   if (!r.body.access_token) throw new Error('sign-in failed ' + JSON.stringify(r.body));
   return r.body;

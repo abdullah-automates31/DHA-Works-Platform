@@ -14,6 +14,35 @@ function refOf(dir) {
   try { return fs.readFileSync(path.join(dir, 'supabase', '.temp', 'project-ref'), 'utf8').trim(); } catch { return ''; }
 }
 
+/**
+ * Finds the JSON answer in the CLI's output. The CLI can print notices before and after it (and braces inside those), so taking everything
+ * from the first "{" to the last "}" sometimes broke ("Unexpected non-whitespace character after JSON", found by an audit on 19 Dec 2026).
+ * This walks each opening bracket, finds its matching close (strings and escapes respected) and returns the first piece that parses
+ * and looks like a CLI answer (boundary, rows, message, error, or an array). Returns null when there is none.
+ */
+function extractJson(out) {
+  for (let i = 0; i < out.length; i++) {
+    const open = out[i];
+    if (open !== '{' && open !== '[') continue;
+    const close = open === '{' ? '}' : ']';
+    let depth = 0, inStr = false, esc = false, end = -1;
+    for (let k = i; k < out.length; k++) {
+      const c = out[k];
+      if (inStr) { if (esc) esc = false; else if (c === '\\') esc = true; else if (c === '"') inStr = false; continue; }
+      if (c === '"') { inStr = true; continue; }
+      if (c === open) depth++;
+      else if (c === close && --depth === 0) { end = k; break; }
+    }
+    if (end > i) {
+      try {
+        const j = JSON.parse(out.slice(i, end + 1));
+        if (j && (Array.isArray(j) || j.boundary || j.rows || j.message || j.error)) return j;
+      } catch { /* not the answer: try the next opening bracket */ }
+    }
+  }
+  return null;
+}
+
 function hostedContext() {
   const dir = process.env.TESTDB_DIR || 'C:/Users/Abdullah Ali/dha-works-testdb';
   const ref = refOf(dir);
@@ -38,11 +67,8 @@ function hostedContext() {
       if (!/TransportError|Transport error|ECONNRESET|ETIMEDOUT|fetch failed/i.test(out)) break;
     }
     fs.rmSync(file, { force: true });
-const i = out.indexOf('{');
-const j2 = out.indexOf('[');
-const start = (i >= 0 && (j2 < 0 || i < j2)) ? i : j2;
-if (start < 0) throw new Error('no JSON from the CLI: ' + out.slice(0, 300));
-let j = JSON.parse(out.slice(start, out.lastIndexOf(start === i ? '}' : ']') + 1));
+let j = extractJson(out);
+if (!j) throw new Error('no JSON from the CLI: ' + out.slice(0, 300));
 if (Array.isArray(j)) j = { rows: j };
 if (j.error) throw new Error(String(j.error.message || j.error).slice(0, 300));
 return j.rows || [];
@@ -58,4 +84,4 @@ return j.rows || [];
   return { ref, url: `https://${ref}.supabase.co`, anon, service, rows, scalar };
 }
 
-module.exports = { hostedContext };
+module.exports = { hostedContext, extractJson };

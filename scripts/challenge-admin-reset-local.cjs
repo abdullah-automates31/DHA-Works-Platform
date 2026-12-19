@@ -25,10 +25,8 @@ if (HOSTED) {
     let out;
     try { out = execSync('npx supabase db query --linked --output-format json -f "' + file + '"', { cwd: TESTDIR, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); } catch (e) { out = String(e.stdout || '') + String(e.stderr || ''); }
     fs.rmSync(file, { force: true });
-    const i = out.indexOf('{'), j2 = out.indexOf('[');
-    const start = (i >= 0 && (j2 < 0 || i < j2)) ? i : j2;
-    if (start < 0) throw new Error('no JSON from the CLI: ' + out.slice(0, 300));
-    let j = JSON.parse(out.slice(start, out.lastIndexOf(start === i ? '}' : ']') + 1));
+    let j = require('./lib/hosted-test.cjs').extractJson(out);
+    if (!j) throw new Error('no JSON from the CLI: ' + out.slice(0, 300));
     if (Array.isArray(j)) j = { rows: j };
     if (j.error) throw new Error(String(j.error.message || j.error).slice(0, 300));
     return j.rows || [];
@@ -54,7 +52,11 @@ async function call(path, { token = ANON, method = 'POST', body, headers = {} } 
 const rpc = (fn, args, token) => call(`/rest/v1/rpc/${fn}`, { token, body: args ?? {} });
 const svc = (fn, args) => rpc(fn, args, SERVICE);
 const refused = (r) => r.status === 401 || r.status === 403 || r.status === 404 || (r.body && (r.body.code === '42501' || r.body.code === 'PGRST202'));
-const signIn = (email = ADMIN, password = OLD) => call('/auth/v1/token?grant_type=password', { body: { email, password } });
+// When the sign-in ticket hook (migration 0129) is switched on in the TEST project, a direct admin password sign-in needs a one-time ticket.
+// This is what the Edge Function does after Turnstile: the service role writes one. Hosted runs fetch one before each password sign-in; with the
+// hook off, or before 0129 exists, the call is skipped or harmless. Old tickets are cleared first (limit: 20 an hour per address).
+const ticket = async (email) => { if (!HOSTED) return; try { psql('delete from public.admin_signin_tickets; select 1'); await svc('admin_signin_ticket_issue', { p_email: email }); } catch { /* no ticket table yet: nothing to fetch */ } };
+const signIn = async (email = ADMIN, password = OLD) => { await ticket(email); return call('/auth/v1/token?grant_type=password', { body: { email, password } }); };
 const sessionOf = (tok) => JSON.parse(Buffer.from(tok.split('.')[1], 'base64url').toString()).session_id;
 const resetDb = () => psql(`delete from public.admin_reset_signins; delete from public.admin_reset_challenges; delete from public.admin_factor_challenges; delete from public.audit_log where action like 'admin_%' and false;
   update auth.users set encrypted_password = extensions.crypt('${OLD}', extensions.gen_salt('bf', 10)) where id = '${ADMIN_ID}';`);

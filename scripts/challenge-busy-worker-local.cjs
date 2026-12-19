@@ -1,3 +1,8 @@
+// OBSOLETE since migration 0085 (29 Nov 2026), found by an audit on 19 Dec 2026: this drill books the time the CUSTOMER chose (migration 0059).
+// Since 0085 the WORKER proposes the arrival time on the customer's day, so a hosted run fails about 30 of 49 checks (19 pass; the first
+// claim is refused with "the time must be on the day the customer chose", and the later checks fail from that). Those failures are this
+// script being out of date, NOT a product bug. The current busy-worker rules are covered by supabase/tests/worker_one_job_at_a_time.test.sql
+// and the other pgTAP files. Do not use this script as evidence until it is rewritten for the 0085 flow.
 // LOCAL ONLY. Attack drill for the busy-worker and scheduling rules (migration 0058, owner notes of 16 Nov):
 //   * a worker with a job in progress may accept and quote another only for a booked day and time (never ASAP);
 //   * a second job may be started only for the same customer on the same day;
