@@ -149,7 +149,7 @@ export async function UserView({ id, params }: { id: string; params: { tab?: str
                         {url ? (
                           <a href={url} target="_blank" rel="noopener noreferrer" className="doc" style={{ height: 120, overflow: 'hidden' }} aria-label={`Open ${DOC_LABEL[t]} full size`}>
                             {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={url} alt={DOC_LABEL[t]} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                            <img src={url} alt={DOC_LABEL[t]} loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                           </a>
                         ) : <div className="doc" style={{ height: 120 }}>{doc ? 'Could not load' : 'Not uploaded'}</div>}
                         <span className="b" style={{ fontSize: 13 }}>{DOC_LABEL[t]}</span>

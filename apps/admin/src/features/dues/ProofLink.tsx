@@ -18,7 +18,7 @@ export function ProofLink({ url, small }: { url: string | null; small?: boolean 
   return (
     <a href={url} target="_blank" rel="noopener noreferrer" className="doc" style={{ width: size, height: size, overflow: 'hidden', display: 'block', marginTop: small ? 6 : 0 }} aria-label="Open the payment screenshot full size">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={url} alt="Payment screenshot" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+      <img src={url} alt="Payment screenshot" loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
     </a>
   );
 }

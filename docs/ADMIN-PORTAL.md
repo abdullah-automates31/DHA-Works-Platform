@@ -317,3 +317,15 @@ The portal uses the same navy, white and sky-blue palette as the worker app. The
 - **Phone width**: every portal page was measured at 390 px (server HTML shown in a 390 px frame inside the signed-in tab; the portal refuses to be framed, so this was done by rendering the page text, not by framing the live page). Before: the menu filled the first screen, the page title was squeezed into a thin column, and 7 pages scrolled sideways (Workers, Residents, Dues, Requests, Helpline log, Analytics, a worker's or resident's page). After: none do. A wide table scrolls inside its own card (`.tw`). The phone rules are the last block of `app/portal.css` (max-width 700 px, desktop untouched); three grids that pages set inline (`split`, `grid4`, `kv`) need `!important` there. Guards: `lib/phoneLayout.test.ts` (phone block present, every `<table>` sits in a `.tw`). Also fixed: the initials of a worker's name on Worker requests (a regex `/s+/` should have been `/\s+/`).
 - **Admin sign-in abuse**: investigation only, see `docs/ADMIN-SIGNIN-ABUSE-PROPOSAL.md`. Nothing changed; the owner decides.
 - The worker suspension policy is unchanged (day 5 writes the `dues_overdue_5_days` audit row only; no automatic suspension, no late fee).
+
+## 19 Dec 2026: fixes from the full browser check (no migration)
+
+A read-only browser audit of the live portal (every page and tab, 123 pages fetched, about 30 timed) found no console error and no failed request. Fixed in `apps/admin`:
+
+- **Sticky menu on wide screens** (`portal.css`): the menu and Sign out used to scroll out of view on a long page (Analytics is about 1,900 px). Now `.nav` is sticky and full height from 1001 px up, scrolls inside itself when the window is short, and is a little tighter on screens under 960 px tall so Sign out fits without an inner scroll. Checked by injecting the rule into the live page. Narrow layouts unchanged.
+- **Document pictures load lazily** (worker, resident, user, request, dues and photo grids): the CNIC and certificate pictures of a person were fetched at full size at once, which made those pages the slowest (2 to 3 s). The signed links still live 5 minutes, so a page left open longer than that may show a broken picture when scrolled to late; reload it.
+- **Sidebar links no longer prefetch** (12 background requests per page; each ran the admin check). The `loading.tsx` skeleton covers the first click.
+- **Accessibility:** the menu is a labelled `<nav>`, tabs and filter pills carry `aria-current`, the quick-search box has a label, and the loading skeleton no longer overflows a phone.
+- Guards in `lib/phoneLayout.test.ts`.
+
+Not changed (need a decision): "Scheduled today" links to all scheduled jobs (a today-only list needs a database filter); the dashboard 30 days is a rolling 30 x 24 hours while Analytics 30 days is 30 Karachi calendar days, so the posted count can differ by one; detail pages keep generic browser titles on purpose (no names in browser history).

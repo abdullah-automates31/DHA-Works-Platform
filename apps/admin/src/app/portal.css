@@ -15,6 +15,18 @@
   .ct{padding:20px}
 }
 
+/* Wide screens (owner, 19 Dec, found by the E2E check): the menu stays in view while a long page scrolls, so Sign out and every page
+   link are always reachable. Inside it scrolls by itself on a short laptop screen. Narrow screens keep the row layout above. */
+@media (min-width:1001px){
+  .nav{position:sticky;top:0;align-self:flex-start;height:100vh;height:100dvh;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+  .nav .brand,.nav .ni,.nav .sep,.nav .me{flex-shrink:0}
+}
+/* a laptop screen about 860 px tall: slightly tighter, so the whole menu including Sign out fits without an inner scroll */
+@media (min-width:1001px) and (max-height:960px){
+  .nav{padding:16px 16px 12px;gap:2px}
+  .nav .ni{height:40px}
+}
+
 /* Phone width (owner, 17 Dec). Checked at 390 px on every portal page: no page scrolls sideways; a wide table scrolls inside its own card.
    Inline grid styles on a few pages (split, grid4, kv) beat a normal rule, so those three use !important here, on phones only. */
 @media (max-width:700px){

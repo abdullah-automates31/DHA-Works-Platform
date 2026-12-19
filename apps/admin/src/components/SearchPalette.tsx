@@ -176,7 +176,7 @@ export function SearchPalette() {
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={onKeyDown}
-            placeholder="Job code, name, W- or R- code, or phone"
+            aria-label="Search" placeholder="Job code, name, W- or R- code, or phone"
             maxLength={60}
             role="combobox"
             aria-expanded={items.length > 0}

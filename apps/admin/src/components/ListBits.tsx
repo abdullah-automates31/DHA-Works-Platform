@@ -7,7 +7,7 @@ export function TabBar({ tabs, active }: { tabs: { key: string; label: string; c
   return (
     <div className="tabs">
       {tabs.map((t) => (
-        <Link key={t.key} className={`tab${t.key === active ? ' on' : ''}`} href={t.href}>
+        <Link key={t.key} className={`tab${t.key === active ? ' on' : ''}`} href={t.href} aria-current={t.key === active ? 'page' : undefined}>
           {t.label}
           {t.count !== undefined ? <em>{t.count}</em> : null}
         </Link>
@@ -20,7 +20,7 @@ export function PillRow({ pills, active, right }: { pills: { key: string; label:
   return (
     <div className="row wrap g8">
       {pills.map((p) => (
-        <Link key={p.key} className={`pill${p.key === active ? ' on' : ''}`} href={p.href}>{p.label}</Link>
+        <Link key={p.key} className={`pill${p.key === active ? ' on' : ''}`} href={p.href} aria-current={p.key === active ? 'page' : undefined}>{p.label}</Link>
       ))}
       {right ? <><span className="fx" />{right}</> : null}
     </div>
@@ -89,7 +89,7 @@ export function PhotoGrid({ paths, urls, label }: { paths: string[]; urls: Recor
         return url ? (
           <a key={p} href={url} target="_blank" rel="noopener noreferrer" className="doc" style={{ width: 110, height: 110, overflow: 'hidden' }} aria-label={`Open ${label} ${i + 1} full size`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={url} alt={`${label} ${i + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+            <img src={url} alt={`${label} ${i + 1}`} loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
           </a>
         ) : (
           <div key={p} className="doc" style={{ width: 110, height: 110 }}>{label} {i + 1}</div>

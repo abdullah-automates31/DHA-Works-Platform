@@ -45,3 +45,33 @@ test('every table sits in a .tw card, which scrolls sideways on its own (a bare 
   }
   assert.deepEqual(bare, [], 'wrap these tables in <div className="tw">');
 });
+
+// E2E check 19 Dec: on a long page the menu (and Sign out) scrolled out of view, and the documents on a person's page loaded at full size at once.
+test('wide screens: the menu is sticky and full height, and the narrow layouts do not get it', () => {
+  const wide = portalCss.match(/@media \(min-width:1001px\)\{([\s\S]*?)\n\}/)?.[1] ?? '';
+  assert.match(wide, /\.nav\{[^}]*position:sticky[^}]*top:0[^}]*height:100vh[^}]*overflow-y:auto/);
+  assert.doesNotMatch(portalCss.replace(/@media \(min-width:1001px\)\{[\s\S]*?\n\}/, ''), /\.nav\{[^}]*position:sticky/);
+});
+
+test('every picture made from a signed document or screenshot link loads lazily', () => {
+  const missing: string[] = [];
+  for (const f of files(src)) {
+    const text = readFileSync(f, 'utf8');
+    for (const m of text.matchAll(/<img\b[^>]*src=\{url\}[^>]*>/g)) {
+      if (!/loading="lazy"/.test(m[0])) missing.push(`${f.slice(src.length)}:${text.slice(0, m.index!).split('\n').length}`);
+    }
+  }
+  assert.deepEqual(missing, [], 'add loading="lazy" to these pictures');
+});
+
+test('the side menu is a labelled navigation landmark, and its links do not prefetch', () => {
+  const sidebar = readFileSync(join(src, 'components/Sidebar.tsx'), 'utf8');
+  assert.match(sidebar, /<nav aria-label="Main menu"/);
+  assert.match(sidebar, /<Link key=\{it\.href\}[^>]*prefetch=\{false\}/);
+});
+
+test('tabs and filter pills say which one is current to a screen reader', () => {
+  const bits = readFileSync(join(src, 'components/ListBits.tsx'), 'utf8');
+  assert.equal((bits.match(/aria-current=/g) ?? []).length, 2);
+  assert.match(readFileSync(join(src, 'features/verification/QueueView.tsx'), 'utf8'), /className=\{`tab[^`]*`\}[^>]*aria-current/);
+});

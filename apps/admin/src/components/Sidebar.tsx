@@ -116,11 +116,12 @@ export function Sidebar({ initial }: { initial: NavCounts }) {
         </div>
       </div>
       <SearchPalette />
+      <nav aria-label="Main menu" style={{ display: 'contents' }}>
       {groups.map((g, i) => (
         <div key={g.title ?? i} style={{ display: 'contents' }}>
           {g.title ? <div className="sep">{g.title}</div> : null}
           {g.items.map((it) => (
-            <Link key={it.href} className={`ni${isActive(it.href) ? ' on' : ''}`} href={it.href} aria-current={isActive(it.href) ? 'page' : undefined}>
+            <Link key={it.href} className={`ni${isActive(it.href) ? ' on' : ''}`} href={it.href} prefetch={false} aria-current={isActive(it.href) ? 'page' : undefined}>
               <Icon>{ICONS[it.icon]}</Icon>
               {it.label}
               {badgeText(it.badge) ? (
@@ -130,6 +131,7 @@ export function Sidebar({ initial }: { initial: NavCounts }) {
           ))}
         </div>
       ))}
+      </nav>
       <div className="me">
         <Avatar initials={initials(name)} seed={name ?? 'staff'} />
         <div>

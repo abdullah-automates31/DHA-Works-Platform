@@ -120,7 +120,7 @@ function RequestCard({ r, url, avatar, facts }: { r: RequestRow; url: string | n
               ) : (
                 <a href={url} target="_blank" rel="noopener noreferrer" className="doc" style={{ width: 140, height: 140, overflow: 'hidden' }} aria-label={`Open ${docLabel(r.docType)} full size`}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={url} alt={docLabel(r.docType)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  <img src={url} alt={docLabel(r.docType)} loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                 </a>
               )}
             </div>

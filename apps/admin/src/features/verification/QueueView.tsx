@@ -66,7 +66,7 @@ export async function QueueView({ role, params }: { role: Role; params: Params }
       {params.done && DONE_TEXT[params.done] ? <div className="note g" role="status"><Icon>{ICONS.check}</Icon>{DONE_TEXT[params.done]}</div> : null}
       <div className="tabs">
         {tabsFor(role).map((t) => (
-          <Link key={t.key} className={`tab${t.key === tab ? ' on' : ''}`} href={href(role, { tab: t.key })}>
+          <Link key={t.key} className={`tab${t.key === tab ? ' on' : ''}`} href={href(role, { tab: t.key })} aria-current={t.key === tab ? 'page' : undefined}>
             {t.label}
             <em>{counts[t.key] ?? 0}</em>
           </Link>

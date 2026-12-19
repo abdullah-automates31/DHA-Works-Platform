@@ -26,7 +26,7 @@ function DocTile({ type, doc, urls, height, detail, open }: { type: DocType; doc
       {url ? (
         <a href={url} target="_blank" rel="noopener noreferrer" className="doc" style={{ height, overflow: 'hidden' }} aria-label={`Open ${DOC_LABEL[type]} full size`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={url} alt={DOC_LABEL[type]} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+          <img src={url} alt={DOC_LABEL[type]} loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
         </a>
       ) : (
         <div className="doc" style={{ height }}>{doc ? 'Could not load' : 'Not uploaded'}</div>
