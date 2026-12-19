@@ -75,3 +75,10 @@ Docker Desktop and the local Supabase stack are retired (owner decision, 20 Nov 
 - New pgTAP files: `upload_caps_rolling` (12), `report_limits` (12), `client_error_log` (20); each failed against the old rule or a broken copy before it passed. All 82 files green on TEST on 18 Dec (before the 19 Dec admin files).
 - Worker tests: 469 (`features/crash/log.test.ts`, `features/network/rules.test.ts` added).
 - A Node replace script on these CRLF files must normalise line endings and use a function replacement (a string replacement turns `$$` into `$`).
+
+## Update 20 Dec 2026: looking at a page without signing in, and 404 pages
+
+- **Admin portal pages need a session**, and the portal refuses framing (`frame-ancestors 'none'`), so iframes stay blank. To look at a page with headless Chrome, add a temporary public route under `/signin/` that re-exports the page, run `next dev` on a spare port, screenshot, then delete the route and stop the server (never commit it).
+- **Headless Chrome will not go narrower than about 500 px with `--window-size`.** Emulate a phone through the DevTools protocol (`Emulation.setDeviceMetricsOverride`, e.g. 390x844 and 320x640) and compare `scrollWidth` with `clientWidth` to prove nothing overflows.
+- **Worker app in a browser:** `npx expo start --web`; if edits do not show, restart with `--clear`. A web render is not a phone: fonts and gradients can differ (an absolutely placed SVG gradient painted over a plain sibling icon in the web build).
+- **Customer app (Kotlin):** render a screen to PNG without a device: a temporary jvmMain file with `ImageComposeScene` and `:composeApp:jvmRun -DmainClass=... --args=<path without spaces>`; JAVA_HOME = Android Studio's JBR (JDK 21); `:composeApp:compileAndroidMain` proves the Android code compiles without the Firebase file; `composekit` guards `check-hardcoded-colors` and `check-layering` give false failures on Windows (backslash paths).

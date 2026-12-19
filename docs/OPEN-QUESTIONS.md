@@ -344,3 +344,10 @@ Items 2 and 3: owner, 12 Dec: not yet decided.
 - **Phone test pending:** the 0124 to 0126 app changes and the offline bar need a new worker EAS build (free builds return 1 Jan 2027); the offline bar can be tried earlier in Expo Go.
 - **`react-native-screens` 4.30.1** is installed where SDK 58 expects ~4.31.0 (older than this work); update only with a build test.
 - **npm advisories:** moderate, build tools only (css-what, semver, minimatch); low risk.
+
+## 20 Dec 2026 (404 pages)
+
+- **Customer app 404 colours (owner):** built navy as designed (PR #31, `notFound*` tokens in `DhaColors`), but the customer app is green and gold. Pictures of both: `C:\Users\Public\p404\navy.png` and `green.png`. My suggestion: green until Shariq moves the app to navy (one edit of eight token values). Not decided.
+- **Customer app 404 is unreachable today:** it is the Navigation 3 `entryProvider` fallback and nothing leads to an unknown key; a real phone test needs a temporary trigger in a local build (not to be committed) and Shariq's Firebase file from the vault (the owner runs `infisical login`). Ask Shariq whether he wants a route that exercises it, for example a "job no longer exists" case.
+- **Worker 404 owner test:** in Expo Go (see docs/WORKER-APP.md); result not yet reported. Needs an EAS build to reach installed phones (free builds back 1 Jan 2027).
+- **Sign-in ticket on DEV:** hook created, the owner's sign-in with the hook on is still unconfirmed (see the 20 Dec entry in docs/HANDOVER.md).
