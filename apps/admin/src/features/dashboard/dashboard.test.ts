@@ -167,12 +167,12 @@ test('Show all / Show less: 5 rows first, everything when expanded, never past t
   assert.equal(visibleCount(-1, true), 0);
 });
 
-test('the dashboard folds all four lists with the same ShowMore (5 first, Show all, Show less)', async () => {
+test('the dashboard folds its lists with the same ShowMore (5 first, Show all, Show less)', async () => {
   const { readFileSync } = await import('node:fs');
   const page = readFileSync(new URL('../../app/(portal)/dashboard/page.tsx', import.meta.url), 'utf8');
   const comp = readFileSync(new URL('../../components/ShowMore.tsx', import.meta.url), 'utf8');
-  for (const noun of ['visits', 'items needing attention', 'stages', 'activity']) assert.ok(page.includes(`<ShowMore noun="${noun}"`), `${noun} list is folded`);
-  assert.equal((page.match(/<ShowMore /g) ?? []).length, 4, 'exactly the four lists');
+  for (const noun of ['visits', 'items needing attention', 'stages', 'activity', 'events']) assert.ok(page.includes(`<ShowMore noun="${noun}"`), `${noun} list is folded`);
+  assert.equal((page.match(/<ShowMore /g) ?? []).length, 5, 'exactly the five lists (the fifth is the sign-in code events, 0128)');
   assert.ok(comp.includes('Show less') && comp.includes('Show all'), 'both buttons exist');
 });
 
@@ -352,4 +352,25 @@ test('a fee dot is red only when money is outstanding', () => {
   assert.equal(feeDot('red', 0), '#B7C6D8');
   assert.equal(feeDot('red', 50), '#C0392B');
   assert.equal(feeDot('green', 360), '#0B3A73');
+});
+
+// 19 Dec 2026 (owner approved, migration 0127): the "Scheduled today" card opens a today-only list, and the two 30-day labels say what they mean.
+test('the Scheduled today card opens the today-only Jobs list (0127), not every scheduled job', async () => {
+  const { SCHEDULED_TODAY_HREF } = await import('./rules.ts');
+  const { parseJobStage, JOB_STAGES } = await import('../../lib/format.ts');
+  assert.equal(SCHEDULED_TODAY_HREF, '/jobs?stage=scheduled_today');
+  assert.equal(parseJobStage('scheduled_today'), 'scheduled_today', 'the Jobs list accepts the stage');
+  assert.match(JOB_STAGES.scheduled_today, /today/i);
+  const page = (await import('node:fs')).readFileSync(new URL('../../app/(portal)/dashboard/page.tsx', import.meta.url), 'utf8');
+  assert.match(page, /<Link[^>]*href=\{SCHEDULED_TODAY_HREF\}[^>]*>\s*<span>Scheduled today<\/span>/, 'the Scheduled today card uses the today link (the "rest are in Jobs" link under the upcoming list may still open all scheduled jobs)');
+  const sql = (await import('node:fs')).readFileSync(new URL('../../../../../supabase/migrations/20261219100000_admin_jobs_scheduled_today.sql', import.meta.url), 'utf8');
+  assert.match(sql, /Asia\/Karachi/, 'Karachi day boundaries');
+  assert.match(sql, /scheduled_start >= v_today and j\.scheduled_start < v_tomorrow/, 'the same day window the dashboard card counts');
+});
+
+test('the 30-day pills say which kind of 30 days: rolling on the dashboard, calendar days in Analytics', async () => {
+  const dash = await import('./rules.ts');
+  const ana = await import('../analytics/rules.ts');
+  assert.equal(dash.RANGES.find((r) => r.key === '30d')?.label, 'Last 30 days (rolling)');
+  assert.equal(ana.RANGES.find((r) => r.key === '30d')?.label, 'Last 30 calendar days');
 });

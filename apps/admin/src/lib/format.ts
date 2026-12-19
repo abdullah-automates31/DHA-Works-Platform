@@ -83,6 +83,7 @@ export const JOB_STAGES = {
   scheduled: 'Scheduled',
   cash_collected: 'Cash collected (incl. reviewed)',
   overdue: 'Overdue visits (2 hours past the agreed time)',
+  scheduled_today: 'Scheduled for today (Karachi time)',
 } as const;
 export type JobStage = keyof typeof JOB_STAGES;
 

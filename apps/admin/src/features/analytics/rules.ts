@@ -14,7 +14,7 @@ export type Section = (typeof SECTIONS)[number]['key'];
 
 export const RANGES = [
   { key: '7d', label: '7 days' },
-  { key: '30d', label: '30 days' },
+  { key: '30d', label: 'Last 30 calendar days' },
   { key: '90d', label: '90 days' },
   { key: 'this_month', label: 'This month' },
   { key: 'prev_month', label: 'Last month' },

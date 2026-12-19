@@ -21,11 +21,14 @@ export function stageHref(key: keyof Stages): string {
 /** The "Overdue visits" card opens the Jobs list showing exactly the jobs it counts (0106). It used to be an anchor that only scrolled down the dashboard. */
 export const OVERDUE_HREF = '/jobs?stage=overdue';
 
+/** The "Scheduled today" card opens the Jobs list of exactly the visits it counts: status scheduled, agreed start inside today's Karachi day (0127). It used to open every scheduled job. */
+export const SCHEDULED_TODAY_HREF = '/jobs?stage=scheduled_today';
+
 export const RANGES = [
   { key: 'today', label: 'Today', title: 'today', jobs: 'Jobs today', activity: 'Today' },
   { key: 'yesterday', label: 'Yesterday', title: 'yesterday', jobs: 'Jobs posted yesterday', activity: 'Yesterday' },
   { key: '7d', label: '7 days', title: 'in the last 7 days', jobs: 'Jobs posted, last 7 days', activity: 'Last 7 days' },
-  { key: '30d', label: '30 days', title: 'in the last 30 days', jobs: 'Jobs posted, last 30 days', activity: 'Last 30 days' },
+  { key: '30d', label: 'Last 30 days (rolling)', title: 'in the last 30 days', jobs: 'Jobs posted, last 30 days', activity: 'Last 30 days' },
   { key: '90d', label: '90 days', title: 'in the last 90 days', jobs: 'Jobs posted, last 90 days', activity: 'Last 90 days' },
   { key: 'this_month', label: 'This month', title: 'this month', jobs: 'Jobs posted this month', activity: 'This month' },
   { key: 'prev_month', label: 'Last month', title: 'last month', jobs: 'Jobs posted last month', activity: 'Last month' },
