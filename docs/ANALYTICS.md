@@ -623,3 +623,7 @@ cannot be done until it does. Every step below that touches production needs the
     Each half is safe on its own; only the speed changes (the answers are the same);
   - The audit rows written by exports (`analytics_exported`) stay; they are history, not configuration.
 - Write each rollback as a new migration file (never edit or delete an applied one), tested on TEST first.
+
+## 19 Dec 2026: period labels
+
+The Analytics period "30 days" is a calendar window and is now labelled "Last 30 calendar days"; the Dashboard period is rolling and is labelled "Last 30 days (rolling)". Only the labels changed (owner decision); both calculations are unchanged, so the two figures can differ slightly.

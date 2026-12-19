@@ -1,5 +1,7 @@
 # Admin sign-in: CAPTCHA and emailed-code limits (investigation, 17 Dec 2026)
 
+**Update 19 Dec 2026 (owner decisions):** D APPROVED and built (0128, live). B REJECTED (keep the 10-attempt limit). A APPROVED IN PRINCIPLE and built as 0129 and 0130 with the plan docs/ADMIN-SIGNIN-TICKET-PLAN.md; tested on TEST (hook enabled there), OFF on DEV. C not done. The text below is the original investigation (17 Dec) and still describes the risk.
+
 Status: **investigation and proposal only. Nothing in the database, the Edge Functions or Supabase settings was changed.**
 Owner's rules for this task: no project-wide Supabase CAPTCHA (it would also block the worker and customer apps), and a
 Turnstile check in the browser alone is not enough protection. No migration, deploy or production change without the owner's yes.

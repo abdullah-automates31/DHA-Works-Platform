@@ -535,3 +535,12 @@ The owner asked for the Workers page to become a full verification workflow (doc
   Customer app: worker profile shows the phone, Call and a price note for a waiting quote (branch + PR on
   Shariq's repository; the booking details still unlock only after acceptance).
 - The late-charge and quote-pause proposal for overdue dues is separate: docs/LATE-CHARGES-PROPOSAL.md (undecided).
+
+## 19 Dec 2026: admin dashboard, sign-in abuse and dialogs (owner, pasted decisions)
+
+- **Scheduled today:** approved; a today-only list (Asia/Karachi) whose count matches the card. Migration 0127.
+- **30-day mismatch:** approved as labels only. Dashboard "Last 30 days (rolling)", Analytics "Last 30 calendar days"; both calculations unchanged.
+- **Sign-in abuse:** D approved (failed-code monitoring on the dashboard, 0128). **B REJECTED** (keep the existing 10-attempt limit). **A approved in principle** (one-time ticket, server-side validation, single use), with the plan, security tests and an authentication regression suite FIRST, tested in isolation before any rollout, without weakening existing protections. Built as 0129 and 0130; not enabled on DEV; owner steps pending (docs/ADMIN-SIGNIN-TICKET-PLAN.md section 6).
+- **Confirmation dialogs:** approved for Remove pay account, Cancel invitation and Remove staff; audit history preserved, staff removal revokes access.
+- **Worker suspension policy:** unchanged (not automatic).
+- **General rule restated:** preserve business rules; no unapproved production change; run typecheck, lint, unit tests, relevant database tests and builds; report exact migration numbers, results and SHAs; do not mark anything complete without verification.

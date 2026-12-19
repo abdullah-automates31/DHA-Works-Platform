@@ -1,6 +1,6 @@
 # Testing Strategy
 
-There is no CI yet; run the checks below locally before each change. The database comes first (build order: DB and APIs, then mobile apps, then admin), so database tests carry the early weight.
+CI exists (`.github/workflows/ci.yml`: config guard, worker and admin checks, gitleaks, pgTAP, Edge Function tests for admin-2fa and send-push, screenshot reader tests), but run the checks below locally before each change; the hosted TEST project is the main test bench (see "Update 20 Nov 2026"). The database comes first (build order: DB and APIs, then mobile apps, then admin), so database tests carry the early weight.
 
 ## Layers
 
@@ -61,3 +61,11 @@ Docker Desktop and the local Supabase stack are retired (owner decision, 20 Nov 
 - It was proved able to fail with six deliberate sabotages (open policies, a broken `is_job_owner`, an open storage policy, an unguarded `admin_*` function). Method and rules for adding to it: docs/SECURITY.md section 22.
 - Live probe: `node scripts/audit/anon-probe.cjs apps/worker/.env` shows what an anonymous caller sees on the hosted project (expected: "No findings").
 - Run: `node scripts/test-db-hosted.cjs --only tenant_isolation` (7 s).
+
+## Update 19 Dec 2026: drills with the sign-in hook, and the obsolete busy-worker drill
+
+- Hosted drills (`--hosted`, after `node scripts/test-db-hosted.cjs --reset --no-tests`): admin session 50, admin reset 71, sign-in ticket `scripts/challenge-signin-ticket-hosted.cjs` 15 (stops with exit 2 if the hook is off). 87 pgTAP files green on TEST (before 0130).
+- While the Custom Access Token hook is ON in the TEST project, a direct admin password sign-in needs a ticket: the two admin drills fetch one first (service role, `admin_signin_ticket_issue`); with the hook off or before 0129 that call is harmless. `scripts/lib/hosted-test.cjs` exports `extractJson` (a balanced JSON reader; the old first-brace to last-brace parser crashed the reset drill).
+- After ANY reset of a project that has the hook, run the ticket drill: a rebuilt project lacks schema usage for `supabase_auth_admin` and every sign-in fails 500 until migration 0130 is replayed.
+- `scripts/challenge-busy-worker-local.cjs` is OBSOLETE since 0085 (fails about 30 of 49 checks by design; marked in its header); do not use it as evidence.
+- Test files that read migration files skip when the portal runs outside the monorepo (standalone copy).

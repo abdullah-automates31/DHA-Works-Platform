@@ -6,7 +6,7 @@ Version 2.0 (draft), 27 Oct 2026. Companion to [PRD.md](PRD.md), [SECURITY.md](S
 
 Three clients and one backend:
 
-- **Resident app** (Android first): post jobs, compare and accept quotes, confirm cash, rate, report.
+- **Resident app** (Android first): post jobs, accept the worker's quote or replace the worker (claim-and-lock: one worker quotes at a time; there are no competing quotes), confirm cash, rate, report.
 - **Worker app** (Android first): sign up and verify, find jobs, send quotes, do the work, record cash.
 - **Admin portal** (web, built last): verify workers and residents, handle reports, cancel jobs, view the audit log.
 - **Backend: Supabase** (Postgres, Auth, Storage, Realtime, Edge Functions). No separate server in the MVP.
@@ -27,7 +27,7 @@ Admin portal --+         |                   |                      |
 | Backend | Supabase (free tier for now, upgrade once funded) | Database, login, files and live updates in one service. |
 | Builds | EAS Build (Expo) | Android build in the cloud. |
 | Push | Expo push service (Firebase Cloud Messaging on Android) | Simple for Expo apps. |
-| Repo | pnpm + Turborepo monorepo | Share code across the three apps. Only `supabase/` and `packages/shared` are needed first. |
+| Repo | npm workspaces monorepo (decided later; pnpm and Turborepo were the first plan and are NOT used) | `apps/worker`, `apps/admin`, `packages/supabase` (generated types), `supabase/`. `packages/shared` is planned, not created. The customer app is a separate Kotlin repository. |
 
 ## 3. Repository layout
 
@@ -123,7 +123,7 @@ See [TESTING.md](TESTING.md).
 
 ## 12. Observability
 
-- Sentry (free tier) for crashes in all three clients.
+- Crashes: no third-party service (owner, Dec 2026). Both apps log to our own table `public.client_errors` through `log_client_error(...)` (migration 0126; no app-role access; staff read it through `admin_client_errors(...)`; rows deleted after 90 days). Sentry was the first plan and is NOT used.
 - Supabase logs and advisors for database and security warnings.
 - Simple admin numbers later: jobs posted, quoted, accepted, expired, average time to first quote.
 

@@ -323,3 +323,15 @@ Items 2 and 3: owner, 12 Dec: not yet decided.
 1. **Shariq:** review and merge customer PR #28 (worker profile: phone and Call while the quote waits). Backend 0118 is on DEV, so it can be tried there now.
 2. **Shariq / owner:** showing the worker's number before acceptance makes it easier to agree a deal off the app. Accepted by the owner on 16 Dec as the price of "the customer just calls the worker"; watch for it.
 3. **Mentor (overdue DHA dues), docs/LATE-CHARGES-PROPOSAL.md section 0a:** Q1 keep "no late charges"? Q2 pause new quotes for overdue workers? Q3 from the due date or after a 2-day grace? Q4 does a pending payment that covers the amount lift the pause? Q5 a late charge later only if collection does not improve? Q6 minimum overdue amount that pauses. Nothing is built.
+
+## 19 Dec 2026
+
+- **Owner steps for the sign-in ticket** (the function is deployed on DEV; the hook is not enabled; the setting is empty): Vercel `ADMIN_SIGNIN_TICKETS=on` and redeploy; sign out and in through the portal; then enable the hook on DEV; rollback = hook off. Still unverified: real Turnstile path, another device, rollback. Decide whether to go on or leave it off.
+- **Drop the unused audit insert** in `custom_access_token_hook` (Supabase Auth rolls it back on a refusal) in a future migration; refusals are visible only in the Supabase Auth logs.
+- **CI does not run the deno tests of `admin-password-reset` and `admin-signin-ticket`** (only `admin-2fa` and `send-push`). Add two steps to `.github/workflows/ci.yml` if the owner wants them in CI.
+- **Busy-worker drill** (`scripts/challenge-busy-worker-local.cjs`) is obsolete since 0085 and marked; rewrite for the worker-proposes-time flow only if wanted (pgTAP `worker_one_job_at_a_time` covers the rules).
+- **Cancel invitation dialog** not seen live (no pending invitation on DEV); the code and tests cover it.
+- **Customer app (Shariq's repo), from opencode's static review, not verified by me:** release build not minified and no Android backup rules (my PRs #19 and #20 still wait for Shariq).
+- **Standalone portal package description** still says "authenticator-app code" (stale; the portal uses the emailed code).
+- **Stale docs fixed 19 Dec:** ARCHITECTURE.md (repo tool, crash reporting), TESTING.md (CI exists). Others may still lag (PROJECT-OVERVIEW.md counts).
+- **Shared TEST project:** another tool (opencode) reset it several times on 19 Dec; coordinate before running drills; after a reset re-run the ticket drill.
