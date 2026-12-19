@@ -3251,6 +3251,10 @@ export type Database = {
         Returns: undefined
       }
       admin_settings_get: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_signin_code_watch: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       admin_signout_other_admins: { Args: { p_confirm: string }; Returns: Json }
       admin_staff_activity: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_staff_list: { Args: Record<PropertyKey, never>; Returns: Json }

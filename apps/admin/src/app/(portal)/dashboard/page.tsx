@@ -4,6 +4,7 @@ import { PortalFrame } from '@/components/PortalFrame';
 import { ShowMore } from '@/components/ShowMore';
 import { Chip } from '@/components/ui';
 import { parseDashboard } from '@/features/dashboard/parse';
+import { EMPTY_WATCH, EVENT_TEXT, parseSigninWatch, watchHeadline, watchHelp, watchLevel, watchSummary } from '@/features/dashboard/signinWatch';
 import {
   ACTIVITY_CHIP,
   activityHref,
@@ -20,6 +21,7 @@ import {
   maxStage,
   oldestText,
   OVERDUE_HREF,
+  SCHEDULED_TODAY_HREF,
   parseCustomRange,
   parseRange,
   PRIORITY_CHIP,
@@ -50,7 +52,14 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const customOk = custom && custom.ok ? custom : null;
   const range = wantsCustom ? 'today' : parseRange(sp.range);
   const { supabase, user } = await requireAdmin();
-  const { data, error } = await supabase.rpc('admin_dashboard', { p_range: customOk ? customOk.rpc : range });
+  // the sign-in code watch is a second, independent call (0128): if it fails the dashboard still loads, the card just stays quiet
+  const [{ data, error }, watchRes] = await Promise.all([
+    supabase.rpc('admin_dashboard', { p_range: customOk ? customOk.rpc : range }),
+    supabase.rpc('admin_signin_code_watch'),
+  ]);
+  const watch = watchRes.error ? EMPTY_WATCH : parseSigninWatch(watchRes.data);
+  const watchState = watchLevel(watch);
+  const watchNote = watchHelp(watch);
   const d = parseDashboard(error ? null : data);
   const max = maxStage(d.stages);
   const workersOldest = oldestText(d.workers.count, d.workers.oldestSince);
@@ -126,7 +135,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             <span className="mut b" style={{ fontSize: 13 }}>Karachi time, today only</span>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 12 }}>
-            <Link className="stat" href="/jobs?stage=scheduled" style={MINI}>
+            <Link className="stat" href={SCHEDULED_TODAY_HREF} style={MINI}>
               <span>Scheduled today</span>
               <b>{ops.scheduledToday}</b>
             </Link>
@@ -246,6 +255,29 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           ))}
           </ShowMore>
         </div>
+      </div>
+
+      <div className="card col" style={{ gap: 10 }}>
+        <div className="row sb wrap">
+          <h2 className="h2" id="signin-watch">Sign-in codes</h2>
+          <Chip tone={watchState === 'alert' ? 'red' : watchState === 'notice' ? 'wait' : 'ok'}>{watchState === 'alert' ? 'Look at this' : watchState === 'notice' ? 'Some wrong codes' : 'Quiet'}</Chip>
+        </div>
+        <div className={watchState === 'alert' ? 'note red' : watchState === 'notice' ? 'note y' : undefined} role={watchState === 'alert' ? 'alert' : 'status'}>
+          <b>{watchRes.error ? 'The sign-in code figures could not be loaded.' : watchHeadline(watch)}</b>
+          {watchNote ? <div style={{ marginTop: 4 }}>{watchNote}</div> : null}
+        </div>
+        <span className="mut" style={{ fontSize: 13 }}>{watchSummary(watch)}</span>
+        {watch.recent.length > 0 ? (
+          <ShowMore noun="events" divider={false}>
+            {watch.recent.map((e, i) => (
+              <div key={`${e.at}-${i}`} className="row" style={ROW}>
+                <Chip tone={e.kind === 'admin_code_locked' ? 'red' : 'wait'}>{e.kind === 'admin_code_locked' ? 'Locked' : 'Wrong'}</Chip>
+                <div className="fx" style={{ minWidth: 0 }}><span className="b">{e.who}</span><span className="mut" style={{ fontSize: 13 }}> · {EVENT_TEXT[e.kind]}</span></div>
+                <span className="mut b" style={{ fontSize: 13, flex: 'none' }}>{agoText(e.at)}</span>
+              </div>
+            ))}
+          </ShowMore>
+        ) : null}
       </div>
 
       <div className="card col" style={{ gap: 4, padding: '20px 20px 8px' }}>
