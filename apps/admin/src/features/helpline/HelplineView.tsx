@@ -58,7 +58,7 @@ export async function HelplineView({ params }: { params: Params }) {
           <PillRow
             active={range}
             pills={[{ key: 'today', label: 'Today', href: base({ range: null, page: null }) }, { key: 'week', label: 'This week', href: base({ range: 'week', page: null }) }, { key: 'all', label: 'All', href: base({ range: 'all', page: null }) }]}
-            right={<Link className={`pill${cb ? ' on' : ''}`} href={base({ cb: cb ? null : '1', page: null })}>Callback pending</Link>}
+            right={<Link className={`pill${cb ? ' on' : ''}`} href={base({ cb: cb ? null : '1', page: null })} aria-current={cb ? 'page' : undefined}>Callback pending</Link>}
           />
           {listRes.error ? <LoadError /> : null}
           <div className="tw">

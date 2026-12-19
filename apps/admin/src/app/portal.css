@@ -20,6 +20,8 @@
 @media (min-width:1001px){
   .nav{position:sticky;top:0;align-self:flex-start;height:100vh;height:100dvh;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
   .nav .brand,.nav .ni,.nav .sep,.nav .me{flex-shrink:0}
+  /* if the window is shorter than the menu, Sign out stays pinned at the bottom instead of scrolling out of reach */
+  .nav .me{position:sticky;bottom:0;background:#0A3468;padding-bottom:12px;margin-bottom:-12px}
 }
 /* a laptop screen about 860 px tall: slightly tighter, so the whole menu including Sign out fits without an inner scroll */
 @media (min-width:1001px) and (max-height:960px){

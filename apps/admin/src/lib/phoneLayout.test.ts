@@ -75,3 +75,13 @@ test('tabs and filter pills say which one is current to a screen reader', () => 
   assert.equal((bits.match(/aria-current=/g) ?? []).length, 2);
   assert.match(readFileSync(join(src, 'features/verification/QueueView.tsx'), 'utf8'), /className=\{`tab[^`]*`\}[^>]*aria-current/);
 });
+
+test('wide screens: Sign out is pinned to the bottom of the sticky menu, so a short window never hides it', () => {
+  assert.match(portalCss, /\.nav \.me\{[^}]*position:sticky[^}]*bottom:0/);
+});
+
+test('every filter pill that shows an active state also says it to a screen reader', () => {
+  const queue = readFileSync(join(src, 'features/verification/QueueView.tsx'), 'utf8');
+  assert.equal((queue.match(/className=\{`pill[^`]*`\}[^>]*aria-current/g) ?? []).length, 2);
+  assert.match(readFileSync(join(src, 'features/helpline/HelplineView.tsx'), 'utf8'), /className=\{`pill[^`]*`\}[^>]*aria-current/);
+});

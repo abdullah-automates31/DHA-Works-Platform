@@ -89,11 +89,11 @@ export async function QueueView({ role, params }: { role: Role; params: Params }
         </div>
       ) : null}
       <div className="row wrap g8">
-        <Link className={`pill${filter === null ? ' on' : ''}`} href={href(role, { tab, q })}>
+        <Link className={`pill${filter === null ? ' on' : ''}`} href={href(role, { tab, q })} aria-current={filter === null ? 'page' : undefined}>
           {isWorker ? 'All categories' : 'All phases'}
         </Link>
         {filters.map((f) => (
-          <Link key={f.id} className={`pill${filter === f.id ? ' on' : ''}`} href={href(role, { tab, q, f: f.id })}>
+          <Link key={f.id} className={`pill${filter === f.id ? ' on' : ''}`} href={href(role, { tab, q, f: f.id })} aria-current={filter === f.id ? 'page' : undefined}>
             {f.label}
           </Link>
         ))}
