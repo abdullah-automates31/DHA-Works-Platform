@@ -19,6 +19,13 @@ test('signing out lives in Settings only', () => {
   assert.ok(!/signOut/.test(HELP), 'Help has no Sign out');
 });
 
+test('every Sign out goes through lib/signOut, which removes this phone from push notices first', () => {
+  const files = readdirSync(SRC, { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f) && !f.includes('.test.'));
+  // lib/auth.tsx only clears a session the server has already ended, so there is nothing left to unregister with
+  const direct = files.filter((f) => read(f).includes('auth.signOut(')).map((f) => f.replaceAll('\\', '/')).sort();
+  assert.deepEqual(direct, ['lib/auth.tsx', 'lib/signOut.ts']);
+});
+
 test('the Profile menu does not repeat what Settings already has (the Job reminders switch stays on Profile by choice of the owner)', () => {
   for (const repeated of ["'/help'", "'/areas'", 'saveTrades', "'profile.help'", "'profile.signOut'", "'profile.category'", "'profile.areas'"]) {
     assert.ok(!PROFILE.includes(repeated), `Profile must not contain ${repeated}: it lives in Settings`);

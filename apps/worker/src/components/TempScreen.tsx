@@ -7,7 +7,7 @@ import { Crest, CrestSeal } from '@/components/Crest';
 import { maskPhone } from '@/features/auth/validation';
 import { t } from '@/i18n';
 import { useAuth } from '@/lib/auth';
-import { supabase } from '@/lib/supabase';
+import { signOut } from '@/lib/signOut';
 import { colors, fontFamily } from '@/theme';
 
 // Stand-in for screens that are not designed or built yet. Wording is ours (docs/OPEN-QUESTIONS.md).
@@ -42,7 +42,7 @@ export function TempScreen({
   const buttons = (
     <View style={styles.buttons}>
       {action ? <PrimaryButton label={action.label} onPress={action.onPress} loading={action.loading} showArrow={false} /> : null}
-      {noSignOut ? null : <TextLink label={t('temp.signOut')} onPress={() => void supabase.auth.signOut()} />}
+      {noSignOut ? null : <TextLink label={t('temp.signOut')} onPress={() => void signOut()} />}
     </View>
   );
 

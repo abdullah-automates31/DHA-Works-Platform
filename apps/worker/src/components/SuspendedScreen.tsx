@@ -15,7 +15,7 @@ import { formatRupees } from '@/features/home/format';
 import { dateText } from '@/features/myreports/rules';
 import { t } from '@/i18n';
 import { useAuth } from '@/lib/auth';
-import { supabase } from '@/lib/supabase';
+import { signOut } from '@/lib/signOut';
 import { colors, fontFamily } from '@/theme';
 
 // Shown when DHA staff have suspended the account (they do it by hand, for example for unpaid dues). It says why, how much
@@ -107,7 +107,7 @@ export function SuspendedScreen({ reason, until, onCheck, checking }: { reason: 
       <AppText variant="caption" color={colors.signIn.footnote} style={styles.center}>
         {t('temp.signedInAs', { phone: phone ? maskPhone(phone) : '' })}
       </AppText>
-      <TextLink label={t('temp.signOut')} onPress={() => void supabase.auth.signOut()} />
+      <TextLink label={t('temp.signOut')} onPress={() => void signOut()} />
     </ScrollView>
   );
 }

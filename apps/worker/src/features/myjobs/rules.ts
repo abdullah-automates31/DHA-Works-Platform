@@ -274,9 +274,9 @@ export function primaryAction(kind: JobKind, cashRecorded = false, canChangeQuot
   }
 }
 
-/** A job can be reported from the moment it starts until 7 days after completion (docs/DECISIONS.md). */
+/** A job can be reported from the moment it is scheduled (a worker may feel unsafe on arrival, before Start) until 7 days after completion (docs/DECISIONS.md). */
 export function canReport(kind: JobKind): boolean {
-  return kind === 'in_progress' || kind === 'completed' || kind === 'cash_collected' || kind === 'reviewed' || kind === 'disputed';
+  return kind === 'scheduled' || kind === 'in_progress' || kind === 'completed' || kind === 'cash_collected' || kind === 'reviewed' || kind === 'disputed';
 }
 
 const REPORT_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;

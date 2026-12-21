@@ -11,7 +11,7 @@ import { SUPPORT_EMAIL, supportMailLink } from '@/features/dues/rules';
 import { useHelpline } from '@/features/profile/useHelpline';
 import { t } from '@/i18n';
 import { useAuth } from '@/lib/auth';
-import { supabase } from '@/lib/supabase';
+import { signOut } from '@/lib/signOut';
 import { colors, fontFamily } from '@/theme';
 
 // Shown when the worker's account was closed at their own request (migration 0090). It is NOT the suspended screen: nothing
@@ -68,7 +68,7 @@ export function ClosedScreen({ onCheck, checking }: { onCheck: () => Promise<voi
       <AppText variant="caption" color={colors.signIn.footnote} style={styles.center}>
         {t('temp.signedInAs', { phone: phone ? maskPhone(phone) : '' })}
       </AppText>
-      <TextLink label={t('temp.signOut')} onPress={() => void supabase.auth.signOut()} />
+      <TextLink label={t('temp.signOut')} onPress={() => void signOut()} />
     </ScrollView>
   );
 }

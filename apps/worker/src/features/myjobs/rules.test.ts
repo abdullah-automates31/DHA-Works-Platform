@@ -36,7 +36,7 @@ const base: MyJob = {
 };
 const j = (patch: Partial<MyJob>): MyJob => ({ ...base, ...patch });
 
-test('reportableJobs keeps started jobs and drops completed ones older than 7 days', () => {
+test('reportableJobs keeps scheduled and started jobs and drops completed ones older than 7 days', () => {
   const jobs = [
     j({ id: 'a', status: 'scheduled' }),
     j({ id: 'b', status: 'in_progress' }),
@@ -44,7 +44,7 @@ test('reportableJobs keeps started jobs and drops completed ones older than 7 da
     j({ id: 'd', status: 'completed', completedAt: at(10, 10) }),
     j({ id: 'e', status: 'quoted', isMine: false, myQuoteStatus: 'sent' }),
   ];
-  assert.deepEqual(reportableJobs(jobs, now).map((x) => x.id), ['b', 'c']);
+  assert.deepEqual(reportableJobs(jobs, now).map((x) => x.id), ['a', 'b', 'c']);
 });
 
 test('the kind of a job comes from its status, my quote and whether I won it', () => {
@@ -121,10 +121,12 @@ test('chips and main actions', () => {
 });
 
 test('reports and cancellation requests are offered only in the right states', () => {
-  assert.equal(canReport('scheduled'), false);
+  assert.equal(canReport('scheduled'), true);
   assert.equal(canReport('in_progress'), true);
   assert.equal(canReport('cash_collected'), true);
   assert.equal(canReport('interested'), false);
+  assert.equal(canReport('quoted'), false);
+  assert.equal(canReport('not_chosen'), false);
   assert.equal(canRequestCancellation('scheduled', false), true);
   assert.equal(canRequestCancellation('in_progress', false), true);
   assert.equal(canRequestCancellation('scheduled', true), false);

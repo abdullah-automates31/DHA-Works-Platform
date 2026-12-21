@@ -635,7 +635,7 @@ export const en = {
     note: 'DHA staff will read this. You can report from job start until 7 days after it is completed.',
     pickJob: 'Which job is this about?',
     noJobsTitle: 'No job to report yet',
-    noJobsBody: 'You can report a problem from the moment a job starts until 7 days after it is completed.',
+    noJobsBody: 'You can report a problem from the moment a job is scheduled until 7 days after it is completed.',
     aboutJob: 'About job',
     what: 'What happened?',
     tellMore: 'Tell us more',
@@ -648,7 +648,7 @@ export const en = {
     sentTitle: 'Report sent',
     sentBody: 'DHA staff will read it. You do not need to do anything else.',
     notAllowedTitle: 'Cannot report yet',
-    notAllowedBody: 'You can report a problem from the moment the job starts until 7 days after it is completed.',
+    notAllowedBody: 'You can report a problem from the moment the job is scheduled until 7 days after it is completed.',
     errors: {
       choice: 'Choose what happened.',
       details: 'Please add a few words about what happened.',

@@ -5,7 +5,7 @@ import { PrimaryButton, TextLink } from '@/components/AuthForm';
 import { formatSent } from '@/features/profile/sent';
 import { useHelpline } from '@/features/profile/useHelpline';
 import { t } from '@/i18n';
-import { supabase } from '@/lib/supabase';
+import { signOut } from '@/lib/signOut';
 import { colors, fontFamily } from '@/theme';
 
 import { CheckIcon, ClockIcon, PhoneIcon } from './icons';
@@ -51,7 +51,7 @@ export function PendingReview({ sentAt, checking, onCheck }: { sentAt: string | 
 
       <View style={{ marginTop: 'auto', paddingBottom: insets.bottom + 24, gap: 16 }}>
         <PrimaryButton label={t('temp.status.refresh')} onPress={onCheck} loading={checking} showArrow={false} />
-        <TextLink label={t('temp.signOut')} onPress={() => void supabase.auth.signOut()} />
+        <TextLink label={t('temp.signOut')} onPress={() => void signOut()} />
       </View>
     </View>
   );

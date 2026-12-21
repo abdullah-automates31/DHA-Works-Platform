@@ -35,6 +35,8 @@ export function usePaged<R extends PagedBase>(options: {
   const [moreFailed, setMoreFailed] = useState(false);
   const latest = useRef<Paged<R>>({ status: 'loading' });
   const busy = useRef(false);
+  // Counts the lists shown so far. An answer that was asked for by an earlier list (another tab) is thrown away.
+  const generation = useRef(0);
   // `first` and `more` are re-created on every render by their callers; keep the newest ones without re-running effects.
   const firstRef = useRef(first);
   const moreRef = useRef(more);
@@ -65,7 +67,9 @@ export function usePaged<R extends PagedBase>(options: {
 
   const load = useCallback(async () => {
     const shown = latest.current.status === 'ready' ? latest.current.consumed : 0;
-    apply(await firstRef.current(Math.max(pageSize, shown)), shown);
+    const asked = generation.current;
+    const next = await firstRef.current(Math.max(pageSize, shown));
+    if (asked === generation.current) apply(next, shown);
   }, [pageSize, apply]);
 
   // The connection came back while this list is in front: load it again, no Try again tap needed.
@@ -80,6 +84,10 @@ export function usePaged<R extends PagedBase>(options: {
       // OTHER list had been scrolled, and the old rows never show under the new tab.
       if (keyShown.current !== key) {
         keyShown.current = key;
+        generation.current += 1;
+        busy.current = false; // a "Show more" of the old list must not block the new one
+        setLoadingMore(false);
+        setMoreFailed(false);
         if (resetOnKey) set({ status: 'loading' });
       }
       const shown = latest.current.status === 'ready' ? latest.current.consumed : 0;
@@ -105,19 +113,23 @@ export function usePaged<R extends PagedBase>(options: {
     const current = latest.current;
     if (busy.current || current.status !== 'ready' || !current.hasMore) return;
     busy.current = true;
+    const asked = generation.current;
     setLoadingMore(true);
     setMoreFailed(false);
     const { status: _status, ...state } = current;
     try {
       const next = await moreRef.current(state as unknown as R);
+      if (asked !== generation.current) return;
       if (next) set({ status: 'ready', ...next });
       else setMoreFailed(true);
     } catch {
-      setMoreFailed(true);
+      if (asked === generation.current) setMoreFailed(true);
     } finally {
       // always release the lock, or "Show more" would stay dead after one thrown request
-      busy.current = false;
-      setLoadingMore(false);
+      if (asked === generation.current) {
+        busy.current = false;
+        setLoadingMore(false);
+      }
     }
   }, [set]);
 

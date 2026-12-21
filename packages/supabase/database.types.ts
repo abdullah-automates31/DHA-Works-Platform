@@ -1117,6 +1117,7 @@ export type Database = {
           id: string
           lane: string
           material_bill_path: string | null
+          open_since: string | null
           phase: number
           posted_at: string | null
           preferred_date: string | null
@@ -1152,6 +1153,7 @@ export type Database = {
           id?: string
           lane: string
           material_bill_path?: string | null
+          open_since?: string | null
           phase: number
           posted_at?: string | null
           preferred_date?: string | null
@@ -1186,6 +1188,7 @@ export type Database = {
           id?: string
           lane?: string
           material_bill_path?: string | null
+          open_since?: string | null
           phase?: number
           posted_at?: string | null
           preferred_date?: string | null

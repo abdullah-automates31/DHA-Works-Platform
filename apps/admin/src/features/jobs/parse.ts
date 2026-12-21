@@ -83,6 +83,14 @@ export function parseJobDetail(json: unknown): JobDetail | null {
   };
 }
 
+/** The events the database writes when a job closes: by staff, by the customer, after 24 hours without a booking, or because nobody visited. */
+const CLOSING_EVENTS = ['cancelled_by_staff', 'cancelled', 'expired', 'closed_no_visit'];
+
+/** When a cancelled or expired job closed; null when no such event is on record. */
+export function closedAt(events: readonly { type: string; at: string }[]): string | null {
+  return events.filter((e) => CLOSING_EVENTS.includes(e.type)).at(-1)?.at ?? null;
+}
+
 /** Migration 0102, admin_job_money: every quote on a job with its DHA fee, and the DHA due of the accepted worker. Staff only. */
 export type MoneyQuote = {
   id: string; workerId: string | null; workerName: string; status: string; accepted: boolean; held: boolean;

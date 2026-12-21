@@ -12,7 +12,7 @@ import { initials } from '../verification/rules';
 import { cancelJobAction, replaceWorkerAction, resumeJobAction } from './actions';
 import { CancelDecision } from './CancelDecision';
 import { doneText, noteCaption, parseDone } from './cancellationRules';
-import { quoteStatusText, dueSummaryText, overdueByText, requestedVisitText, timeAnswerText, timeAskText } from './parse';
+import { closedAt, quoteStatusText, dueSummaryText, overdueByText, requestedVisitText, timeAnswerText, timeAskText } from './parse';
 import { jobMediaUrls, loadJobDetail, loadJobMoney, loadJobSchedule } from './queries';
 import { stuckReasonText } from '@/features/dashboard/rules';
 
@@ -49,7 +49,6 @@ export async function JobView({ id, done: doneParam }: { id: string; done?: stri
   const visit = j.scheduledStart ? `${dateOnly(j.scheduledStart)}, ${timeOnly(j.scheduledStart)}` : j.preferredDate ? `${dateOnly(j.preferredDate)}${j.windowFrom ? `, ${j.windowFrom.slice(0, 5)}` : ' (the worker proposes the time)'}` : j.urgency === 'asap' ? 'As soon as possible' : 'Not set';
   const q = d.quote;
   const c = d.cash;
-  const eventTime = (t: string) => d.events.find((e) => e.type === t)?.at ?? null;
   const allQuotes = money?.quotes ?? [];
   const accepted = allQuotes.find((x) => x.accepted) ?? null;
   const due = money?.due ?? null;
@@ -204,7 +203,7 @@ export async function JobView({ id, done: doneParam }: { id: string; done?: stri
           <div className="card col">
             <h2 className="h2">Progress</h2>
             {dead ? (
-              <div className="tl"><div className="s"><div className="c"><div className="d stop" /></div><div className="t">{sentence(j.status)}<span>{dateTime(eventTime('cancelled_by_staff') ?? eventTime('job_expired'))}</span></div></div></div>
+              <div className="tl"><div className="s"><div className="c"><div className="d stop" /></div><div className="t">{sentence(j.status)}<span>{dateTime(closedAt(d.events))}</span></div></div></div>
             ) : (
               <div className="tl">
                 {PROGRESS_STEPS.map((label, i) => {
