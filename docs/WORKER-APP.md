@@ -294,10 +294,32 @@ Owner: "start auditing the worker app and find weaknesses", then "start fixing c
 - **Crash logging into our own table (0126, no third party):** `src/lib/errorLog.ts` (`installGlobalErrorLogger` in `app/_layout.tsx`, `reportError` from `components/CrashBoundary.tsx`, `setCurrentRoute` and `sendPendingError` in the ProfileGate of `app/(app)/_layout.tsx`) and the pure `src/features/crash/log.ts` (message 500, stack 4000, 20 per app session; a fatal error is stored in SecureStore under `dw_pending_error` with the stack cut to 1000 and sent at the next signed-in start). Nothing is sent while `__DEV__` is true. Staff read the rows through `admin_client_errors`; there is no portal page yet.
 - **Offline bar (no migration):** `@react-native-community/netinfo` 12.0.1. `src/lib/network.ts` keeps one NetInfo subscription and exports `useOffline()` (shows after `SHOW_AFTER_MS` 1500), `onReconnect(cb)` and `useReconnectWhileFocused(cb)`; `src/features/network/rules.ts` (`isOffline` is true only when `isConnected` or `isInternetReachable` is exactly false). `components/OfflineBanner.tsx` is mounted after `ToastHost` in `app/_layout.tsx` (absolute, `pointerEvents="none"`, `accessibilityRole="alert"`, text `offline.banner`). `usePaged`, `useLiveRefresh` and the profile provider reload when the connection returns. No offline queue and no per-button offline check.
 - **Checks:** 469 worker tests (new: `features/crash/log.test.ts` 6, `features/network/rules.test.ts` 4, photo 2, report 2), typecheck and lint clean, Android export OK. All of it needs a new EAS build; nothing was seen on a phone.
-- **Not changed (owner to decide):** sign-out uses Supabase's default global scope (signs the worker out on every phone); moderate npm advisories in build tools.
+- **Not changed then:** sign-out scope (this phone only since 22 Dec, see the last section); moderate npm advisories in build tools.
 
 ## 20 Dec 2026: 404 screen (no migration)
 
 `src/app/+not-found.tsx` shows `components/NotFoundScreen.tsx` for any address that matches no screen: crest and wordmark, navy "404" with a house in the zero, "We can't find that page", **Go to Home** (`/`, which redirects to Home or sign-in) and **Go Back** (`router.back()`, or Home when it cannot), footer, corner circles. Words are in `en.ts` (`notFound.*`); the choice back or home is `features/notfound/rules.ts` with a test; the page list is the shared `<Scroll>` (16 Dec guard). Only the two big digits ignore the phone font scale. Dev `ad3f87c`; worker tests 473; Android bundle exports. Seen in a web render at 390 and 320 px; not on a phone (needs an EAS build). A web-render lesson: an absolutely placed SVG gradient paints over a plain sibling icon, so the button's icon and label sit in their own View with `zIndex: 1`.
 
 **How to test the 404 screen (20 Dec):** (1) browser: `cd apps/worker && npx expo start --web`, open `http://localhost:8081/anything-here`, narrow the window to phone width; (2) Expo Go on a phone on the same Wi-Fi: `npx expo start --go --lan --port 8081` then Enter URL manually `exp://<PC Wi-Fi IPv4>:8081/--/anything-here` (first load about a minute; uses DEV data; Expo Go on iPhone is untested for this app); expect Go to Home to land on sign-in or Home and Go Back to do the same when there is nothing behind it; (3) an installed build: `adb shell am start -a android.intent.action.VIEW -d "dhaworksworkerdev://anything-here"` (scheme `dhaworksworker` in production, `dhaworksworkerdev` in the dev variant), but only a build made after `ad3f87c` has the screen (the 7 Dec Moto build shows Expo Router's default "Unmatched Route"). Stop Metro afterwards (`taskkill //PID <pid>`; find it with `netstat -ano | grep :8081`).
+
+## 22 Dec 2026: hardening (no migration, `dev` `e117d54`, needs a new EAS build)
+
+| Part | File | What it does |
+|---|---|---|
+| Saved session | `lib/chunkedStorage.ts` | writes to slot a or b, then moves `<key>.active`; reads the old layout when there is no pointer; one operation at a time per key |
+| Double tap | `lib/useActionLock.ts` | `run(action)` gives `undefined` when an action is already running and always unlocks |
+| Sign out | `lib/signOut.ts`, `endSession.ts`, `timeoutFetch.ts` | this phone only unless `scope: 'global'`; push token first; always ends signed out |
+| Order of answers | `lib/newest.ts`, `lib/useKeyedLoad.ts` | a slow old answer never replaces a newer one, or lands under another id; if the newest request fails, an older one that succeeds is still shown |
+| Network errors | `lib/networkError.ts`, `lib/failureText.ts` | one check for every form; adds "What you entered is still here." |
+| Change quote | `features/quote/changeQuote.ts`, `useChangeQuote.ts` | why a quote cannot be changed, and "Try again" when that can help |
+| Bill | `features/myjobs/actions.ts` (`fileBill`) | removes the upload after any failure; "Try again" sends the same photo |
+| Dues | `features/dues/rules.ts` (`sendPayment`) | hands back `uploadedPath`, so a retry uses the same screenshot file |
+| Hook tests | `testing/hooks.ts` | runs a real hook with a small stand-in for React (tests only) |
+
+**Checks:** 529 tests (478 before), types, lint, Android bundle. **To check on a phone:**
+
+1. Install over the current app: still signed in.
+2. Sign out in flight mode; with two phones on one account only that phone signs out.
+3. Send a bill with the internet off, turn it on, tap "Try again".
+4. Double-tap Start job, Send quote, Record cash and Send payment.
+5. Fail a quote and a dues payment offline: the typed text stays.

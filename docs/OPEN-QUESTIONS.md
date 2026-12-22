@@ -338,7 +338,7 @@ Items 2 and 3: owner, 12 Dec: not yet decided.
 
 ## 18 and 19 Dec 2026: worker app audit
 
-- **Sign-out scope:** the worker app signs out every phone of that worker (Supabase default global scope). Keep, or sign out this phone only? Owner decides.
+- **Sign-out scope: ANSWERED 22 Dec 2026, this phone only** (`dev` `e117d54`).
 - **Crash reports page:** staff can read `client_errors` only through `admin_client_errors`; a portal page needs building (both portal copies) if the owner wants it.
 - **Customer app crash logging and offline bar:** not built (Shariq's repository, branch + PR only).
 - **Phone test pending:** the 0124 to 0126 app changes and the offline bar need a new worker EAS build (free builds return 1 Jan 2027); the offline bar can be tried earlier in Expo Go.
@@ -351,3 +351,13 @@ Items 2 and 3: owner, 12 Dec: not yet decided.
 - **Customer app 404 is unreachable today:** it is the Navigation 3 `entryProvider` fallback and nothing leads to an unknown key; a real phone test needs a temporary trigger in a local build (not to be committed) and Shariq's Firebase file from the vault (the owner runs `infisical login`). Ask Shariq whether he wants a route that exercises it, for example a "job no longer exists" case.
 - **Worker 404 owner test:** in Expo Go (see docs/WORKER-APP.md); result not yet reported. Needs an EAS build to reach installed phones (free builds back 1 Jan 2027).
 - **Sign-in ticket on DEV:** hook created, the owner's sign-in with the hook on is still unconfirmed (see the 20 Dec entry in docs/HANDOVER.md).
+
+## 22 Dec 2026: worker app hardening, what is left
+
+- **Lost phone:** a worker can no longer sign out another phone (sign-out ends only this one). Is a way to do that needed, for example by DHA staff?
+- **Double-tap lock** is not yet on the Settings forms, documents, work, about, references and sign-in; they still use a plain busy flag.
+- **Voice introduction:** the uploaded file is not always removed when saving fails (`features/work/introduction.ts`, `submit.ts`).
+- **Lost answer:** when a payment or quote was saved but the reply was lost, a retry says "already sent" or "no longer open". Nothing is sent twice; the wording could be kinder.
+- **`useHome` and `useProfileSummary`** do not order their answers yet (the next reload corrects them).
+- **`react-native-screens`** stays at 4.30.1 (SDK 58 expects ~4.31.0); update only with a build test.
+- **Colour names** (`green` is navy, `gold` is sky blue) are left as they are.

@@ -211,3 +211,13 @@ Run on 26 Nov 2026 by Claude Code; results:
 - [ ] `npm audit` (0 advisories), `npm run safety:supabase`, and the gitleaks job in CI stay green. `npm run safety:prod-ready` still lists three production blockers (CAPTCHA, Twilio Verify, session limits).
 - [ ] After deploying `admin-2fa` and `admin-password-reset` (supabase-js 2.118.0): sign in once with the emailed code and run Forgot password once.
 - [ ] Admin session lifetime: a verified admin session lasts until sign-out (owner rule, reaffirmed 5 Dec 2026; migration 0097 removes the short-lived 12-hour limit of 0095; idle logout is off). A signed-in admin who comes back after a long time must NOT be sent to the code page. Covered by pgTAP `admin_step_up` and `admin_second_factor`.
+
+## Added 22 Dec: worker app hardening
+
+| Check | Result |
+|---|---|
+| Worker tests, types, lint, Android bundle | 529 pass (478 before), clean, bundle built |
+| Main new tests against the old code | they fail there, as they should |
+| Sign-out with the real Supabase client (online, offline, offline with an expired session) | no session left, SIGNED_OUT sent |
+
+**Not done:** nothing was tried on a phone. The five phone checks are in docs/WORKER-APP.md, last section.

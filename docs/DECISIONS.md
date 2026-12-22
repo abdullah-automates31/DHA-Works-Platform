@@ -551,4 +551,11 @@ The owner asked for the Workers page to become a full verification workflow (doc
 - **Report limits** (0125): 3 open reports per person per job and 10 a day; an "I felt unsafe" report is never blocked by the per-job limit and never counted in it.
 - **Crash logging** goes into our own Supabase table (0126), not Sentry or any other third party (owner rule: no third-party services).
 - **Offline bar:** a message at the top of every screen and reload when the connection is back; no offline queue; no separate offline check on each button.
-- **Not decided:** whether sign-out should end only this phone's session (today it is global).
+- **Sign-out scope:** not decided then; **decided 22 Dec 2026: only this phone** (see below).
+
+## 22 Dec 2026: worker app hardening
+
+- **Signing out of the worker app ends only this phone's session** (owner's yes; before, it ended every phone). Known consequence: a worker who loses a phone cannot sign it out from another phone.
+- **Offline:** job steps and payments are never queued. The form keeps what was typed and the worker tries again.
+- **A photo that could not be filed is deleted at once** where storage allows it. Payment screenshots cannot be deleted by the app, so a retry sends the same file.
+- **TanStack Query is not added** (my recommendation; the late-answer problem is solved with two small files).

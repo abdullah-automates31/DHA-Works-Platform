@@ -82,3 +82,7 @@ migration 0116 (TEST only so far): the monthly report ran its jobs helper about 
 `MATERIALIZED`), and `job_events` had no index for the outcome event types (partial index added). Under load the free
 compute runs out of CPU at about 10 staff opening Dashboard and Analytics together: choose a paid size before release and
 re-run the concurrency script on it.
+
+## 22 Dec 2026: order of answers
+
+`usePaged`, `useKeyedLoad` (job, job status, dues, payment) and the profile number their requests (`lib/newest.ts`). A slow old answer is ignored once a newer one is shown. No extra requests are made. A thrown request counts as a failed load.

@@ -337,4 +337,11 @@ Every portal page and view now calls `requireAdmin()` itself. Before this, thin 
 - **Passed:** no direct table writes from the app; session in SecureStore; `allowBackup` false; cleartext off in release; push token deleted and image cache cleared at sign-out; suspension takes effect through Realtime; no secrets in git; typecheck, lint and 457 tests green at the start.
 - **Fixed:** (1) upload caps counted every file ever uploaded, which would lock a weekly dues payer out of paying (and so into suspension) after about a year: 0124 counts the last 30 days, same caps, same who-may-upload rules. (2) No limit on `file_report` (spam against a worker or staff): 0125, 3 open per person per job (unsafe exempt) and 10 per day. (3) No crash reports: 0126, our own `client_errors` table, insert only through `log_client_error` (signed-in, cut texts, 30 per hour and duplicate suppression), read only by verified staff through `admin_client_errors` (no phone or name), deleted after 90 days. (4) No offline message: offline bar in the app.
 - **Proof:** each pgTAP file failed against the old rule or a broken copy (`upload_caps_rolling` 5 of 12, `report_limits` 4, `client_error_log` 3) and passes now; all 82 pgTAP files green on TEST on 18 Dec.
-- **Open:** sign-out is global (owner decision); moderate npm advisories in build tools only; not built: app lock, screenshot blocking, certificate pinning, root detection, iOS push.
+- **Open:** (sign-out scope: decided 22 Dec, section 29); moderate npm advisories in build tools only; not built: app lock, screenshot blocking, certificate pinning, root detection, iOS push.
+
+## 29. Worker app sign-out and saved session (22 Dec 2026, no migration)
+
+- **Sign-out ends only this phone's session** (owner's decision; before, every phone). The push token is removed first; the server call stops after 5 seconds. With an expired session, or when the server cannot be reached, the saved session is deleted from the phone directly. In that case the server is not told, but the phone keeps no token.
+- **After SIGNED_OUT** the cached photos and a waiting error report are cleared, so nothing reaches the next person on that phone.
+- **Accepted risk:** a lost phone cannot be signed out from the worker's other phone.
+- **Saved session:** still in SecureStore, now in two slots; signing out clears both slots and the layout of earlier versions.
