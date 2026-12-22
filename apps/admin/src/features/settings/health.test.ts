@@ -60,3 +60,12 @@ test('a database without migration 0136 still shows what it knows, without inven
   assert.equal(s?.cron?.[0]?.late, null);
   assert.equal(cronSignal(s!.cron![0]!).state, 'Succeeded');
 });
+
+// 22 Dec: the page waited for its slowest check, an idle Edge Function that needs 2 to 3 seconds to wake up.
+test('system status: no check holds up the page, each one fills in on its own', () => {
+  const view = readFileSync(new URL('./SystemView.tsx', import.meta.url), 'utf8');
+  const page = view.slice(view.indexOf('export async function SystemView'));
+  assert.doesNotMatch(page, /\breach\(|\.rpc\(|Promise\.all/);
+  assert.equal((page.match(/\bawait\b/g) ?? []).length, 1, 'only the session check may be awaited here');
+  assert.equal((view.match(/admin_system_status/g) ?? []).length, 1, 'the database is asked once');
+});
