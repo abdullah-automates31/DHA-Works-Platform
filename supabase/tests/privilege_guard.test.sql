@@ -41,6 +41,14 @@ select is_empty(
   $$select c.relname from pg_class c where c.relnamespace = 'public'::regnamespace and case when c.relkind = 'S' then has_sequence_privilege('anon', c.oid, 'USAGE, SELECT, UPDATE') else false end$$,
   'nor use a sequence');
 select is_empty(
+  $$select r || ' ' || c.relname from unnest(array['authenticated', 'service_role']) r, pg_class c where c.relnamespace = 'public'::regnamespace
+      and c.relname <> 'categories_id_seq'
+      and case when c.relkind = 'S' then has_sequence_privilege(r, c.oid, 'USAGE, SELECT, UPDATE') else false end$$,
+  'signed-in users and the service role use no sequence except the one for adding a category (0138)');
+create sequence public.zz_new_seq;
+select is(has_sequence_privilege(r, 'public.zz_new_seq', 'USAGE, SELECT, UPDATE'), false, 'a new sequence is closed to ' || r || ' (0138)')
+  from unnest(array['anon', 'authenticated', 'service_role']) r;
+select is_empty(
   $$select p.oid::regprocedure::text from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prorettype <> 'trigger'::regtype
       and has_function_privilege('anon', p.oid, 'execute')
       and not exists (select 1 from pg_depend d where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e')

@@ -19,7 +19,7 @@ test('each rule finds its own problem', () => {
   const broken = [
     (s) => { s.views.worker_jobs = 'on'; }, (s) => { s.views.worker_jobs = 'not set'; }, (s) => { s.quotes_hidden = ['dha_fee', 'new_col']; }, (s) => { s.quotes_hidden = null; },
     (s) => { s.anon_tables = ['jobs']; }, (s) => { s.functions['admin_x()'].anon = true; }, (s) => { s.functions['admin_x()'].definer = false; }, (s) => { s.functions['admin_x()'].config = null; },
-    (s) => { s.private_open_to = ['authenticated']; }, (s) => { s.rls.jobs = false; }, (s) => { s.cron = null; }, (s) => { s.cron['dw-a'] += ' | OFF'; }, (s) => { s.migrations = ['1']; }, (s) => { s.migrations.push('3'); },
+    (s) => { s.open_sequences = ['anon can use sequence job_code_seq']; }, (s) => { s.private_open_to = ['authenticated']; }, (s) => { s.rls.jobs = false; }, (s) => { s.cron = null; }, (s) => { s.cron['dw-a'] += ' | OFF'; }, (s) => { s.migrations = ['1']; }, (s) => { s.migrations.push('3'); },
   ];
   for (const change of broken) {
     const s = good();

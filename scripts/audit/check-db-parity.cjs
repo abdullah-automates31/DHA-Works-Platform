@@ -29,6 +29,8 @@ select jsonb_build_object(
                       and not has_column_privilege('authenticated', 'public.quotes', attname, 'SELECT')),
   'anon_tables', (select coalesce(jsonb_agg(c.relname order by c.relname), '[]') from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'v', 'm', 'p', 'f')
                     and (has_table_privilege('anon', c.oid, 'SELECT, INSERT, UPDATE, DELETE') or has_any_column_privilege('anon', c.oid, 'SELECT, INSERT, UPDATE'))),
+  'open_sequences', (select coalesce(jsonb_agg(r || ' can use sequence ' || c.relname order by r, c.relname), '[]') from unnest(array['anon', 'authenticated', 'service_role']) r, pg_class c
+     where c.relnamespace = 'public'::regnamespace and c.relkind = 'S' and not (r = 'authenticated' and c.relname = 'categories_id_seq') and has_sequence_privilege(r, c.oid::regclass::text, 'USAGE, SELECT, UPDATE')),
   'private_open_to', (select coalesce(jsonb_agg(r order by r), '[]') from unnest(array['anon', 'authenticated', 'service_role']) r where has_schema_privilege(r, 'private', 'usage')),
   'functions', (select jsonb_object_agg(p.oid::regprocedure::text, jsonb_build_object('body', md5(replace(p.prosrc, chr(13), '')), 'definer', p.prosecdef, 'config', p.proconfig, 'trigger', p.prorettype = 'trigger'::regtype,
                     'anon', has_function_privilege('anon', p.oid, 'execute'), 'authenticated', has_function_privilege('authenticated', p.oid, 'execute'),
@@ -80,6 +82,7 @@ function findings(s, files) {
     if (f.anon && !f.trigger && !name.startsWith('private.') && name !== 'check_staff_invite(text,text)') out.push(`anon can run ${name}`);
     if (name.startsWith('admin_') && (!f.definer || !(f.config || []).some((c) => c.startsWith('search_path=')))) out.push(`${name}: not security definer with a fixed search_path`);
   }
+  out.push(...(s.open_sequences || [])); // 0138
   for (const r of s.private_open_to || []) out.push(`${r} can enter the private schema`);
   for (const [t, on] of Object.entries(s.rls || {})) if (!on) out.push(`table ${t}: row level security is off`);
   if (Object.keys(s.cron || {}).length === 0) out.push('no dw- job is scheduled');
