@@ -10,9 +10,9 @@ first, late charge parked (section 0a). Written 13 Dec 2026 from the owner's bri
 > Nothing changes for anybody until it is switched on. **No late charge is built.** Values if switched on: 2 days of grace after the
 > due date, any overdue amount (`admin_dues_quote_pause_save`, audited; there is no screen for it yet). New quotes are refused through every path;
 > jobs already quoted, scheduled or started go on, and a sent quote can still be changed. A waiver, a confirmed payment or a waiting payment that
-> covers it lifts the pause at once; a rejected one brings it back. **Migration 0143 (TEST only)** closes the false-payment gap: once staff have rejected
+> covers it lifts the pause at once; a rejected one brings it back. **Migration 0143 (DEV and TEST)** closes the false-payment gap: once staff have rejected
 > two payments since the oldest overdue due had to be paid, a waiting payment no longer lifts the pause; a confirmed one does. The worker
-> app shows a banner in My Dues and "New quotes are paused" instead of the price form. **Before switching it on:** 0143 on DEV; the
+> app shows a banner in My Dues and "New quotes are paused" instead of the price form. **Before switching it on:** the
 > mentor's decision (also on "two"); a worker build with these screens; the wording of the 0117 warnings.
 
 ## 0. Read this first: two conflicts with decisions already taken
