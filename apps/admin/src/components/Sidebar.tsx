@@ -116,7 +116,7 @@ export function Sidebar({ initial }: { initial: NavCounts }) {
         </div>
       </div>
       <SearchPalette />
-      <nav aria-label="Main menu" style={{ display: 'contents' }}>
+      <nav aria-label="Main menu" className="navlist">
       {groups.map((g, i) => (
         <div key={g.title ?? i} style={{ display: 'contents' }}>
           {g.title ? <div className="sep">{g.title}</div> : null}

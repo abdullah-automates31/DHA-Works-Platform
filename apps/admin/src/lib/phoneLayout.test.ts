@@ -49,7 +49,7 @@ test('every table sits in a .tw card, which scrolls sideways on its own (a bare 
 // E2E check 19 Dec: on a long page the menu (and Sign out) scrolled out of view, and the documents on a person's page loaded at full size at once.
 test('wide screens: the menu is sticky and full height, and the narrow layouts do not get it', () => {
   const wide = portalCss.match(/@media \(min-width:1001px\)\{([\s\S]*?)\n\}/)?.[1] ?? '';
-  assert.match(wide, /\.nav\{[^}]*position:sticky[^}]*top:0[^}]*height:100vh[^}]*overflow-y:auto/);
+  assert.match(wide, /\.nav\{[^}]*position:sticky[^}]*top:0[^}]*height:100vh[^}]*overflow:hidden/);
   assert.doesNotMatch(portalCss.replace(/@media \(min-width:1001px\)\{[\s\S]*?\n\}/, ''), /\.nav\{[^}]*position:sticky/);
 });
 
@@ -66,7 +66,7 @@ test('every picture made from a signed document or screenshot link loads lazily'
 
 test('the side menu is a labelled navigation landmark, and its links do not prefetch', () => {
   const sidebar = readFileSync(join(src, 'components/Sidebar.tsx'), 'utf8');
-  assert.match(sidebar, /<nav aria-label="Main menu"/);
+  assert.match(sidebar, /<nav aria-label="Main menu" className="navlist"/);
   assert.match(sidebar, /<Link key=\{it\.href\}[^>]*prefetch=\{false\}/);
 });
 
@@ -76,8 +76,12 @@ test('tabs and filter pills say which one is current to a screen reader', () => 
   assert.match(readFileSync(join(src, 'features/verification/QueueView.tsx'), 'utf8'), /className=\{`tab[^`]*`\}[^>]*aria-current/);
 });
 
-test('wide screens: Sign out is pinned to the bottom of the sticky menu, so a short window never hides it', () => {
-  assert.match(portalCss, /\.nav \.me\{[^}]*position:sticky[^}]*bottom:0/);
+// 22 Dec: the pinned Sign out bar lay over the last link (Settings) in a short window.
+test('wide screens: only the links scroll; the logo and Sign out are outside that part, so they never cover a link', () => {
+  assert.match(portalCss, /\.navlist\{[^}]*flex:1 1 auto[^}]*min-height:0[^}]*overflow-y:auto/);
+  assert.doesNotMatch(portalCss, /\.nav \.me\{[^}]*position:sticky/);
+  const sidebar = readFileSync(join(src, 'components/Sidebar.tsx'), 'utf8');
+  assert.ok(sidebar.indexOf('</nav>') < sidebar.indexOf('className="me"'), 'Sign out comes after the list, not inside it');
 });
 
 test('every filter pill that shows an active state also says it to a screen reader', () => {
