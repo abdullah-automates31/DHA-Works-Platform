@@ -6,7 +6,7 @@ first, late charge parked (section 0a). Written 13 Dec 2026 from the owner's bri
 
 ---
 
-> **23 Dec 2026: the quote pause of section 0a is built as migration 0142, on TEST only, and OFF** (`overdue_dues_pause_quotes` = false).
+> **23 Dec 2026: the quote pause of section 0a is built as migration 0142, on DEV and TEST, and OFF** (`overdue_dues_pause_quotes` = false).
 > Nothing changes for anybody until it is switched on. **No late charge is built.** Values if switched on: 2 days of grace after the
 > due date, any overdue amount (`admin_dues_quote_pause_save`, audited; there is no screen for it yet). New quotes are refused through every path;
 > jobs already quoted, scheduled or started go on, and a sent quote can still be changed. A waiver, a confirmed payment or a waiting payment that

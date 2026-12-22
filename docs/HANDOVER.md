@@ -4,7 +4,7 @@ Read this first in a new session. It is the detailed record of where the work st
 
 ## 0. Latest state (22 Dec 2026) - read this before section 1
 
-- **23 Dec 2026: five backend items (NEWEST). Migrations 0140, 0141, 0142 on TEST only, NOT on DEV (owner's yes needed); next free migration 0143.**
+- **23 Dec 2026: five backend items (NEWEST). Migrations 0140, 0141, 0142 on DEV and TEST (DEV on the owner's yes, 23 Dec); next free migration 0143.** Checked on DEV: Overview numbers from the daily table equal the live calculation for 8 periods; both new switches are off.
   - **0140** deletes unused stored files, OFF, function `storage-cleanup` not deployed (SECURITY section 32). **0141** daily table for Analytics Overview: 12 months 1.17 s to 0.48 s on TEST (ANALYTICS 10b). **0142** no new quotes while dues are overdue, OFF (top of LATE-CHARGES-PROPOSAL); the worker app has the message, which needs a new build.
   - **Customer pull request #33:** crash logging (Android and iOS code; 418 JVM tests, Android compiles; not on a phone, iOS not built).
   - **Screenshot reader stays OFF:** DEV and TEST have no reader address or secret in Vault, so the 5-minute job `dw-dues-check-retry` sends nothing.

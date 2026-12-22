@@ -358,13 +358,13 @@ Every portal page and view now calls `requireAdmin()` itself. Before this, thin 
 - **0139:** `admin_system_status()` was replaced for speed only. Still `is_admin()` first; checked on DEV: `anon` cannot execute it.
 - **Customer app, pull request #32 (not merged):** opened without a connection, the app signed the customer out; a retried post could create a second job.
 
-## 32. Deleting unused stored files (23 Dec 2026, migration 0140, function `storage-cleanup`; TEST only, OFF)
+## 32. Deleting unused stored files (23 Dec 2026, migration 0140, function `storage-cleanup`; OFF)
 
-- **State:** on TEST; not on DEV; the function is not deployed anywhere; `storage_orphan_cleanup_enabled` is `false`. No screen changes the switch.
+- **State:** the migration is on DEV and TEST; the function is not deployed anywhere; `storage_orphan_cleanup_enabled` is `false`. No screen changes the switch.
 - **What it may delete:** files in `job-media`, `dues-proof` and `worker-media` that no table points at and that are older than 48 hours, at most 50 a night (03:10 Karachi). Never `identity` or `report-media`.
 - **Bills:** a replaced bill is evidence. From 0140 on its old path is written down and kept. A bill stored **before** 0140 cannot be told from an abandoned upload, so it is never deleted.
 - **How:** the database chooses the files and writes them down first; the function deletes them through the Storage API (SQL alone would leave the file behind); the database then checks which are really gone and writes one `storage_orphan_deleted` audit row each. If the function dies halfway, the next run records what it did.
 - **Access:** `service_role` only, plus a shared secret from Vault. `anon`, residents and workers are refused.
 - **Tried for real on TEST** (function on the developer's PC): wrong secret 401; switch off, nothing deleted; switch on, the old file gone from storage, the new one still there. The CDN can serve a copy for a short time after.
 - **Known limit:** a file that starts being used in the second between the choice and the delete would be lost. The 48 hours make that very unlikely; there is no lock for it.
-- **To switch it on (each step needs the owner's yes):** (1) steps 1, 2 and 4 of section 30 (dry run read, samples opened, file backup restored once); (2) 0140 on the project; (3) deploy `storage-cleanup`; (4) Vault entries `storage_cleanup_url` and `storage_cleanup_secret`; (5) set the switch to `true`; (6) read the audit rows the next morning.
+- **To switch it on (each step needs the owner's yes):** (1) steps 1, 2 and 4 of section 30 (dry run read, samples opened, file backup restored once); (2) 0140 on the project (DEV: done); (3) deploy `storage-cleanup`; (4) Vault entries `storage_cleanup_url` and `storage_cleanup_secret`; (5) set the switch to `true`; (6) read the audit rows the next morning.

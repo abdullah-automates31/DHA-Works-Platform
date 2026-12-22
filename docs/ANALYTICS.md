@@ -469,7 +469,7 @@ run again one by one with 0116 and all passed, so the failure was not reproduced
 
 ## 10b. Overview for 12 and 24 months: the daily table (22 and 23 Dec 2026)
 
-**Built as migration 0141 (`20261222200000_analytics_daily_rollup.sql`), on TEST only; DEV needs the owner's yes.** Same answers and same output shape as before: only the Overview branch of `admin_analytics` reads the table. Setting `analytics_rollup_enabled` (true) set to false goes back to the old calculation at once.
+**Built as migration 0141 (`20261222200000_analytics_daily_rollup.sql`), on DEV and TEST since 23 Dec.** Same answers and same output shape as before: only the Overview branch of `admin_analytics` reads the table. Setting `analytics_rollup_enabled` (true) set to false goes back to the old calculation at once.
 
 Measured on TEST with the 40,000-job seed (`scripts/audit/analytics-rollup-timing.sql`, middle of 3 runs, ms; every answer was identical):
 
