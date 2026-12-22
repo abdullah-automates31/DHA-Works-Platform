@@ -128,3 +128,64 @@ Set aside for later: production Supabase project and EAS production variables (e
 - **Data isolation is proved, not assumed:** the permanent test `supabase/tests/tenant_isolation.test.sql` (docs/SECURITY.md section 22) shows that a stranger cannot read or change another user's data and that every `admin_*` function refuses a resident and a worker. No hole was found; the git history has no secrets; `npm audit` is 0.
 - **CHANGED 6 Dec 2026: the owner replaced this with a 2-day sign-in limit (migration 0110); the text below is history.** **A verified admin session lasts until sign-out** (owner rule, reaffirmed 5 Dec 2026; migration 0097 removes the short-lived 12-hour limit of 0095) and file names are guarded in storage (0096).
 - **Still not production-ready** (unchanged by the audit): `npm run safety:prod-ready` lists CAPTCHA, Twilio Verify and session limits for the production Supabase project; the owner items in OPEN-QUESTIONS 41 to 47 (key rotation, password floor, public repository, deploy of the two functions, optional revoke migration 0100) are open; the customer app was not tested.
+
+## Production go-live checklist, 22 Dec 2026
+
+State today: **not ready for real users.** There is no production Supabase project. `npm run safety:prod-ready` lists 4 blockers: `NO_CAPTCHA`, `NO_TWILIO_VERIFY`, `WEAK_PASSWORD` (new check: the shared minimum is 6) and `NO_SESSION_LIMIT`. Vendor facts below were read in the Supabase and Twilio documentation on 22 Dec 2026; check prices again before paying.
+
+Do the steps in this order. **Owner** = Abdullah, **Claude** = after the owner's yes for that step.
+
+**1. Production Supabase project**
+- [ ] Create a new project on the **Pro** plan, region Dublin (same as the Vercel functions). Never reuse DEV or TEST. **Owner**
+- [ ] Turn 2-factor sign-in on for the Supabase, Vercel, GitHub, Twilio, Firebase and Brevo logins. **Owner**
+- [ ] Apply every migration, then run `node scripts/audit/check-db-parity.cjs` (a `--prod` target has to be added with the new project's id) against a TEST snapshot: no finding, no difference. **Claude**
+- [ ] No fake data, no DEV test sign-in codes (`safety:supabase` refuses them in the file; check the dashboard list by eye). **Owner + Claude**
+
+**2. Backups and a restore that was really tried**
+- [ ] Choose: daily backups (Pro keeps 7 days; up to a day of work can be lost) or point-in-time recovery (paid extra, 100 USD a month for 7 days on 22 Dec; it replaces the daily backups). Daily backups are enough for a pilot. **Owner**
+- [ ] **Restore test before the first real user:** restore a backup into a NEW project, run the parity check on it, compare the row counts of `profiles`, `jobs`, `quotes`, `worker_dues`, `dues_payments` and `audit_log`, sign in once, write down how long it took, delete the copy. Repeat every 3 months. A restore over the live project replaces its data. **Owner + Claude**
+- [ ] **Supabase backups do not contain the stored files** (CNIC, bills, payment screenshots). Nightly job on a computer we control: list the 5 buckets, download new files, encrypt them on that computer (for example `age` or `restic`), copy them to storage of another provider. The provider sees only encrypted files. Keep the key in two places, never next to the backup. Restore 10 random files as the test. **Not built.** **Owner picks the computer and storage, Claude builds it**
+- [ ] CNIC pictures in a backup are still personal data: decide how long copies are kept. **Owner**
+
+**3. Sign-in codes by phone (Twilio Verify)**
+- [ ] Create a Verify service and switch `auth.sms.twilio_verify` on in the production project. It allows 5 wrong guesses per code. **Owner**
+- [ ] WhatsApp needs our own WhatsApp sender and Meta's business check (Twilio says 1 to 2 weeks on average): start this first. **Owner**
+- [ ] **Code-sending fraud ("SMS pumping"), while the CAPTCHA is off:** in Verify, Fraud and Geo Permissions, allow **Pakistan only**; Fraud Guard on, level Standard (it protects SMS only, not voice; keep the voice channel off). **Owner**
+- [ ] Spending limit: prepaid balance with **auto-recharge off** and a small balance, plus a Twilio usage alert per day. When the balance is gone nobody can sign in by phone, so set the alert well before that. **Owner**
+- [ ] Supabase limits: at most one code per number per 60 seconds (in the file), and an hourly project limit for sent SMS (30 in the file; raise it to the expected pilot size, not to "unlimited"). **Owner + Claude**
+- [ ] CAPTCHA: Supabase's switch covers the whole project, so both apps must send a token before it can be turned on. Pilot: leave it off with the limits above and write that decision down. Public launch: add it to both apps first. **Owner decides**
+
+**4. Sign-in settings and addresses**
+- [ ] Minimum password length 12, and leaked-password protection on (Pro). The minimum is shared with customers who use a password: tell Shariq first, the customer app must show the same rule. **Owner + Shariq**
+- [ ] Session limits: staff already sign in again every 2 days (enforced in the database). A project-wide limit would also sign workers and customers out; recommended: do not set it and record that `NO_SESSION_LIMIT` is accepted. **Owner decides**
+- [ ] Custom domain for the portal, then the Supabase site address, redirect addresses and the Turnstile host name all changed to it. **Owner buys, Claude checks**
+
+**5. Keys and Edge Functions**
+- [ ] New keys made for production; nothing copied from DEV. Rotate the old Brevo key and the Expo token; restrict the Firebase key to the two app ids. **Owner**
+- [ ] Function secrets: `ADMIN_MAIL_API_KEY`, `ADMIN_MAIL_FROM`, `TURNSTILE_SECRET_KEY`, `FIREBASE_SERVICE_ACCOUNT`. Vault: `push_function_url` and `push_webhook_secret` (and the same secret as the `PUSH_WEBHOOK_SECRET` function secret). Leave `reader_url` and `reader_secret` empty (the screenshot reader stays off). **Owner types them**
+- [ ] Deploy `admin-2fa`, `admin-password-reset`, `admin-signin-ticket`, `send-push`. Then enable the Custom Access Token hook, and only after one portal sign-in worked without it (docs/ADMIN-SIGNIN-TICKET-PLAN.md). **Claude, hook by the owner**
+- [ ] Vercel: production address and keys, `ADMIN_SIGNIN_TICKETS=on`. **Owner**
+
+**6. First-day check**
+- [ ] Settings > System status: every `dw-*` job "Succeeded", push queue "Nothing waiting", no crash reports.
+- [ ] One full job on two real phones (docs/E2E-TEST-CHECKLIST.md), with a push seen on each.
+- [ ] `node scripts/audit/anon-probe.cjs <env file>`: no finding.
+- [ ] Somebody opens System status every morning. Nothing sends an alert by itself yet.
+
+**What the 22 Dec check of the Edge Functions found**
+- `supabase-js` is pinned to 2.118.0 in all four. Mail and Turnstile calls already had time limits.
+- `send-push` had none on its two calls to Google: fixed in code (10 seconds), **not deployed**.
+- Limits: emailed code 1 a minute and 5 an hour, 5 wrong tries; password reset the same; sign-in ticket 20 an hour per address. `send-push` accepts only calls with the shared secret.
+- CI ran the tests of only two functions; now all four.
+
+**`npm audit` on 22 Dec 2026 (the "0" in the 5 Dec part above is out of date)**
+- Packages the apps use: 17 advisories: 12 high, 4 moderate, 1 low, 0 critical. Report only, nothing was changed.
+- All 12 high ones are one chain in the Expo build tools (`plist`, `simple-plist`, `xcode`, `@expo/config-plugins`), which run while building, not in the installed app. They go away with an Expo update; do not force it.
+- The rest: `css-select`/`css-what` (through `react-native-svg`), `semver`, `minimatch`. Recheck before go-live.
+
+### Customer app crash logging: outline for a pull request (Shariq's repository, not started)
+- The database side is live on DEV: `log_client_error(p_app, p_kind, p_message, p_stack, p_route, p_version, p_platform, p_variant)`. Send `p_app = 'customer'` and `p_kind` = `render`, `js` or `fatal` (for Kotlin: `fatal` for a crash, `js` for a caught error).
+- One small class in the core module. `Thread.setDefaultUncaughtExceptionHandler` saves the error in private storage and then calls the earlier handler; send it at the next start once the person is signed in. iOS needs its own hook (`setUnhandledExceptionHook`).
+- Never send names, phone numbers, addresses, CNIC, tokens or request bodies. Cut the message to 500 and the stack to 4,000 characters.
+- Never show or retry a failed report. The database skips repeats (same message within 10 minutes, more than 30 an hour) and answers false.
+- Off in debug builds. Tests: text is cut, nothing is sent when signed out, a failure stays silent. No other service (owner's rule).

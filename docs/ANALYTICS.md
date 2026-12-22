@@ -467,6 +467,72 @@ run again one by one with 0116 and all passed, so the failure was not reproduced
 
 ---
 
+## 10b. Overview for 12 and 24 months: what is slow, and the design if we need it (22 Dec 2026)
+
+**Nothing here is built.** Measured on TEST (free compute, the 40,000-job seed of 10a, 20,000 of them in the last 12 months), middle of 5 runs, ms. Scripts: `scripts/audit/analytics-overview-parts.sql` and `analytics-jobs-parts.sql`.
+
+| Part of `admin_analytics('overview', ...)` | 12 months: now / before | 24 months: now / before |
+|---|---|---|
+| **`private.analytics_jobs`** | **360 / 364** | **616 / 49** |
+| `private.analytics_money` | 91 / 93 | 141 / 43 |
+| `private.analytics_people` | 63 / 76 | 94 / 44 |
+| `private.dashboard_fees` (all time) | 94 | 95 |
+| `private.analytics_quality` | 32 / 33 | 53 / 14 |
+| `private.analytics_jobs_series` (chart) | 42 | 58 |
+| Sum of the parts | about 1,250 | about 1,210 |
+
+The seed holds only 24 months, so "24 months, before" is nearly empty. With four years of real data expect about 1.8 s (estimate).
+
+**The slowest path is `analytics_jobs`: about 60% of the page.** It runs twice (this period and the one before) and looks up every posted job separately. No single lookup dominates (12 months, one run of the function 320 ms in this measurement):
+
+| Piece | ms |
+|---|---|
+| First quote of each job (`min(quotes.created_at)`) | about 65 |
+| "Closed without a visit" of each job (`job_events`) | about 40 |
+| Reviewed / paid, for each job | about 30 / 13 |
+| Booking speed and booked in the period (join to `quotes`) | about 27 and 25 |
+| Category and phase lists, **calculated and then thrown away by Overview** | about 30 (60 for 24 months) |
+| Medians, 90th percentiles and the rest | the remainder |
+
+**Small fix possible without a table:** let Overview skip the category and phase lists. It saves about 60 ms of 1,250 (5%): worth doing with the next Analytics change, not on its own.
+
+### Design: one small table per day
+```sql
+create table private.analytics_daily (
+  day          date not null,              -- Karachi day
+  metric       text not null,              -- 'posted', 'completed', 'cohort_cancelled', 'fee_accrued', 'rating_sum', ...
+  category_id  smallint not null default 0, -- 0 = not split by category
+  phase        smallint not null default 0, -- 0 = not split by phase
+  amount       numeric not null default 0, -- a count or rupees; can be added up
+  samples      numeric[],                  -- only the speed metrics: the seconds of each job, for exact medians
+  refreshed_at timestamptz not null default now(),
+  primary key (day, metric, category_id, phase)
+);
+revoke all on private.analytics_daily from public, anon, authenticated, service_role;  -- read only through admin_analytics()
+create table private.analytics_daily_state (only boolean primary key default true check (only), complete_through date not null, refreshed_at timestamptz not null);
+revoke all on private.analytics_daily_state from public, anon, authenticated, service_role;
+```
+- **Which day a number belongs to** follows section 3: event numbers on the day of the event, cohort numbers (outcome, funnel, speed) on the day the job was **posted**.
+- **Not in the table, always live:** active workers and residents (one person on two days must count once; daily counts cannot be added), and the all-time fees of `dashboard_fees`. A median cannot be calculated from daily medians, so `samples` keeps the values.
+- **Nightly refresh:** `private.refresh_analytics_daily(p_from date, p_to date)`: security definer, empty `search_path`, closed to every app role; deletes and re-inserts the days in one transaction under an advisory lock, then moves `complete_through`. Cron `dw-analytics-daily` at `20 19 * * *` UTC = **00:20 Karachi**.
+- **Old days change later:** a job posted three weeks ago completes today, a review is hidden, a due is waived. So each night refreshes the last 45 days, and each Sunday everything.
+- **Today is live:** days up to `complete_through` come from the table; everything after it, always including today, from the present functions, and the two are added. If the job did not run for some nights, the live part simply grows: slower, never wrong. If the table is empty, everything is live.
+- **Switch:** an `app_settings` value (off at first), so going back needs no migration.
+- **Tests:** pgTAP: table and live answers are identical for all periods on the same data; a late completion, a hidden review and a waived due are right after a refresh; the Karachi midnight; a missed night; two refreshes at once; no app role reads the table. System status (0136) already shows a late or failed `dw-*` job.
+- **Expected:** Overview about 0.3 s for any long period (fees 94 and people 139 stay live). An estimate, not a measurement.
+- **Cost:** there is a second place where every metric is defined, and each metric change must change both.
+
+### Which one, and when
+| | Bigger Supabase compute | Daily table |
+|---|---|---|
+| Helps | **every** page and both apps, also many staff at once | only long Analytics periods |
+| Work and risk | a setting and a short restart; a monthly cost | a migration, tests, two definitions to keep equal |
+| Solves "10 staff at once" (10a) | yes, that is a CPU limit | only partly: Dashboard and lists stay live |
+
+**Recommendation: do nothing now** (DEV has under 200 jobs). For launch choose the compute size first and repeat the 10a tests on it. Build the daily table only if, **on the production compute**, Overview for 12 months takes more than 1 second for one admin (middle of 5 runs), or Analytics pages hit the 8-second limit (error 57014) in normal use. On the free compute 1 second is reached at roughly 1,300 to 1,500 posted jobs a month; look at this again when a month passes 1,000 jobs.
+
+---
+
 ## 11. pgTAP test plan
 
 All files run on the hosted TEST project (`node scripts/test-db-hosted.cjs --only <name>`). Each test runs as the app role

@@ -81,6 +81,12 @@ jobs:
       - name: admin-2fa
         working-directory: supabase/functions/admin-2fa
         run: deno test
+      - name: admin-password-reset
+        working-directory: supabase/functions/admin-password-reset
+        run: deno test
+      - name: admin-signin-ticket
+        working-directory: supabase/functions/admin-signin-ticket
+        run: deno test
       - name: send-push
         working-directory: supabase/functions/send-push
         run: deno test

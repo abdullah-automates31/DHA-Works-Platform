@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { checkProductionReady } from './lib/production-ready.mjs';
 
-const GOOD = `[auth.rate_limit]
+const GOOD = `[auth]
+minimum_password_length = 12
+[auth.rate_limit]
 sign_in_sign_ups = 10
 token_verifications = 10
 [auth.captcha]
@@ -30,7 +32,11 @@ test('a fast resend, no captcha, no Twilio Verify and no session limit each bloc
   const bad = GOOD.replace('"60s"', '"5s"').replace('[auth.captcha]\nenabled = true', '').replace('[auth.sms.twilio_verify]\nenabled = true', '[auth.sms.twilio_verify]\nenabled = false').replace('inactivity_timeout = "8h"', '');
   assert.deepEqual(codes(bad), ['SMS_FREQUENCY', 'NO_CAPTCHA', 'NO_TWILIO_VERIFY', 'NO_SESSION_LIMIT']);
 });
-test('the admin portal signs in with an authenticator app, so production needs [auth.mfa.totp] on', () => {
+test('a short or missing password minimum blocks production', () => {
+  assert.deepEqual(codes(GOOD.replace('minimum_password_length = 12', 'minimum_password_length = 6')), ['WEAK_PASSWORD']);
+  assert.deepEqual(codes(GOOD.replace('minimum_password_length = 12\n', '')), ['WEAK_PASSWORD']);
+});
+test('the authenticator app is the fallback second factor, so [auth.mfa.totp] stays on', () => {
   assert.deepEqual(codes(GOOD.replace('enroll_enabled = true', 'enroll_enabled = false')), ['ADMIN_2FA_TOTP']);
   assert.deepEqual(codes(GOOD.replace('verify_enabled = true', 'verify_enabled = false')), ['ADMIN_2FA_TOTP']);
   assert.deepEqual(codes(GOOD.replace('[auth.mfa.totp]\nenroll_enabled = true\nverify_enabled = true\n', '')), ['ADMIN_2FA_TOTP']);

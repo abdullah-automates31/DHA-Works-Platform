@@ -22,6 +22,9 @@ const TOKEN_URL = "https://oauth2.googleapis.com/token";
 /** Android channel the apps create at startup. */
 export const ANDROID_CHANNEL_ID = "job_updates";
 
+/** Google must answer within this time. Without a limit one hung call kept the whole batch claimed ("sent") and nothing retried it. */
+export const FCM_TIMEOUT_MS = 10_000;
+
 let cached: { token: string; expiresAt: number } | null = null;
 
 export function parseServiceAccount(
@@ -57,6 +60,7 @@ async function accessToken(sa: ServiceAccount): Promise<string> {
       grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
       assertion,
     }),
+    signal: AbortSignal.timeout(FCM_TIMEOUT_MS),
   });
   if (!res.ok) throw new Error(`google oauth failed: ${res.status}`);
   const json = await res.json();
@@ -67,6 +71,7 @@ async function accessToken(sa: ServiceAccount): Promise<string> {
   return cached.token;
 }
 
+/** Throws on a network failure or a timeout; the caller counts that as "retry". */
 export async function send(
   sa: ServiceAccount,
   deviceToken: string,
@@ -93,6 +98,7 @@ export async function send(
           apns: { payload: { aps: { sound: "default" } } },
         },
       }),
+      signal: AbortSignal.timeout(FCM_TIMEOUT_MS),
     },
   );
   if (res.ok) return "ok";

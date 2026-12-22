@@ -1,4 +1,4 @@
-import type { Rule } from './parse.ts';
+import type { CronJob, Rule, SystemStatus } from './parse.ts';
 
 // Checks for the settings form. The database repeats them (migration 0042).
 export const HELPLINE_PATTERN = /^[0-9+ -]{3,20}$/;
@@ -94,7 +94,7 @@ export function rulesDirty(rules: Rule[], values: RuleValues): boolean {
 }
 
 // ---- The settings sections: one place for the navigation, the search and the page titles ----
-export type SectionKey = 'helpline' | 'categories' | 'areas' | 'jobs' | 'workers' | 'dues' | 'admins' | 'security' | 'audit' | 'system' | 'danger';
+export type SectionKey = 'helpline' | 'categories' | 'areas' | 'jobs' | 'workers' | 'dues' | 'admins' | 'security' | 'audit' | 'system' | 'errors' | 'danger';
 export const SECTION_GROUPS: { title: string; items: { key: SectionKey; label: string; keywords: string }[] }[] = [
   {
     title: 'Platform',
@@ -124,6 +124,7 @@ export const SECTION_GROUPS: { title: string; items: { key: SectionKey; label: s
     items: [
       { key: 'audit', label: 'Audit log', keywords: 'audit log history activity changes who when filter' },
       { key: 'system', label: 'System status', keywords: 'system status database storage push edge functions backup health scheduled jobs' },
+      { key: 'errors', label: 'Crash reports', keywords: 'crash reports app bugs stack version worker customer' },
     ],
   },
 ];
@@ -199,6 +200,45 @@ export function formatBytes(n: number): string {
   if (n < 1024 * 1024) return `${Math.max(0.1, Math.round((n / 1024) * 10) / 10)} KB`;
   if (n < 1024 * 1024 * 1024) return `${Math.round((n / 1024 / 1024) * 10) / 10} MB`;
   return `${Math.round((n / 1024 / 1024 / 1024) * 100) / 100} GB`;
+}
+
+// ---- Crash reports and health signals (migrations 0126 and 0136) ----
+export const ERROR_DAYS = [1, 7, 30, 90] as const;
+export type ErrorDays = (typeof ERROR_DAYS)[number];
+export const parseErrorDays = (v: unknown): ErrorDays => ERROR_DAYS.find((d) => String(d) === v) ?? 7;
+export const parseErrorApp = (v: unknown): 'worker' | 'customer' | null => (v === 'worker' || v === 'customer' ? v : null);
+export const daysLabel = (d: ErrorDays): string => (d === 1 ? 'Last 24 hours' : `Last ${d} days`);
+
+type Signal = { tone: 'ok' | 'wait' | 'red' | 'gray'; state: string };
+
+/** What the app was doing: the error screen was shown, an error behind the screen, or the app closed. */
+export function errorKind(kind: string): Signal {
+  if (kind === 'fatal') return { tone: 'red', state: 'App closed' };
+  if (kind === 'render') return { tone: 'red', state: 'Error screen' };
+  if (kind === 'js') return { tone: 'wait', state: 'Background error' };
+  return { tone: 'gray', state: kind || 'Unknown' };
+}
+
+/** One word for a scheduled job, worst news first. */
+export function cronSignal(c: CronJob): Signal {
+  if (c.active === false) return { tone: 'red', state: 'Switched off' };
+  if (c.status === 'failed') return { tone: 'red', state: 'Failed' };
+  if (c.late) return { tone: 'red', state: 'Late' };
+  if (c.failed24h) return { tone: 'wait', state: `${c.failed24h} failed in 24 h` };
+  if (c.status === null) return { tone: 'gray', state: 'No run yet' };
+  if (c.status === 'succeeded') return { tone: 'ok', state: 'Succeeded' };
+  return { tone: 'gray', state: c.status.charAt(0).toUpperCase() + c.status.slice(1) };
+}
+
+/** Pushes: "given up" ones are never sent (the retry stops after an hour), so they are red however few they are. */
+export function pushSignal(p: SystemStatus['push']): Signal {
+  if (p.waiting === null || p.givenUp24h === null) {
+    const w = p.waiting24h;
+    return { tone: w === 0 ? 'ok' : w < 50 ? 'wait' : 'red', state: w === 0 ? 'Nothing waiting' : `${w} waiting` };
+  }
+  if (p.givenUp24h > 0) return { tone: 'red', state: `${p.givenUp24h} not sent` };
+  if (p.waiting > 0) return { tone: p.waiting < 50 ? 'wait' : 'red', state: `${p.waiting} waiting` };
+  return { tone: 'ok', state: 'Nothing waiting' };
 }
 
 export const SIGN_OUT_WORDS = 'SIGN OUT';

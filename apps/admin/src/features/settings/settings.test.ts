@@ -108,7 +108,7 @@ test('parse: system status, with the scheduler unreadable or readable', () => {
 });
 
 test('sections: every key opens, an unknown one falls back to Service categories', () => {
-  assert.equal(SECTION_KEYS.length, 11);
+  assert.equal(SECTION_KEYS.length, 12);
   for (const k of SECTION_KEYS) assert.equal(parseSection(k), k);
   for (const bad of [undefined, null, '', 'nope', ['jobs'], 5]) assert.equal(parseSection(bad), 'helpline', 'Settings opens on Helpline and windows');
 });

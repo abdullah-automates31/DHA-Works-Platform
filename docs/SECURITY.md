@@ -345,3 +345,9 @@ Every portal page and view now calls `requireAdmin()` itself. Before this, thin 
 - **After SIGNED_OUT** the cached photos and a waiting error report are cleared, so nothing reaches the next person on that phone.
 - **Accepted risk:** a lost phone cannot be signed out from the worker's other phone.
 - **Saved session:** still in SecureStore, now in two slots; signing out clears both slots and the layout of earlier versions.
+
+## 30. Unused stored files and privilege drift (22 Dec 2026, migrations 0136 and 0137)
+
+- **Unused files, dry run only (0137).** `private.storage_orphan_report()` lists files in `job-media`, `dues-proof` and `worker-media` that are older than 48 hours and that no table points at. It cannot delete, no app role or `service_role` can call it, and `identity` and `report-media` are never listed. Run it with `scripts/audit/storage-orphans.sql`.
+- **Before anything is ever deleted, in this order:** (1) read the dry run on DEV with the owner; (2) open 10 samples of every kind and confirm nothing uses them; (3) the owner decides about `bill` files: a replaced bill looks exactly like an abandoned upload, so they are treated as **evidence and stay** until then; (4) an off-site file backup exists and a restore was tried; (5) a new migration and a small function that deletes through the Storage API (deleting rows of `storage.objects` leaves the file behind), at most 200 files a night, only files listed on two runs 7 days apart, checked again right before each delete, every name written to a log, with an off switch; (6) start with `profile_media` and `job_file` only.
+- **Privilege drift.** `supabase/tests/privilege_guard.test.sql` lists every public view with its `security_invoker` setting, the `quotes` columns the worker app needs, what `anon` may reach, and the shape of every `admin_*` function. `scripts/audit/check-db-parity.cjs` checks the same on a hosted project and lists every structural difference between two projects.

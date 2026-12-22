@@ -13,6 +13,7 @@ import { MAX_PAY_ACCOUNTS, PAY_METHODS, parsePayAccounts, payMethodLabel } from 
 import { addCategoryAction, deleteCategoryAction, inviteStaffAction, removeStaffAction, revokeInviteAction, setCategoryAction, setPhaseAction, signOutOthersAction } from './actions';
 import { AuditView, type AuditParams } from './AuditView';
 import { DeleteCategoryButton } from './DeleteCategoryButton';
+import { ErrorsView, type ErrorParams } from './ErrorsView';
 import { HelplineForm } from './HelplineForm';
 import { canDeleteCategory, parseRules, parseSettings, parseStaff, parseStaffActivity } from './parse';
 import { RulesForm } from './RulesForm';
@@ -31,6 +32,7 @@ const I: Record<SectionKey, ReactNode> = {
   security: <path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" />,
   audit: <path d="M5 4h14v16H5zM9 9h6M9 13h6M9 17h4" />,
   system: <><rect x="3" y="4" width="18" height="7" rx="2" /><rect x="3" y="13" width="18" height="7" rx="2" /><path d="M7 7.5h.01M7 16.5h.01" /></>,
+  errors: <><path d="M12 4 2.8 19.5h18.4z" /><path d="M12 10v4.5M12 17h.01" /></>,
   danger: ICONS.reports,
 };
 
@@ -57,6 +59,7 @@ const HEAD: Record<SectionKey, { title: string; sub: string }> = {
   security: { title: 'Security', sub: 'How sign-in is protected today, and changing your own password.' },
   audit: { title: 'Audit log', sub: 'Every change and sensitive action: who did it and when.' },
   system: { title: 'System status', sub: 'Live checks of the services the platform depends on.' },
+  errors: { title: 'Crash reports', sub: 'Errors the apps ran into, newest first.' },
   danger: { title: 'Danger zone', sub: 'Actions that affect other people. Each one asks for confirmation and is written to the audit log.' },
 };
 
@@ -81,7 +84,7 @@ const navItem = (key: SectionKey, label: string): NavItem => ({ key, label, icon
  * Settings (A14). A list of sections on the left, one section on the right. Editable rules save through
  * admin_rules_save, the audit log and system status are read-only views, and the danger zone has one confirmed action.
  */
-export async function SettingsView({ tab, params = {}, deleted, done }: { tab?: string; params?: AuditParams; deleted?: string; done?: string }) {
+export async function SettingsView({ tab, params = {}, deleted, done }: { tab?: string; params?: AuditParams & ErrorParams; deleted?: string; done?: string }) {
   const active = parseSection(tab);
   const { supabase, user } = await requireAdmin();
   const needsSettings = active === 'categories' || active === 'areas' || active === 'helpline';
@@ -387,6 +390,7 @@ export async function SettingsView({ tab, params = {}, deleted, done }: { tab?: 
 
           {active === 'audit' ? <AuditView params={params} /> : null}
           {active === 'system' ? <SystemView /> : null}
+          {active === 'errors' ? <ErrorsView params={params} /> : null}
 
           {active === 'danger' ? (
             <div className="col" style={{ gap: 20, maxWidth: 860 }}>

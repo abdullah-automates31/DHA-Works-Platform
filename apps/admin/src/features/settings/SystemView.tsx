@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
+import Link from 'next/link';
 import { LoadError } from '@/components/ListBits';
 import { Chip } from '@/components/ui';
 import { requireAdmin } from '@/lib/auth';
 import { ago } from '@/lib/format';
-import { parseSystemStatus } from './parse';
-import { formatBytes } from './rules';
+import { parseClientErrors, parseSystemStatus } from './parse';
+import { cronSignal, formatBytes, pushSignal } from './rules';
 
 type Tone = 'ok' | 'wait' | 'red' | 'gray';
 type Row = { label: string; tone: Tone; state: string; detail?: ReactNode };
@@ -32,12 +33,14 @@ export async function SystemView() {
   const { supabase } = await requireAdmin();
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
   const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '';
-  const [rpcCall, auth, mail, push] = await Promise.all([
+  const [rpcCall, auth, mail, push, crashCall] = await Promise.all([
     timed(supabase.rpc('admin_system_status')),
     reach(`${url}/auth/v1/health`, { headers: { apikey: anon } }),
     reach(`${url}/functions/v1/admin-2fa`, { method: 'OPTIONS' }),
     reach(`${url}/functions/v1/send-push`, { method: 'OPTIONS' }),
+    supabase.rpc('admin_client_errors', { p_days: 1, p_limit: 1 }),
   ]);
+  const crashes = parseClientErrors(crashCall.error ? null : crashCall.data);
   const rpc = rpcCall.value;
   const dbMs = rpcCall.ms;
   const s = parseSystemStatus(rpc.error ? null : rpc.data);
@@ -51,14 +54,19 @@ export async function SystemView() {
     { label: 'Cloudflare Turnstile (bot check at sign-in)', tone: turnstile ? 'ok' : 'wait', state: turnstile ? 'Configured' : 'Not configured', detail: turnstile ? 'The keys are set on the server (never shown here).' : 'Without it a production portal refuses every sign-in.' },
   ];
   if (s) {
-    const w = s.push.waiting24h;
+    const p = s.push;
     services.push({
       label: 'Push queue',
-      tone: w === 0 ? 'ok' : w < 50 ? 'wait' : 'red',
-      state: w === 0 ? 'Nothing waiting' : `${w} waiting`,
-      detail: `Notices from the last 24 hours not yet sent. ${s.push.lastSentAt ? `Last one was sent ${ago(s.push.lastSentAt)}.` : 'No push has been sent yet.'}`,
+      ...pushSignal(p),
+      detail: `${p.waiting === null ? 'Notices from the last 24 hours not yet sent.' : `${p.waiting} being tried now. Not sent and no longer tried: ${p.givenUp24h ?? 0} in the last 24 hours, ${p.givenUp7d ?? 0} in 7 days. A notice for a phone that is not registered, or that Google refused, is not counted here.`} ${s.push.lastSentAt ? `Last one was sent ${ago(s.push.lastSentAt)}.` : 'No push has been sent yet.'}`,
     });
   }
+  services.push({
+    label: 'App crashes, last 24 hours',
+    tone: !crashes ? 'gray' : crashes.total === 0 ? 'ok' : 'wait',
+    state: !crashes ? 'Not loaded' : crashes.total === 0 ? 'None reported' : `${crashes.total} reported`,
+    detail: <Link href="/settings?tab=errors&days=1">Open the crash reports</Link>,
+  });
 
   return (
     <div className="col" style={{ gap: 20 }}>
@@ -94,8 +102,8 @@ export async function SystemView() {
             {s.cron?.length === 0 ? <div className="mut">No scheduled jobs found.</div> : null}
             {s.cron?.map((c) => (
               <div key={c.name} className="srow">
-                <div className="fx"><div className="xb">{c.name}</div><div className="mut" style={{ fontSize: 12.5 }}>{c.lastRunAt ? `Last ran ${ago(c.lastRunAt)}` : 'Has not run yet'}</div></div>
-                <div className="st"><Chip tone={c.status === 'succeeded' ? 'ok' : c.status ? 'red' : 'gray'}>{c.status ? (c.status === 'succeeded' ? 'Succeeded' : c.status) : 'No run yet'}</Chip></div>
+                <div className="fx"><div className="xb">{c.name}</div><div className="mut" style={{ fontSize: 12.5 }}>{c.lastRunAt ? `Last ran ${ago(c.lastRunAt)}` : 'Has not run yet'}{c.failed24h ? ` · ${c.failed24h} failed in the last 24 hours` : ''}</div></div>
+                <div className="st"><Chip tone={cronSignal(c).tone}>{cronSignal(c).state}</Chip></div>
               </div>
             ))}
           </div>

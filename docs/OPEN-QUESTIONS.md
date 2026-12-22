@@ -328,7 +328,7 @@ Items 2 and 3: owner, 12 Dec: not yet decided.
 
 - **Owner steps for the sign-in ticket** (the function is deployed on DEV; the hook is not enabled; the setting is empty): Vercel `ADMIN_SIGNIN_TICKETS=on` and redeploy; sign out and in through the portal; then enable the hook on DEV; rollback = hook off. Still unverified: real Turnstile path, another device, rollback. Decide whether to go on or leave it off.
 - **Drop the unused audit insert** in `custom_access_token_hook` (Supabase Auth rolls it back on a refusal) in a future migration; refusals are visible only in the Supabase Auth logs.
-- **CI does not run the deno tests of `admin-password-reset` and `admin-signin-ticket`** (only `admin-2fa` and `send-push`). Add two steps to `.github/workflows/ci.yml` if the owner wants them in CI.
+- **Done 22 Dec 2026:** CI now runs the deno tests of all four Edge Functions (`admin-password-reset` and `admin-signin-ticket` were missing).
 - **Busy-worker drill** (`scripts/challenge-busy-worker-local.cjs`) is obsolete since 0085 and marked; rewrite for the worker-proposes-time flow only if wanted (pgTAP `worker_one_job_at_a_time` covers the rules).
 - **Cancel invitation dialog** not seen live (no pending invitation on DEV); the code and tests cover it.
 - **Customer app (Shariq's repo), from opencode's static review, not verified by me:** release build not minified and no Android backup rules (my PRs #19 and #20 still wait for Shariq).

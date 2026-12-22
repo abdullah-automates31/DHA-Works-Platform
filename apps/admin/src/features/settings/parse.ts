@@ -116,10 +116,15 @@ export function parseAudit(json: unknown): Audit {
 export type SystemStatus = {
   databaseBytes: number;
   storage: { bucket: string; objects: number; bytes: number }[];
-  push: { waiting24h: number; lastSentAt: string | null };
+  /** waiting, givenUp24h and givenUp7d are null when the database does not have migration 0136 yet. */
+  push: { waiting24h: number; waiting: number | null; givenUp24h: number | null; givenUp7d: number | null; lastSentAt: string | null };
   activeAdmins: number;
-  cron: { name: string; lastRunAt: string | null; status: string | null }[] | null;
+  cron: CronJob[] | null;
 };
+/** active, failed24h and late are null when the database cannot tell (before migration 0136, or a job that never ran). */
+export type CronJob = { name: string; lastRunAt: string | null; status: string | null; active: boolean | null; failed24h: number | null; late: boolean | null };
+const intOrNull = (v: unknown): number | null => (typeof v === 'number' && Number.isInteger(v) ? v : null);
+const boolOrNull = (v: unknown): boolean | null => (typeof v === 'boolean' ? v : null);
 
 export function parseSystemStatus(json: unknown): SystemStatus | null {
   const o = obj(json);
@@ -131,13 +136,37 @@ export function parseSystemStatus(json: unknown): SystemStatus | null {
       const b = obj(raw);
       return b && str(b.bucket) ? [{ bucket: b.bucket as string, objects: int(b.objects), bytes: int(b.bytes) }] : [];
     }),
-    push: { waiting24h: int(push?.waiting_24h), lastSentAt: str(push?.last_sent_at) },
+    push: { waiting24h: int(push?.waiting_24h), waiting: intOrNull(push?.waiting), givenUp24h: intOrNull(push?.given_up_24h), givenUp7d: intOrNull(push?.given_up_7d), lastSentAt: str(push?.last_sent_at) },
     activeAdmins: int(o.active_admins),
     cron: Array.isArray(o.cron)
       ? arr(o.cron).flatMap((raw) => {
           const c = obj(raw);
-          return c && str(c.name) ? [{ name: c.name as string, lastRunAt: str(c.last_run_at), status: str(c.status) }] : [];
+          return c && str(c.name) ? [{ name: c.name as string, lastRunAt: str(c.last_run_at), status: str(c.status), active: boolOrNull(c.active), failed24h: intOrNull(c.failed_24h), late: boolOrNull(c.late) }] : [];
         })
       : null,
+  };
+}
+
+// ---- Crash reports (admin_client_errors, migration 0126) ----
+export type ClientError = {
+  id: number; at: string; app: string; kind: string; message: string; stack: string | null; route: string | null;
+  version: string | null; platform: string | null; variant: string | null; userCode: string | null; userRole: string | null;
+};
+
+/** Null when the answer is not a crash list: the page then says it did not load, never "no crash reports". */
+export function parseClientErrors(json: unknown): { total: number; rows: ClientError[] } | null {
+  const o = obj(json);
+  if (!o || typeof o.total !== 'number' || !Array.isArray(o.rows)) return null;
+  return {
+    total: int(o.total),
+    rows: arr(o.rows).flatMap((raw) => {
+      const r = obj(raw);
+      const at = str(r?.created_at);
+      if (!r || typeof r.id !== 'number' || !at || Number.isNaN(Date.parse(at))) return [];
+      return [{
+        id: r.id, at, app: str(r.app) ?? '', kind: str(r.kind) ?? '', message: str(r.message) ?? 'Unknown error', stack: str(r.stack), route: str(r.route),
+        version: str(r.app_version), platform: str(r.platform), variant: str(r.variant), userCode: str(r.user_code), userRole: str(r.user_role),
+      }];
+    }),
   };
 }
