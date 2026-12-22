@@ -27,7 +27,7 @@ export async function RequestsView({ params }: { params: Params }) {
     supabase.rpc('admin_requests_counts'),
     supabase.rpc('admin_requests_list', { p_kind: tab === 'all' ? undefined : tab, p_status: status, p_limit: PAGE_SIZE, p_offset: (page - 1) * PAGE_SIZE }),
   ]);
-  const counts = parseCounts(countsRes.error ? null : countsRes.data);
+  const counts = countsRes.error ? null : parseCounts(countsRes.data); // null: no number on the tabs, never a 0 nobody read
   const { rows, total } = parseRequests(listRes.error ? null : listRes.data);
 
   const avatars = await loadAvatarSrcs(supabase, rows.map((r) => r.workerId));
@@ -57,11 +57,11 @@ export async function RequestsView({ params }: { params: Params }) {
       <TabBar
         active={tab}
         tabs={[
-          { key: 'all', label: 'All', count: counts.open, href: base({ kind: null, page: null }) },
-          { key: 'support', label: 'Messages', count: counts.support, href: base({ kind: 'support', page: null }) },
-          { key: 'document', label: 'Documents', count: counts.document, href: base({ kind: 'document', page: null }) },
-          { key: 'changes', label: 'Name and number changes', count: counts.changes, href: base({ kind: 'changes', page: null }) },
-          { key: 'deactivation', label: 'Account closures', count: counts.deactivation, href: base({ kind: 'deactivation', page: null }) },
+          { key: 'all', label: 'All', count: counts?.open, href: base({ kind: null, page: null }) },
+          { key: 'support', label: 'Messages', count: counts?.support, href: base({ kind: 'support', page: null }) },
+          { key: 'document', label: 'Documents', count: counts?.document, href: base({ kind: 'document', page: null }) },
+          { key: 'changes', label: 'Name and number changes', count: counts?.changes, href: base({ kind: 'changes', page: null }) },
+          { key: 'deactivation', label: 'Account closures', count: counts?.deactivation, href: base({ kind: 'deactivation', page: null }) },
         ]}
       />
       <PillRow
@@ -74,13 +74,13 @@ export async function RequestsView({ params }: { params: Params }) {
       {listRes.error ? <LoadError /> : null}
       <div className="col" style={{ gap: 12 }}>
         {rows.length === 0 ? (
-          <div className="tw"><table className="tbl"><tbody><EmptyRow cols={1} text={status === 'open' ? 'Nothing is waiting for you.' : 'Nothing closed yet.'} /></tbody></table></div>
+          <div className="tw"><table className="tbl"><tbody><EmptyRow failed={!!listRes.error} cols={1} text={status === 'open' ? 'Nothing is waiting for you.' : 'Nothing closed yet.'} /></tbody></table></div>
         ) : null}
         <ShowRows noun="requests">
         {rows.map((r) => <RequestCard key={r.id} r={r} url={r.path ? urls[r.path] ?? null : null} avatar={avatars[r.workerId] ?? null} facts={facts[r.id] ?? null} />)}
         </ShowRows>
       </div>
-      <PagerBar shown={rows.length} total={total} page={page} last={lastPage(total)} noun="requests" hrefFor={(p) => base({ page: p })} />
+      <PagerBar failed={!!listRes.error} shown={rows.length} total={total} page={page} last={lastPage(total)} noun="requests" hrefFor={(p) => base({ page: p })} />
     </PortalFrame>
   );
 }

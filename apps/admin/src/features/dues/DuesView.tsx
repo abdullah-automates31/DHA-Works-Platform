@@ -38,7 +38,8 @@ export async function DuesView({ params }: { params: Params }) {
   ]);
   // the same accounts Settings edits and the worker app shows as cards, so this page can never disagree with them
   const payAccounts = parsePayAccounts(accountsRes.error ? null : accountsRes.data);
-  const counts = parseCounts(countsRes.error ? null : countsRes.data);
+  const counts = countsRes.error ? null : parseCounts(countsRes.data); // null: no number on the tabs, never a 0 nobody read
+  const total = (text: string | number) => (listRes.error ? '-' : text);
   const list = parseDuesList(listRes.error ? null : listRes.data);
   // short-lived private links to the payment screenshots on this page (staff only: the bucket is closed to everyone else)
   const proofUrls = await signedProofUrls(supabase, list.pending.map((p) => p.proofPath));
@@ -58,10 +59,10 @@ export async function DuesView({ params }: { params: Params }) {
       right={<SearchBox action="/dues" q={q} placeholder="Find a worker" keep={{ tab: tab === 'owing' ? null : tab }} />}
     >
       <div className="grid4">
-        <div className="card stat"><span>Outstanding</span><b>{rupees(list.totals.owed)}</b></div>
-        <div className="card stat"><span>Overdue</span><b style={list.totals.overdue > 0 ? { color: '#99191A' } : undefined}>{rupees(list.totals.overdue)}</b></div>
-        <div className="card stat"><span>Payments to check</span><b>{list.totals.pending}</b></div>
-        <div className="card stat"><span>Collected this month</span><b>{rupees(list.totals.collectedThisMonth)}</b></div>
+        <div className="card stat"><span>Outstanding</span><b>{total(rupees(list.totals.owed))}</b></div>
+        <div className="card stat"><span>Overdue</span><b style={list.totals.overdue > 0 ? { color: '#99191A' } : undefined}>{total(rupees(list.totals.overdue))}</b></div>
+        <div className="card stat"><span>Payments to check</span><b>{total(list.totals.pending)}</b></div>
+        <div className="card stat"><span>Collected this month</span><b>{total(rupees(list.totals.collectedThisMonth))}</b></div>
       </div>
 
       {list.pending.length > 0 ? (
@@ -86,8 +87,8 @@ export async function DuesView({ params }: { params: Params }) {
         active={tab}
         tabs={[
           { key: 'owing', label: 'Owing', href: base({ tab: null, page: null }) },
-          { key: 'overdue', label: 'Overdue', count: counts.overdueWorkers, href: base({ tab: 'overdue', page: null }) },
-          { key: 'pending', label: 'Payments waiting', count: counts.pendingWorkers ?? undefined, href: base({ tab: 'pending', page: null }) },
+          { key: 'overdue', label: 'Overdue', count: counts?.overdueWorkers, href: base({ tab: 'overdue', page: null }) },
+          { key: 'pending', label: 'Payments waiting', count: counts?.pendingWorkers ?? undefined, href: base({ tab: 'pending', page: null }) },
           { key: 'suspended', label: 'Suspended', href: base({ tab: 'suspended', page: null }) },
           { key: 'all', label: 'All', href: base({ tab: 'all', page: null }) },
         ]}
@@ -97,7 +98,7 @@ export async function DuesView({ params }: { params: Params }) {
         <table className="tbl">
           <thead><tr><th>Worker</th><th>Owes</th><th>Overdue</th><th>Next due</th><th>Waiting</th><th>Paid so far</th><th>Account</th></tr></thead>
           <tbody>
-            {list.rows.length === 0 ? <EmptyRow cols={7} text={q ? 'No worker with dues matches that search.' : EMPTY[tab]} /> : null}
+            {list.rows.length === 0 ? <EmptyRow failed={!!listRes.error} cols={7} text={q ? 'No worker with dues matches that search.' : EMPTY[tab]} /> : null}
             <ShowRows cols={7} noun="workers">
             {list.rows.map((r) => (
               <tr key={r.id}>
@@ -117,7 +118,7 @@ export async function DuesView({ params }: { params: Params }) {
           </tbody>
         </table>
       </div>
-      <PagerBar shown={list.rows.length} total={list.total} page={page} last={lastPage(list.total)} noun="workers" hrefFor={(p) => base({ page: p })} />
+      <PagerBar failed={!!listRes.error} shown={list.rows.length} total={list.total} page={page} last={lastPage(list.total)} noun="workers" hrefFor={(p) => base({ page: p })} />
 
       <div className="card col">
         <h2 className="h2">Where workers pay</h2>

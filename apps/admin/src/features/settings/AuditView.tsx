@@ -46,7 +46,7 @@ export async function AuditView({ params }: { params: AuditParams }) {
         <table className="tbl compact">
           <thead><tr><th>When</th><th>Who</th><th>What</th><th>Record</th><th>Change or reason</th></tr></thead>
           <tbody>
-            {a.rows.length === 0 ? <EmptyRow cols={5} text={active.length > 0 ? 'Nothing matches these filters.' : 'No entries yet.'} /> : null}
+            {a.rows.length === 0 ? <EmptyRow failed={!!error} cols={5} text={active.length > 0 ? 'Nothing matches these filters.' : 'No entries yet.'} /> : null}
             <ShowRows cols={5} noun="entries">
             {a.rows.map((r) => (
               <tr key={r.id}>
@@ -61,7 +61,7 @@ export async function AuditView({ params }: { params: AuditParams }) {
           </tbody>
         </table>
       </div>
-      <PagerBar shown={a.rows.length} total={a.total} page={page} last={lastPage(a.total)} noun="entries" hrefFor={(p) => base({ page: p })} />
+      <PagerBar failed={!!error} shown={a.rows.length} total={a.total} page={page} last={lastPage(a.total)} noun="entries" hrefFor={(p) => base({ page: p })} />
       <ClearAllBar active={active} href="/settings?tab=audit" />
       <div className="mut" style={{ fontSize: 12.5 }}>The log cannot be edited or deleted. Sign-in IP addresses are on the Admin accounts page (they are not stored per action).</div>
     </div>

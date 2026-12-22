@@ -31,7 +31,7 @@ export async function CancellationsView({ params }: { params: { show?: string; p
       />
       {done ? <div className="note g" role="status"><Icon>{ICONS.check}</Icon>{doneText(done, safeJobCode(params.job))}</div> : null}
       {!result.ok ? <LoadError /> : null}
-      {rows.length === 0 ? <div className="card mut">{show === 'pending' ? 'No cancellation request is waiting.' : 'No cancellation requests yet.'}</div> : null}
+      {result.ok && rows.length === 0 ? <div className="card mut">{show === 'pending' ? 'No cancellation request is waiting.' : 'No cancellation requests yet.'}</div> : null}
       <ShowRows noun="requests">
       {rows.map((r) => {
         const st = jobStatus(r.jobStatus);
@@ -58,7 +58,7 @@ export async function CancellationsView({ params }: { params: { show?: string; p
         );
       })}
       </ShowRows>
-      <PagerBar shown={rows.length} total={total} page={page} last={lastPage(total)} noun="requests" hrefFor={(p) => buildHref('/jobs/cancellations', { show: show === 'all' ? 'all' : null, page: p })} />
+      <PagerBar failed={!result.ok} shown={rows.length} total={total} page={page} last={lastPage(total)} noun="requests" hrefFor={(p) => buildHref('/jobs/cancellations', { show: show === 'all' ? 'all' : null, page: p })} />
     </PortalFrame>
   );
 }

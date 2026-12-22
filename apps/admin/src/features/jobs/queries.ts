@@ -8,9 +8,10 @@ import { parseCancellations, parseJobCounts, parseJobDetail, parseJobMoney, pars
 
 type Client = SupabaseClient<Database>;
 
+/** Null when the numbers did not load: the pills then have no number. */
 export async function loadJobCounts(supabase: Client) {
-  const { data } = await supabase.rpc('admin_jobs_counts');
-  return parseJobCounts(data);
+  const { data, error } = await supabase.rpc('admin_jobs_counts');
+  return error ? null : parseJobCounts(data);
 }
 
 export async function loadJobs(supabase: Client, o: { status: JobFilter | null; stage?: JobStage | null; phase: number | null; category: number | null; today: boolean; q: string; page: number; person?: PersonFilter; posted?: string | null }) {

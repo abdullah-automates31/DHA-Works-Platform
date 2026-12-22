@@ -118,8 +118,8 @@ export async function UserView({ id, params }: { id: string; params: { tab?: str
           ) : tab === 'reviews' && reviews ? (
             <>
               {reviewsFailed ? <LoadError /> : null}
-              <ReviewsTable rows={reviews.rows} showWorker={false} empty="No reviews for this worker yet." />
-              <PagerBar shown={reviews.rows.length} total={reviews.total} page={page} last={lastPage(reviews.total)} noun="reviews" hrefFor={(p) => buildHref(`/users/${d.id}`, { tab: 'reviews', page: p })} />
+              <ReviewsTable failed={reviewsFailed} rows={reviews.rows} showWorker={false} empty="No reviews for this worker yet." />
+              <PagerBar failed={reviewsFailed} shown={reviews.rows.length} total={reviews.total} page={page} last={lastPage(reviews.total)} noun="reviews" hrefFor={(p) => buildHref(`/users/${d.id}`, { tab: 'reviews', page: p })} />
             </>
           ) : (
             <>

@@ -7,8 +7,14 @@
 // The header is checked against Vault push_webhook_secret (public.push_webhook_secret_matches, service role only).
 // Function secret: FIREBASE_SERVICE_ACCOUNT (the Firebase service account JSON key).
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase.
-import { createClient } from "@supabase/supabase-js";
-import { parseServiceAccount, send, type SendResult } from "./fcm.ts";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { inBatches, nothing, type Summary } from "./batches.ts";
+import {
+  parseServiceAccount,
+  send,
+  type SendResult,
+  type ServiceAccount,
+} from "./fcm.ts";
 import { isRole, render } from "./templates.ts";
 
 interface NotificationRow {
@@ -71,6 +77,17 @@ Deno.serve(async (req) => {
     return json({ error: "push not configured" }, 503);
   }
 
+  const { total, errors } = await inBatches(ids, (batch) => deliver(db, sa, batch));
+  console.log("send-push", JSON.stringify(total));
+  return errors.length ? json({ ...total, error: errors[0] }, 500) : json(total);
+});
+
+/** One batch: claim the rows, read what their texts need, send, and hand back what could not be sent for now. Throws when nothing could be done. */
+async function deliver(
+  db: SupabaseClient,
+  sa: ServiceAccount,
+  ids: string[],
+): Promise<Summary> {
   // Claim: only rows nobody has handled yet. Concurrent calls cannot claim the same row twice.
   const { data: claimed, error: claimError } = await db
     .from("notifications")
@@ -80,10 +97,10 @@ Deno.serve(async (req) => {
     .select("id, user_id, type, job_id, payload");
   if (claimError) {
     console.error("send-push: claim failed", claimError.code);
-    return json({ error: "claim failed" }, 500);
+    throw new Error("claim failed");
   }
   const rows = (claimed ?? []) as NotificationRow[];
-  if (rows.length === 0) return json({ claimed: 0 });
+  if (rows.length === 0) return nothing();
 
   // Context in a few batched reads.
   const userIds = [...new Set(rows.map((r) => r.user_id))];
@@ -120,7 +137,7 @@ Deno.serve(async (req) => {
         "id",
         rows.map((r) => r.id),
       );
-      return json({ error: "context read failed" }, 500);
+      throw new Error("context read failed");
     }
   }
 
@@ -234,7 +251,7 @@ Deno.serve(async (req) => {
     );
   }
 
-  const summary = {
+  return {
     claimed: rows.length,
     sent,
     failed,
@@ -242,6 +259,4 @@ Deno.serve(async (req) => {
     removedTokens: deadTokens.length,
     retried: release.length,
   };
-  console.log("send-push", JSON.stringify(summary));
-  return json(summary);
-});
+}

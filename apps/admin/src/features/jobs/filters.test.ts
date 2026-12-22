@@ -45,7 +45,7 @@ test('the pages use these links: never a search by name, never all jobs behind a
   assert.match(user, /href=\{personHref\(d\.id\)\}[^>]*>See all jobs</);
   assert.doesNotMatch(user, /\/jobs\?q=/);
   assert.match(read('../../app/(portal)/dashboard/page.tsx'), /href=\{postedHref\(range, customOk\)\}/);
-  assert.match(read('../dues/DuesView.tsx'), /label: 'Payments waiting', count: counts\.pendingWorkers/);
+  assert.match(read('../dues/DuesView.tsx'), /label: 'Payments waiting', count: counts\?\.pendingWorkers/);
 });
 
 test('every link and form of the Jobs list keeps both filters, and each chip removes only its own', () => {

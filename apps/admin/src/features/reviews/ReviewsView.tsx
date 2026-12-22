@@ -24,7 +24,7 @@ export async function ReviewsView({ params }: { params: Params }) {
   ]);
   const list = parseReviews(res.error ? null : res.data);
   const base = (over: Record<string, string | number | null>) => buildHref('/reviews', { stars: stars === 'all' ? null : stars, cat, q, ...over });
-  const label: Record<string, string> = { all: 'All', '5': '5 stars', '4': '4 stars', '3': '3 stars', low: '2 stars or less', hidden: `Hidden ${list.hidden}` };
+  const label: Record<string, string> = { all: 'All', '5': '5 stars', '4': '4 stars', '3': '3 stars', low: '2 stars or less', hidden: res.error ? 'Hidden' : `Hidden ${list.hidden}` };
   const activeFilters = [
     q ? `"${q}"` : null,
     stars !== 'all' ? (stars === 'hidden' ? 'Hidden' : label[stars]) ?? null : null,
@@ -52,8 +52,8 @@ export async function ReviewsView({ params }: { params: Params }) {
         }
       />
       {res.error ? <LoadError /> : null}
-      <ReviewsTable rows={list.rows} empty={q || stars !== 'all' || cat ? 'No review matches.' : 'No reviews yet.'} />
-      <PagerBar shown={list.rows.length} total={list.total} page={page} last={lastPage(list.total)} noun="reviews" hrefFor={(p) => base({ page: p })} />
+      <ReviewsTable failed={!!res.error} rows={list.rows} empty={q || stars !== 'all' || cat ? 'No review matches.' : 'No reviews yet.'} />
+      <PagerBar failed={!!res.error} shown={list.rows.length} total={list.total} page={page} last={lastPage(list.total)} noun="reviews" hrefFor={(p) => base({ page: p })} />
       <ClearAllBar active={activeFilters} href="/reviews" />
     </PortalFrame>
   );

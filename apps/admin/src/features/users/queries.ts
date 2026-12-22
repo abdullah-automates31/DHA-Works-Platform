@@ -10,9 +10,10 @@ export type UserState = 'all' | 'active' | 'suspended' | 'closed' | 'open_report
 export const USER_STATES: UserState[] = ['all', 'active', 'suspended', 'closed', 'open_reports'];
 export const parseUserState = (v: unknown): UserState => (USER_STATES as unknown[]).includes(v) ? (v as UserState) : 'all';
 
+/** Null when the numbers did not load: the tabs then have no number. */
 export async function loadUserCounts(supabase: Client) {
-  const { data } = await supabase.rpc('admin_users_counts');
-  return parseUserCounts(data);
+  const { data, error } = await supabase.rpc('admin_users_counts');
+  return error ? null : parseUserCounts(data);
 }
 
 export async function loadUsers(supabase: Client, o: { role: 'worker' | 'resident'; state: UserState; phase: number | null; q: string; page: number }) {

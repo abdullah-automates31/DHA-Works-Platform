@@ -43,8 +43,8 @@ export async function UsersView({ params }: { params: Params }) {
       <TabBar
         active={role}
         tabs={[
-          { key: 'worker', label: 'Workers', count: counts.workers, href: buildHref('/users', { state: state === 'all' ? null : state, phase, q }) },
-          { key: 'resident', label: 'Residents', count: counts.residents, href: buildHref('/users', { role: 'resident', state: state === 'all' ? null : state, phase, q }) },
+          { key: 'worker', label: 'Workers', count: counts?.workers, href: buildHref('/users', { state: state === 'all' ? null : state, phase, q }) },
+          { key: 'resident', label: 'Residents', count: counts?.residents, href: buildHref('/users', { role: 'resident', state: state === 'all' ? null : state, phase, q }) },
         ]}
       />
       <PillRow
@@ -71,7 +71,7 @@ export async function UsersView({ params }: { params: Params }) {
             </tr>
           </thead>
           <tbody>
-            {rows.length === 0 ? <EmptyRow cols={isWorker ? 8 : 6} text={q || state !== 'all' || phase ? 'Nobody matches these filters.' : 'No approved users yet.'} /> : null}
+            {rows.length === 0 ? <EmptyRow failed={!result.ok} cols={isWorker ? 8 : 6} text={q || state !== 'all' || phase ? 'Nobody matches these filters.' : 'No approved users yet.'} /> : null}
             <ShowRows cols={isWorker ? 8 : 6} noun="people">
             {rows.map((r) => (
               <tr key={r.id}>
@@ -103,7 +103,7 @@ export async function UsersView({ params }: { params: Params }) {
           </tbody>
         </table>
       </div>
-      <PagerBar shown={rows.length} total={total} page={page} last={lastPage(total)} noun={isWorker ? 'workers' : 'residents'} hrefFor={(p) => base({ page: p })} />
+      <PagerBar failed={!result.ok} shown={rows.length} total={total} page={page} last={lastPage(total)} noun={isWorker ? 'workers' : 'residents'} hrefFor={(p) => base({ page: p })} />
       <ClearAllBar active={activeFilters} href={buildHref('/users', { role: isWorker ? null : 'resident' })} />
     </PortalFrame>
   );

@@ -50,8 +50,9 @@ export async function JobsView({ params }: { params: Params }) {
     category ? (options.categories.find((c) => c.id === category)?.name ?? 'Category') : null,
     today ? 'Posted today' : null,
   ].filter((x): x is string => x !== null);
-  // The numbers count every job, so they are left out while the list is about one person or one period.
-  const pill = (key: string, label: string, n: number) => ({ key, label: chips.length > 0 ? label : `${label} ${n}`, href: key === 'scheduled' || key === 'cash_collected' ? base({ status: null, stage: key, page: null }) : base({ status: key === 'all' ? null : key, stage: null, page: null }) });
+  const by = (s: string) => counts?.byStatus[s] ?? 0;
+  // The numbers count every job, so they are left out while the list is about one person or one period, and when they did not load.
+  const pill = (key: string, label: string, n: number) => ({ key, label: chips.length > 0 || !counts ? label : `${label} ${n}`, href: key === 'scheduled' || key === 'cash_collected' ? base({ status: null, stage: key, page: null }) : base({ status: key === 'all' ? null : key, stage: null, page: null }) });
 
   return (
     <PortalFrame
@@ -65,8 +66,8 @@ export async function JobsView({ params }: { params: Params }) {
       <PillRow
         active={status ?? (stage === 'scheduled' || stage === 'cash_collected' ? stage : stage ? 'none' : 'all')}
         pills={[
-          pill('all', 'All', counts.total),
-          ...JOB_FILTERS.map((s) => pill(s, jobStatus(s).label, s === 'scheduled' ? (counts.byStatus.scheduled ?? 0) + (counts.byStatus.accepted ?? 0) : s === 'cash_collected' ? (counts.byStatus.cash_collected ?? 0) + (counts.byStatus.reviewed ?? 0) : (counts.byStatus[s] ?? 0))),
+          pill('all', 'All', counts?.total ?? 0),
+          ...JOB_FILTERS.map((s) => pill(s, jobStatus(s).label, s === 'scheduled' ? by('scheduled') + by('accepted') : s === 'cash_collected' ? by('cash_collected') + by('reviewed') : by(s))),
         ]}
       />
       <form key={`${phase ?? ''}-${category ?? ''}-${today}`} action="/jobs" method="get" className="row wrap g8" style={{ alignItems: 'center' }}>
@@ -79,7 +80,7 @@ export async function JobsView({ params }: { params: Params }) {
         <Select compact autoSubmit width={190} name="cat" ariaLabel="Category" placeholder="All categories" allLabel="All categories" defaultValue={String(category ?? '')} options={options.categories.map((c) => ({ value: String(c.id), label: c.name }))} />
         <AutoSubmitCheckbox name="today" value="1" defaultChecked={today} label="Posted today" />
         <span className="fx" />
-        <Link className="pill" href="/jobs/cancellations">Cancellation requests{counts.cancellationsPending ? ` ${counts.cancellationsPending}` : ''}</Link>
+        <Link className="pill" href="/jobs/cancellations">Cancellation requests{counts?.cancellationsPending ? ` ${counts.cancellationsPending}` : ''}</Link>
       </form>
       {chips.length > 0 ? (
         <div className="row wrap g8" role="group" aria-label="Showing only">
@@ -96,7 +97,7 @@ export async function JobsView({ params }: { params: Params }) {
             <tr><th>Job</th><th>Service</th><th>Resident</th><th>Worker</th><th>Area</th><th>Quote</th><th>Status</th><th>Updated</th><th>Flag</th></tr>
           </thead>
           <tbody>
-            {rows.length === 0 ? <EmptyRow cols={9} text={personText === 'Person not found' ? 'There is no worker or resident behind this link. Remove the filter to see all jobs.' : chips.length > 0 || q || status || stage || phase || category || today ? 'No job matches these filters.' : 'No jobs yet.'} /> : null}
+            {rows.length === 0 ? <EmptyRow failed={!result.ok} cols={9} text={personText === 'Person not found' ? 'There is no worker or resident behind this link. Remove the filter to see all jobs.' : chips.length > 0 || q || status || stage || phase || category || today ? 'No job matches these filters.' : 'No jobs yet.'} /> : null}
             <ShowRows cols={9} noun="jobs">
             {rows.map((j) => {
               const st = jobStatus(j.status);
@@ -124,7 +125,7 @@ export async function JobsView({ params }: { params: Params }) {
           </tbody>
         </table>
       </div>
-      <PagerBar shown={rows.length} total={total} page={page} last={lastPage(total)} noun="jobs" hrefFor={(p) => base({ page: p })} />
+      <PagerBar failed={!result.ok} shown={rows.length} total={total} page={page} last={lastPage(total)} noun="jobs" hrefFor={(p) => base({ page: p })} />
       <ClearAllBar active={activeFilters} href="/jobs" />
     </PortalFrame>
   );

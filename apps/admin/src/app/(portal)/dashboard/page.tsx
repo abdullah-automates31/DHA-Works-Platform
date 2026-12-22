@@ -101,6 +101,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       ) : null}
       {error ? <div className="note red" role="alert">The numbers could not be loaded. Reload the page. If it keeps happening, sign out and in again.</div> : null}
 
+      {/* Without the numbers nothing below is known: no zeros, no "Nothing needs attention". */}
+      {error ? null : (
+      <>
       <div className="grid4">
         <Link className="card stat" href="/workers">
           <span>Workers to review</span>
@@ -256,6 +259,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           </ShowMore>
         </div>
       </div>
+      </>
+      )}
 
       <div className="card col" style={{ gap: 10 }}>
         <div className="row sb wrap">
@@ -280,6 +285,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         ) : null}
       </div>
 
+      {error ? null : (
       <div className="card col" style={{ gap: 4, padding: '20px 20px 8px' }}>
         <div className="row sb wrap" style={{ marginBottom: 4 }}>
           <h2 className="h2">Recent activity</h2>
@@ -311,6 +317,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         })}
         </ShowMore>
       </div>
+      )}
     </PortalFrame>
   );
 }

@@ -11,9 +11,10 @@ type Kind = Database['public']['Enums']['report_kind'];
 const KINDS: Kind[] = ['unsafe', 'cash_price', 'no_show', 'poor_work', 'rude_damage', 'other'];
 export const isKind = (v: unknown): v is Kind => KINDS.includes(v as Kind);
 
+/** Null when the numbers did not load: the page shows "-", never "0 unsafe cases". */
 export async function loadReportCounts(supabase: Client) {
-  const { data } = await supabase.rpc('admin_reports_counts');
-  return parseReportCounts(data);
+  const { data, error } = await supabase.rpc('admin_reports_counts');
+  return error ? null : parseReportCounts(data);
 }
 
 export async function loadReports(supabase: Client, o: { tab: 'open' | 'resolved' | 'all'; kind: Kind | null; q: string; page: number }) {

@@ -24,7 +24,7 @@ export function Stars({ score }: { score: number }) {
 const SHOW_REVIEW_TEXT = false;
 
 /** The review table of A15 and of the reviews tab on a worker's page. */
-export function ReviewsTable({ rows, showWorker = true, empty }: { rows: ReviewRow[]; showWorker?: boolean; empty: string }) {
+export function ReviewsTable({ rows, showWorker = true, empty, failed }: { rows: ReviewRow[]; showWorker?: boolean; empty: string; failed: boolean }) {
   return (
     <div className="tw">
       <table className="tbl">
@@ -32,7 +32,7 @@ export function ReviewsTable({ rows, showWorker = true, empty }: { rows: ReviewR
           <tr>{showWorker ? <th>Worker</th> : null}<th>Rating</th>{SHOW_REVIEW_TEXT ? <th>Review</th> : null}<th>Resident</th><th>Job</th><th>Date</th><th /></tr>
         </thead>
         <tbody>
-          {rows.length === 0 ? <EmptyRow cols={(showWorker ? 7 : 6) - (SHOW_REVIEW_TEXT ? 0 : 1)} text={empty} /> : null}
+          {rows.length === 0 ? <EmptyRow failed={failed} cols={(showWorker ? 7 : 6) - (SHOW_REVIEW_TEXT ? 0 : 1)} text={empty} /> : null}
           <ShowRows cols={(showWorker ? 7 : 6) - (SHOW_REVIEW_TEXT ? 0 : 1)} noun="reviews">
           {rows.map((r) => (
             <tr key={r.id} style={r.hiddenAt ? { opacity: 0.65 } : r.score < 2.5 ? { background: '#FDF1EF' } : undefined}>

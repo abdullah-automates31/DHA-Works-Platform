@@ -44,7 +44,7 @@ export async function QueueView({ role, params }: { role: Role; params: Params }
   const waiting = showsWaiting(tab);
   const columns = isWorker ? 7 : 6;
   const decided = tab === 'approved' || tab === 'rejected';
-  const needsChanges = isWorker ? counts.needs_changes ?? 0 : 0;
+  const needsChanges = isWorker ? counts?.needs_changes ?? 0 : 0;
   const activeFilters = [q ? `"${maskCnicText(q)}"` : null, filter ? (filters.find((x) => x.id === filter)?.label ?? (isWorker ? 'Category' : 'Phase')) : null].filter((x): x is string => x !== null);
 
   return (
@@ -68,7 +68,7 @@ export async function QueueView({ role, params }: { role: Role; params: Params }
         {tabsFor(role).map((t) => (
           <Link key={t.key} className={`tab${t.key === tab ? ' on' : ''}`} href={href(role, { tab: t.key })} aria-current={t.key === tab ? 'page' : undefined}>
             {t.label}
-            <em>{counts[t.key] ?? 0}</em>
+            {counts ? <em>{counts[t.key] ?? 0}</em> : null}
           </Link>
         ))}
       </div>
@@ -134,7 +134,7 @@ export async function QueueView({ role, params }: { role: Role; params: Params }
             {rows.length === 0 ? (
               <tr>
                 <td colSpan={columns} className="mut" style={{ textAlign: 'center', padding: 32 }}>
-                  {q || filter ? 'Nobody matches this search.' : 'Nothing here right now.'}
+                  {!result.ok ? 'Not loaded.' : q || filter ? 'Nobody matches this search.' : 'Nothing here right now.'}
                 </td>
               </tr>
             ) : null}
@@ -184,6 +184,7 @@ export async function QueueView({ role, params }: { role: Role; params: Params }
           </tbody>
         </table>
       </div>
+      {!result.ok ? null : (
       <div className="row sb">
         <span className="mut b" style={{ fontSize: 13 }}>
           Showing {rows.length} of {total}
@@ -193,6 +194,7 @@ export async function QueueView({ role, params }: { role: Role; params: Params }
           {page < last ? <Link className="btn out sm" href={href(role, { tab, q, f: filter, page: page + 1 })}>Next</Link> : null}
         </div>
       </div>
+      )}
       <ClearAllBar active={activeFilters} href={href(role, { tab })} />
     </PortalFrame>
   );

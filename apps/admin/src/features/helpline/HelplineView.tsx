@@ -32,11 +32,11 @@ export async function HelplineView({ params }: { params: Params }) {
     supabase.rpc('admin_helpline_summary'),
     supabase.rpc('admin_helpline_list', { p_range: range, p_callback_only: cb, p_search: q || undefined, p_limit: PAGE_SIZE, p_offset: (page - 1) * PAGE_SIZE }),
   ]);
-  const summary = parseSummary(summaryRes.error ? null : summaryRes.data);
+  const summary = summaryRes.error ? null : parseSummary(summaryRes.data); // null: "-", never "None waiting"
   const { rows, total } = parseCalls(listRes.error ? null : listRes.data);
   const base = (over: Record<string, string | number | null>) => buildHref('/helpline', { range: range === 'today' ? null : range, cb: cb ? '1' : null, q, ...over });
   const activeFilters = [q ? `"${q}"` : null, range === 'week' ? 'This week' : range === 'all' ? 'All' : null, cb ? 'Callback pending' : null].filter((x): x is string => x !== null);
-  const wait = waitText(summary.oldestCallbackSince);
+  const wait = waitText(summary?.oldestCallbackSince ?? null);
 
   return (
     <PortalFrame
@@ -48,9 +48,9 @@ export async function HelplineView({ params }: { params: Params }) {
       right={<SearchBox action="/helpline" q={q} placeholder="Search name, phone or case" keep={{ range: range === 'today' ? null : range, cb: cb ? '1' : null }} />}
     >
       <div className="grid4" style={{ gridTemplateColumns: 'repeat(3,minmax(0,1fr))' }}>
-        <div className="card stat"><span>Calls today</span><b>{summary.callsToday}</b><span><Chip tone="ok">{summary.answeredToday} answered</Chip></span></div>
-        <div className="card stat"><span>Callbacks pending</span><b>{summary.callbacksPending}</b><span>{wait ? <Chip tone="red">{wait}</Chip> : <Chip tone="ok">None waiting</Chip>}</span></div>
-        <div className="card stat"><span>Calls that became cases</span><b>{summary.casesMonth}</b><span>This month{summary.unsafeCasesMonth ? ` · ${summary.unsafeCasesMonth} unsafe` : ''}</span></div>
+        <div className="card stat"><span>Calls today</span><b>{summary?.callsToday ?? '-'}</b><span>{summary ? <Chip tone="ok">{summary.answeredToday} answered</Chip> : 'Not loaded'}</span></div>
+        <div className="card stat"><span>Callbacks pending</span><b>{summary?.callbacksPending ?? '-'}</b><span>{!summary ? 'Not loaded' : wait ? <Chip tone="red">{wait}</Chip> : <Chip tone="ok">None waiting</Chip>}</span></div>
+        <div className="card stat"><span>Calls that became cases</span><b>{summary?.casesMonth ?? '-'}</b><span>{summary ? `This month${summary.unsafeCasesMonth ? ` · ${summary.unsafeCasesMonth} unsafe` : ''}` : 'Not loaded'}</span></div>
       </div>
 
       <div className="split" style={{ gridTemplateColumns: 'minmax(0,1fr) 360px', alignItems: 'start' }}>
@@ -65,7 +65,7 @@ export async function HelplineView({ params }: { params: Params }) {
             <table className="tbl compact">
               <thead><tr><th>Time</th><th>Caller</th><th>Reason</th><th>Linked</th><th>Outcome</th></tr></thead>
               <tbody>
-                {rows.length === 0 ? <EmptyRow cols={5} text={q || cb ? 'No call matches.' : 'No calls logged in this period.'} /> : null}
+                {rows.length === 0 ? <EmptyRow failed={!!listRes.error} cols={5} text={q || cb ? 'No call matches.' : 'No calls logged in this period.'} /> : null}
                 <ShowRows cols={5} noun="calls">
                 {rows.map((c) => {
                   const oc = outcomeChip(c);
@@ -93,7 +93,7 @@ export async function HelplineView({ params }: { params: Params }) {
               </tbody>
             </table>
           </div>
-          <PagerBar shown={rows.length} total={total} page={page} last={lastPage(total)} noun="calls" hrefFor={(p) => base({ page: p })} />
+          <PagerBar failed={!!listRes.error} shown={rows.length} total={total} page={page} last={lastPage(total)} noun="calls" hrefFor={(p) => base({ page: p })} />
         </div>
         <LogCallForm />
       </div>

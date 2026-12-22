@@ -9,9 +9,10 @@ import { bucketFor, PAGE_SIZE, type Role, type Tab } from './rules.ts';
 type Client = SupabaseClient<Database>;
 const SIGNED_URL_SECONDS = 300; // short on purpose: these are identity documents
 
-export async function loadCounts(supabase: Client, role: Role): Promise<Record<string, number>> {
-  const { data } = await supabase.rpc('admin_verification_counts', { p_role: role });
-  return parseCounts(data);
+/** Null when the numbers did not load: the tabs then have no number. */
+export async function loadCounts(supabase: Client, role: Role): Promise<Record<string, number> | null> {
+  const { data, error } = await supabase.rpc('admin_verification_counts', { p_role: role });
+  return error ? null : parseCounts(data);
 }
 
 export async function loadQueue(supabase: Client, o: { role: Role; tab: Tab; q: string; filter: number | null; page: number }) {

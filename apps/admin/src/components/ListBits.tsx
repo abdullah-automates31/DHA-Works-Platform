@@ -39,7 +39,8 @@ export function SearchBox({ action, q, placeholder, keep }: { action: string; q:
   );
 }
 
-export function PagerBar({ shown, total, page, last, hrefFor, noun }: { shown: number; total: number; page: number; last: number; hrefFor: (page: number) => string; noun: string }) {
+export function PagerBar({ shown, total, page, last, hrefFor, noun, failed = false }: { shown: number; total: number; page: number; last: number; hrefFor: (page: number) => string; noun: string; failed?: boolean }) {
+  if (failed) return null; // "Showing 0 of 0" would be a number nobody read
   return (
     <div className="row sb">
       <span className="mut b" style={{ fontSize: 13 }}>Showing {shown} of {total} {noun}</span>
@@ -71,10 +72,11 @@ export function LoadError() {
   return <div className="note red" role="alert">The list could not be loaded. Reload the page. If it keeps happening, sign out and in again.</div>;
 }
 
-export function EmptyRow({ cols, text }: { cols: number; text: string }) {
+/** `failed`: the list did not load, so nobody knows whether it is empty. Never say "nothing is waiting" then (guard: components/failedLists.test.ts). */
+export function EmptyRow({ cols, text, failed = false }: { cols: number; text: string; failed?: boolean }) {
   return (
     <tr>
-      <td colSpan={cols} className="mut" style={{ textAlign: 'center', padding: 32 }}>{text}</td>
+      <td colSpan={cols} className="mut" style={{ textAlign: 'center', padding: 32 }}>{failed ? 'Not loaded.' : text}</td>
     </tr>
   );
 }

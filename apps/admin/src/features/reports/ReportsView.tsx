@@ -22,7 +22,7 @@ export async function ReportsView({ params }: { params: Params }) {
   const { rows, total } = result.list;
   const base = (over: Record<string, string | number | null>) => buildHref('/reports', { tab: tab === 'open' ? null : tab, kind, q, ...over });
   const activeFilters = [q ? `"${q}"` : null, kind ? reportKind(kind).label : null].filter((x): x is string => x !== null);
-  const diff = counts.resolvedThisWeek - counts.resolvedLastWeek;
+  const diff = counts ? counts.resolvedThisWeek - counts.resolvedLastWeek : 0;
 
   return (
     <PortalFrame
@@ -36,9 +36,9 @@ export async function ReportsView({ params }: { params: Params }) {
       <TabBar
         active={tab}
         tabs={[
-          { key: 'open', label: 'Open', count: counts.open, href: buildHref('/reports', { kind, q }) },
-          { key: 'resolved', label: 'Resolved', count: counts.resolved, href: buildHref('/reports', { tab: 'resolved', kind, q }) },
-          { key: 'all', label: 'All', count: counts.all, href: buildHref('/reports', { tab: 'all', kind, q }) },
+          { key: 'open', label: 'Open', count: counts?.open, href: buildHref('/reports', { kind, q }) },
+          { key: 'resolved', label: 'Resolved', count: counts?.resolved, href: buildHref('/reports', { tab: 'resolved', kind, q }) },
+          { key: 'all', label: 'All', count: counts?.all, href: buildHref('/reports', { tab: 'all', kind, q }) },
         ]}
       />
       <PillRow
@@ -55,7 +55,7 @@ export async function ReportsView({ params }: { params: Params }) {
             </tr>
           </thead>
           <tbody>
-            {rows.length === 0 ? <EmptyRow cols={8} text={q || kind ? 'No case matches this search.' : tab === 'open' ? 'No open cases. Nothing needs attention.' : 'Nothing here.'} /> : null}
+            {rows.length === 0 ? <EmptyRow failed={!result.ok} cols={8} text={q || kind ? 'No case matches this search.' : tab === 'open' ? 'No open cases. Nothing needs attention.' : 'Nothing here.'} /> : null}
             <ShowRows cols={8} noun="cases">
             {rows.map((r) => {
               const k = reportKind(r.kind);
@@ -78,15 +78,15 @@ export async function ReportsView({ params }: { params: Params }) {
           </tbody>
         </table>
       </div>
-      <PagerBar shown={rows.length} total={total} page={page} last={lastPage(total)} noun="cases" hrefFor={(p) => base({ page: p })} />
+      <PagerBar failed={!result.ok} shown={rows.length} total={total} page={page} last={lastPage(total)} noun="cases" hrefFor={(p) => base({ page: p })} />
 
       <div className="note y"><Icon>{ICONS.info}</Icon>Reports can be sent from the day a job starts until shortly after it is completed. Unsafe cases should be called back immediately.</div>
 
       <div className="grid4">
-        <div className="card stat"><span>Resolved this week</span><b>{counts.resolvedThisWeek}</b><span>{diff === 0 ? 'Same as last week' : diff > 0 ? `${diff} more than last week` : `${-diff} fewer than last week`}</span></div>
-        <div className="card stat"><span>Time to first call</span><b>{counts.firstCallMinutes === null ? '-' : `${counts.firstCallMinutes} min`}</b><span>On unsafe cases, this month</span></div>
-        <div className="card stat"><span>Unsafe cases</span><b>{counts.unsafeMonth}</b><span>This month, {counts.unsafeOpen} still open</span></div>
-        <div className="card stat"><span>Cash disputes</span><b>{counts.cashDisputesMonth}</b><span>This month</span></div>
+        <div className="card stat"><span>Resolved this week</span><b>{counts?.resolvedThisWeek ?? '-'}</b><span>{!counts ? 'Not loaded' : diff === 0 ? 'Same as last week' : diff > 0 ? `${diff} more than last week` : `${-diff} fewer than last week`}</span></div>
+        <div className="card stat"><span>Time to first call</span><b>{typeof counts?.firstCallMinutes === 'number' ? `${counts.firstCallMinutes} min` : '-'}</b><span>On unsafe cases, this month</span></div>
+        <div className="card stat"><span>Unsafe cases</span><b>{counts?.unsafeMonth ?? '-'}</b><span>{counts ? `This month, ${counts.unsafeOpen} still open` : 'Not loaded'}</span></div>
+        <div className="card stat"><span>Cash disputes</span><b>{counts?.cashDisputesMonth ?? '-'}</b><span>{counts ? 'This month' : 'Not loaded'}</span></div>
       </div>
       <ClearAllBar active={activeFilters} href={buildHref('/reports', { tab: tab === 'open' ? null : tab })} />
     </PortalFrame>
