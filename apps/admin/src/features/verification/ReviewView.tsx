@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { DocFile } from '@/components/DocFile';
 import { ActionForm } from '@/components/FormKit';
 import { PortalFrame } from '@/components/PortalFrame';
 import { Avatar, Chip, Icon, ICONS } from '@/components/ui';
@@ -23,11 +24,8 @@ function DocTile({ type, doc, urls, height, detail, open }: { type: DocType; doc
   const chip = doc ? docCheckChip(check) : null;
   return (
     <div className="col g8">
-      {url ? (
-        <a href={url} target="_blank" rel="noopener noreferrer" className="doc" style={{ height, overflow: 'hidden' }} aria-label={`Open ${DOC_LABEL[type]} full size`}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={url} alt={DOC_LABEL[type]} loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-        </a>
+      {doc && url ? (
+        <DocFile path={doc.path} url={url} label={DOC_LABEL[type]} height={height} />
       ) : (
         <div className="doc" style={{ height }}>{doc ? 'Could not load' : 'Not uploaded'}</div>
       )}

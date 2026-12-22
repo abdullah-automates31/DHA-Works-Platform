@@ -201,6 +201,11 @@ export function searchText(value: unknown): string {
   return (typeof value === 'string' ? value : '').trim().slice(0, 80);
 }
 
+/** Whether a stored file is a PDF, by its name (the apps name every upload after its type). */
+export function isPdf(path: string | null | undefined): boolean {
+  return /\.pdf$/i.test(path ?? '');
+}
+
 /** An address with only the parameters that carry a value. */
 export function buildHref(base: string, params: Record<string, string | number | null | undefined | false>): string {
   const sp = new URLSearchParams();

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { workerDueCounts, METHODS, methodLabel, parseCounts, parseDuesList, parseRupees, parsePayAccounts, parseTab, parseWorkerDues, payAccountsFromForm, safeProofPath, whenText, lastPayments } from './parse.ts';
+import { workerDueCounts, METHODS, methodLabel, parseCounts, parseDuesList, parseRupees, parsePayAccounts, parseTab, parseWorkerDues, payAccountsFromForm, queueNote, safeProofPath, whenText, lastPayments } from './parse.ts';
 
 const A = '00000000-0000-0000-0000-0000000000a1';
 const B = '00000000-0000-0000-0000-0000000000b1';
@@ -13,6 +13,13 @@ test('the tab comes from the address; anything else is "owing"', () => {
   assert.equal(parseTab('suspended'), 'suspended');
   assert.equal(parseTab('weird'), 'owing');
   assert.equal(parseTab(undefined), 'owing');
+});
+
+test('the queue says when more payments wait than it shows', () => {
+  assert.equal(queueNote(0, 0), null);
+  assert.equal(queueNote(50, 50), null);
+  assert.equal(queueNote(3, 0), null, 'a missing total says nothing');
+  assert.match(queueNote(50, 63) ?? '', /^63 payments are waiting\. These are the oldest 50;/);
 });
 
 test('the sidebar counts', () => {

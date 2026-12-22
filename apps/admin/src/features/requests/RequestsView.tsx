@@ -1,3 +1,4 @@
+import { DocFile } from '@/components/DocFile';
 import { ActionForm, ButtonForm } from '@/components/FormKit';
 import { EmptyRow, LoadError, PagerBar, PillRow, TabBar } from '@/components/ListBits';
 import { ShowRows } from '@/components/ShowRows';
@@ -115,14 +116,7 @@ function RequestCard({ r, url, avatar, facts }: { r: RequestRow; url: string | n
           <div className="xb">{docLabel(r.docType)}</div>
           {url ? (
             <div className="row g8">
-              {/\.pdf$/i.test(r.path ?? '') ? (
-                <a className="btn soft" href={url} target="_blank" rel="noopener noreferrer">Open the PDF</a>
-              ) : (
-                <a href={url} target="_blank" rel="noopener noreferrer" className="doc" style={{ width: 140, height: 140, overflow: 'hidden' }} aria-label={`Open ${docLabel(r.docType)} full size`}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={url} alt={docLabel(r.docType)} loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                </a>
-              )}
+              <DocFile path={r.path ?? ''} url={url} label={docLabel(r.docType)} height={140} width={140} />
             </div>
           ) : <div className="mut" style={{ fontSize: 13 }}>The file link is only made for open requests.</div>}
           {r.reply ? <div className="note" style={{ padding: '10px 12px', fontSize: 13 }}><b>Reason given:</b> {r.reply}</div> : null}

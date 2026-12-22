@@ -251,7 +251,8 @@ export async function SettingsView({ tab, params = {}, deleted, done }: { tab?: 
                   <h2 className="h2">Where workers pay DHA</h2>
                   <div className="mut" style={{ fontSize: 13, marginTop: 4 }}>Each account is its own card in My Dues in the worker app. Workers pay to one of them, then enter the transaction ID and attach a screenshot.</div>
                 </div>
-                {payAccounts.length === 0 ? <div className="mut" style={{ fontSize: 13 }}>No accounts yet. Workers are told to contact support until you add one.</div> : null}
+                {accountsRes?.error ? <LoadError /> : null}
+                {payAccounts.length === 0 && !accountsRes?.error ? <div className="mut" style={{ fontSize: 13 }}>No accounts yet. Workers are told to contact support until you add one.</div> : null}
                 {payAccounts.map((a) => (
                   <div key={a.id} className="row g8" style={{ alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
                     <div>
@@ -261,7 +262,7 @@ export async function SettingsView({ tab, params = {}, deleted, done }: { tab?: 
                     <ConfirmAction action={removePayAccountAction} hidden={{ accountId: a.id }} trigger="Remove" title={`Remove ${payMethodLabel(a.method)}${a.label ? ` - ${a.label}` : ''}: ${a.number}?`} text={REMOVE_PAY_ACCOUNT_HELP} confirm="Remove account" pending="Removing..." />
                   </div>
                 ))}
-                {payAccounts.length < MAX_PAY_ACCOUNTS ? (
+                {!accountsRes?.error && payAccounts.length < MAX_PAY_ACCOUNTS ? (
                   <div className="col" style={{ gap: 8 }}>
                     <div style={{ fontWeight: 800 }}>Add an account</div>
                     <ActionForm
@@ -283,7 +284,8 @@ export async function SettingsView({ tab, params = {}, deleted, done }: { tab?: 
                   <h2 className="h2">Extra note (optional)</h2>
                   <div className="mut" style={{ fontSize: 13, marginTop: 4 }}>A short line shown under the accounts, for example office hours for cash payments.</div>
                 </div>
-                <ActionForm action={savePayToAction} submit="Save note" fields={[{ name: 'text', label: 'Note', kind: 'textarea', defaultValue: payToText, maxLength: 500, rows: 3 }]} resetOnOk={false} />
+                {/* Never an empty box for a note that did not load: saving it would erase the note workers see. */}
+                {payTo?.error ? <div className="note red" role="alert">The saved note could not be loaded, so it cannot be changed right now. Workers still see it. Reload the page to try again.</div> : <ActionForm action={savePayToAction} submit="Save note" fields={[{ name: 'text', label: 'Note', kind: 'textarea', defaultValue: payToText, maxLength: 500, rows: 3 }]} resetOnOk={false} />}
               </div>
               <Facts
                 title="Fixed rules"

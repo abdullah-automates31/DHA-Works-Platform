@@ -36,6 +36,11 @@ export type PendingPayment = { id: string; workerId: string; workerName: string;
 
 export type DuesTotals = { owed: number; overdue: number; pending: number; collectedThisMonth: number };
 
+/** The queue brings only the oldest payments (50). When more are waiting, staff must be told, and where the rest are. */
+export function queueNote(shown: number, waiting: number): string | null {
+  return shown > 0 && waiting > shown ? `${waiting} payments are waiting. These are the oldest ${shown}; the next ones appear as you confirm or reject these.` : null;
+}
+
 export type DuesList = { total: number; rows: DuesRow[]; totals: DuesTotals; pending: PendingPayment[]; payTo: string };
 
 export function parseDuesList(json: unknown): DuesList {

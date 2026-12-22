@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ago, buildHref, dateOnly, dateTime, firstName, jobStatus, lastPage, pageNumber, parseJobFilter, phoneText, progressDone, reportKind, rupees, searchText, sentence, telHref, timeOnly, underReviewText } from './format.ts';
+import { isPdf, ago, buildHref, dateOnly, dateTime, firstName, jobStatus, lastPage, pageNumber, parseJobFilter, phoneText, progressDone, reportKind, rupees, searchText, sentence, telHref, timeOnly, underReviewText } from './format.ts';
 import { isUuid, num, page, safePath } from './json.ts';
 
 const now = new Date('2026-11-07T12:00:00Z');
@@ -104,4 +104,11 @@ test('checked readers never trust the reply', () => {
   const p = page({ total: 5, rows: [{ a: 1 }, null, 'x', { a: 2 }] }, (r) => (typeof r.a === 'number' ? r.a : null));
   assert.deepEqual(p, { total: 5, rows: [1, 2] });
   assert.deepEqual(page('garbage', () => 1), { total: 0, rows: [] });
+});
+
+test('a PDF is known by its name', () => {
+  assert.equal(isPdf('u/police_cert-1-a.pdf'), true);
+  assert.equal(isPdf('u/police_cert-1-a.PDF'), true);
+  assert.equal(isPdf('u/pdf-1.jpg'), false);
+  assert.equal(isPdf(null), false);
 });

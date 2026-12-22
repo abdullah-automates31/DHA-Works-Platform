@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { DocFile } from '@/components/DocFile';
 import { ActionForm } from '@/components/FormKit';
 import { LoadError, PagerBar, TabBar } from '@/components/ListBits';
 import { PortalFrame } from '@/components/PortalFrame';
@@ -150,11 +151,8 @@ export async function UserView({ id, params }: { id: string; params: { tab?: str
                     const url = doc ? urls[doc.path] : undefined;
                     return (
                       <div key={t} className="col g8">
-                        {url ? (
-                          <a href={url} target="_blank" rel="noopener noreferrer" className="doc" style={{ height: 120, overflow: 'hidden' }} aria-label={`Open ${DOC_LABEL[t]} full size`}>
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={url} alt={DOC_LABEL[t]} loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                          </a>
+                        {doc && url ? (
+                          <DocFile path={doc.path} url={url} label={DOC_LABEL[t]} height={120} />
                         ) : <div className="doc" style={{ height: 120 }}>{doc ? 'Could not load' : 'Not uploaded'}</div>}
                         <span className="b" style={{ fontSize: 13 }}>{DOC_LABEL[t]}</span>
                       </div>
