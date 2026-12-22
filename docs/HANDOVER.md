@@ -4,6 +4,10 @@ Read this first in a new session. It is the detailed record of where the work st
 
 ## 0. Latest state (22 Dec 2026) - read this before section 1
 
+- **22 Dec 2026, late: portal speed (NEWEST). Migration 0139 on DEV and TEST; monorepo `dev` `147e122`, standalone portal `main` `e2e780f` (live). 0140 to 0142 belong to another session and were NOT on DEV when this was written.**
+  - **Clicks:** nothing moved on screen for 0.3 to 0.5 s (the way to Dublin and back). `components/LinkPending.tsx` marks the clicked link and `portal.css` shows the loading state from that marker (under 10 ms, measured live). **Rule: a new menu, tab, filter or page link contains `<LinkPending />`; a slow part of a page gets its own `Suspense`.**
+  - **System status:** every check fills in alone (an idle Edge Function needs 2 to 3 s to wake up). **0139** `20261222180000_system_status_speed.sql` reads the newest 10,000 scheduler runs instead of all (same answers on DEV, about half the time).
+  - **Menu:** only the links scroll; the Sign out bar lay over Settings.
 - **22 Dec 2026, night: portal failure screens, server health, customer app review (NEWEST). 0136, 0137 and 0138 are on DEV and TEST; `send-push` is deployed on DEV (version 17, by the other session); both portal copies are pushed (`dev` `dd6b44e`, standalone `main` `bcb3431`); next free migration 0139.**
   - **Later the same evening:** **0138** `20261222170000_sequence_privileges.sql` (no app-role rights on sequences; it fixed the red CI database job; its commit message says TEST only, but DEV has it, checked with `supabase migration list`). Portal: the Sign out bar no longer covers the last menu link (`f32256c`); System status opens at once and each check loads on its own (`dd6b44e`).
   - **Three portal mismatches** (jobs by person, jobs by period, Dues waiting count): already done in 0135, live.
