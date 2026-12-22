@@ -90,6 +90,9 @@ jobs:
       - name: send-push
         working-directory: supabase/functions/send-push
         run: deno test
+      - name: storage-cleanup
+        working-directory: supabase/functions/storage-cleanup
+        run: deno test
 
   screenshot-reader:
     name: Screenshot reader tests

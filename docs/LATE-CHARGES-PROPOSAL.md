@@ -6,6 +6,14 @@ first, late charge parked (section 0a). Written 13 Dec 2026 from the owner's bri
 
 ---
 
+> **23 Dec 2026: the quote pause of section 0a is built as migration 0142, on TEST only, and OFF** (`overdue_dues_pause_quotes` = false).
+> Nothing changes for anybody until it is switched on. **No late charge is built.** Values if switched on: 2 days of grace after the
+> due date, any overdue amount (`admin_dues_quote_pause_save`, audited; there is no screen for it yet). New quotes are refused through every path;
+> jobs already quoted, scheduled or started go on, and a sent quote can still be changed. A waiver, a confirmed payment or a waiting payment that
+> covers it lifts the pause at once; a rejected one brings it back. **Before switching it on:** the mentor's decision; a worker
+> build with the new message (older builds show a general error); the My Dues banner; the wording of the 0117 warnings.
+> **Open risk:** a worker could send false payments again and again to stay unpaused until staff reject each one.
+
 ## 0. Read this first: two conflicts with decisions already taken
 
 1. **"No late fee or interest, ever" was decided on 13 Dec 2026 (this morning).** When migration 0117 (stronger overdue warnings)

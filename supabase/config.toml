@@ -438,6 +438,12 @@ enabled = true
 verify_jwt = false
 entrypoint = "./functions/send-push/index.ts"
 
+# Deletes unused stored files; checks its own secret (Vault storage_cleanup_secret). Not deployed; the switch is OFF.
+[functions.storage-cleanup]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/storage-cleanup/index.ts"
+
 # Admin second step (migration 0037): emails a one-time code to the signed-in admin. The JWT check is ON: only a
 # signed-in user reaches it, and the handler reads the user and session from that token (never from the body).
 [functions.admin-2fa]

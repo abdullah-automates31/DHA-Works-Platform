@@ -4,7 +4,12 @@ Read this first in a new session. It is the detailed record of where the work st
 
 ## 0. Latest state (22 Dec 2026) - read this before section 1
 
-- **22 Dec 2026, late: portal speed (NEWEST). Migration 0139 on DEV and TEST; monorepo `dev` `147e122`, standalone portal `main` `e2e780f` (live). 0140 to 0142 belong to another session and were NOT on DEV when this was written (they need the owner's yes); next free migration 0143.**
+- **23 Dec 2026: five backend items (NEWEST). Migrations 0140, 0141, 0142 on TEST only, NOT on DEV (owner's yes needed); next free migration 0143.**
+  - **0140** deletes unused stored files, OFF, function `storage-cleanup` not deployed (SECURITY section 32). **0141** daily table for Analytics Overview: 12 months 1.17 s to 0.48 s on TEST (ANALYTICS 10b). **0142** no new quotes while dues are overdue, OFF (top of LATE-CHARGES-PROPOSAL); the worker app has the message, which needs a new build.
+  - **Customer pull request #33:** crash logging (Android and iOS code; 418 JVM tests, Android compiles; not on a phone, iOS not built).
+  - **Screenshot reader stays OFF:** DEV and TEST have no reader address or secret in Vault, so the 5-minute job `dw-dues-check-retry` sends nothing.
+  - **npm:** 16 advisories left; do not run `npm audit fix` (MVP-READINESS).
+- **22 Dec 2026, late: portal speed. Migration 0139 on DEV and TEST; monorepo `dev` `147e122`, standalone portal `main` `e2e780f` (live). 0140 to 0142 belong to another session and were NOT on DEV when this was written (they need the owner's yes); next free migration 0143.**
   - **Clicks:** nothing moved on screen for 0.3 to 0.5 s (the way to Dublin and back). `components/LinkPending.tsx` marks the clicked link and `portal.css` shows the loading state from that marker (under 10 ms, measured live). **Rule: a new menu, tab, filter or page link contains `<LinkPending />`; a slow part of a page gets its own `Suspense`.**
   - **System status:** every check fills in alone (an idle Edge Function needs 2 to 3 s to wake up). **0139** `20261222180000_system_status_speed.sql` reads the newest 10,000 scheduler runs instead of all (same answers on DEV, about half the time).
   - **Menu:** only the links scroll; the Sign out bar lay over Settings.

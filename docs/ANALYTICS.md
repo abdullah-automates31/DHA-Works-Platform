@@ -467,9 +467,29 @@ run again one by one with 0116 and all passed, so the failure was not reproduced
 
 ---
 
-## 10b. Overview for 12 and 24 months: what is slow, and the design if we need it (22 Dec 2026)
+## 10b. Overview for 12 and 24 months: the daily table (22 and 23 Dec 2026)
 
-**Nothing here is built.** Measured on TEST (free compute, the 40,000-job seed of 10a, 20,000 of them in the last 12 months), middle of 5 runs, ms. Scripts: `scripts/audit/analytics-overview-parts.sql` and `analytics-jobs-parts.sql`.
+**Built as migration 0141 (`20261222200000_analytics_daily_rollup.sql`), on TEST only; DEV needs the owner's yes.** Same answers and same output shape as before: only the Overview branch of `admin_analytics` reads the table. Setting `analytics_rollup_enabled` (true) set to false goes back to the old calculation at once.
+
+Measured on TEST with the 40,000-job seed (`scripts/audit/analytics-rollup-timing.sql`, middle of 3 runs, ms; every answer was identical):
+
+| Overview | Before | After | After, 30 changed days in the last 60 | After, 30 more changed days spread over 2 years |
+|---|---|---|---|---|
+| 7 days | 359 | 246 | 361 | 360 |
+| 30 days | 446 | 263 | 470 | 471 |
+| 12 months | 1,169 | 477 | 636 | **1,957** |
+| 24 months | 1,213 | 485 | 646 | **1,930** |
+
+Filling the whole table took 2.3 to 4.7 s; the nightly run with 30 changed days 1.8 s. **Slower than before in one case:** very many old days changed since the last night (last column). That is not expected in normal use, and the next nightly run clears it.
+
+**What differs from the design below:**
+- **A changed day is never stale.** Triggers on jobs, quotes, job events, cash, reviews, dues and payments mark the Karachi days a change touches; marked days are calculated live until the nightly run (00:20) stores them again. So there is no "last 45 days". Sunday rebuilds everything.
+- **One definition.** `private.analytics_day_metrics` is used to fill the table and for the live days.
+- **Always live:** today, people, quality, fees now, cancelled and expired counts.
+- No category or phase columns: Overview does not show them.
+- Rule: a direct data fix with triggers switched off must be followed by `select private.refresh_analytics_daily(true);`. A new number in Overview goes into `analytics_day_metrics` and `analytics_rollup.test.sql`, which compares 16 periods with the 0111 calculation.
+
+The rest of this section is the study of 22 Dec, kept for the reasons. Measured on TEST (free compute, the 40,000-job seed of 10a, 20,000 of them in the last 12 months), middle of 5 runs, ms. Scripts: `scripts/audit/analytics-overview-parts.sql` and `analytics-jobs-parts.sql`.
 
 | Part of `admin_analytics('overview', ...)` | 12 months: now / before | 24 months: now / before |
 |---|---|---|
@@ -529,7 +549,7 @@ revoke all on private.analytics_daily_state from public, anon, authenticated, se
 | Work and risk | a setting and a short restart; a monthly cost | a migration, tests, two definitions to keep equal |
 | Solves "10 staff at once" (10a) | yes, that is a CPU limit | only partly: Dashboard and lists stay live |
 
-**Recommendation: do nothing now** (DEV has under 200 jobs). For launch choose the compute size first and repeat the 10a tests on it. Build the daily table only if, **on the production compute**, Overview for 12 months takes more than 1 second for one admin (middle of 5 runs), or Analytics pages hit the 8-second limit (error 57014) in normal use. On the free compute 1 second is reached at roughly 1,300 to 1,500 posted jobs a month; look at this again when a month passes 1,000 jobs.
+**Recommendation of 22 Dec (the owner then asked for the table): do nothing now** (DEV has under 200 jobs). For launch choose the compute size first and repeat the 10a tests on it. Build the daily table only if, **on the production compute**, Overview for 12 months takes more than 1 second for one admin (middle of 5 runs), or Analytics pages hit the 8-second limit (error 57014) in normal use. On the free compute 1 second is reached at roughly 1,300 to 1,500 posted jobs a month; look at this again when a month passes 1,000 jobs.
 
 ---
 

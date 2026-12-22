@@ -19,6 +19,7 @@ export type ClaimErrorKey =
   | 'quote.errors.busy'
   | 'quote.errors.busyEta'
   | 'quote.errors.busyEtaFirst'
+  | 'quote.errors.duesOverdue'
   | 'quote.errors.generic';
 
 type Err = { name?: string; message?: string; details?: string | null } | null | undefined;
@@ -28,6 +29,7 @@ export function claimErrorKey(error: Err): ClaimErrorKey {
   if (text.includes('finish the job you have started')) return 'quote.errors.busy'; // old paths refuse a busy worker (0056)
   if (text.includes('on your other quote first')) return 'quote.errors.busyEtaFirst'; // one unanswered quote at a time (0057)
   if (text.includes('tell the customer how long') || text.includes('time left on your current job')) return 'quote.errors.busyEta'; // 0057
+  if (text.includes('until your overdue dha dues are paid')) return 'quote.errors.duesOverdue'; // 0142, switched off by default
   if (text.includes('did not accept your quote')) return 'quote.errors.rejected';
   if (text.includes('already changed this quote')) return 'quote.errors.alreadyChanged';
   if (text.includes('already decided on your quote')) return 'quote.errors.decided';

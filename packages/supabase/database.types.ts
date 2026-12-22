@@ -3071,6 +3071,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      admin_dues_quote_pause_save: {
+        Args: { p_enabled: boolean; p_grace_days: number; p_min_amount: number }
+        Returns: undefined
+      }
       admin_dues_record_payment: {
         Args: {
           p_amount: number
@@ -3628,6 +3632,21 @@ export type Database = {
         Returns: number
       }
       start_job: { Args: { p_job_id: string }; Returns: undefined }
+      storage_cleanup_claim: {
+        Args: { p_limit?: number }
+        Returns: {
+          bucket_id: string
+          name: string
+        }[]
+      }
+      storage_cleanup_secret_matches: {
+        Args: { p_secret: string }
+        Returns: boolean
+      }
+      storage_cleanup_settle: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       submit_deactivation_request: {
         Args: { p_reason: string }
         Returns: string

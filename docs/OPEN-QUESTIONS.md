@@ -364,7 +364,8 @@ Items 2 and 3: owner, 12 Dec: not yet decided.
 
 ## 22 and 23 Dec 2026: after the portal speed work
 
-- **0140 to 0142** (delete unused files, analytics daily table, no new quotes while dues are overdue; another session): not on DEV, each needs the owner's yes. For the quote pause see also LATE-CHARGES-PROPOSAL (the mentor decides).
+- **0140 to 0142** (delete unused files, analytics daily table, no new quotes while dues are overdue): on TEST, not on DEV, each needs the owner's yes. 0140 and 0142 ship OFF; before a switch goes on see SECURITY section 32 and the note at the top of LATE-CHARGES-PROPOSAL (the mentor decides).
+- **Customer pull request #33** (crash logging) waits for Shariq. It merges cleanly with #32; it needs one forced crash on a phone with a release build.
 - **Customer pull request #32** waits for Shariq. It conflicts with #23, #25 and #26, so the merge order matters. Not fixed there: times follow the phone's time zone, not Karachi; a half-filled post form is lost when Android closes the app.
 - **Owner:** look once at Settings > Crash reports and System status; try the customer fixes on a phone.
 - **`dw-cron-history-cleanup`:** must show "Succeeded" after its first night (02:45 on 23 Dec).

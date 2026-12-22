@@ -14,6 +14,7 @@ test('every database refusal maps to a friendly key', () => {
     ['tell the customer how long your current job will take on your other quote first', 'quote.errors.busyEtaFirst'],
     ['the time left on your current job must be between 5 minutes and 3 days', 'quote.errors.busyEta'],
     ['this job has expired', 'quote.errors.expired'],
+    ['new quotes are paused until your overdue DHA dues are paid', 'quote.errors.duesOverdue'],
     ['you have already changed this quote once', 'quote.errors.alreadyChanged'],
     ['the customer already decided on your quote', 'quote.errors.decided'],
     ['the visit must be in the future', 'quote.errors.visit'],

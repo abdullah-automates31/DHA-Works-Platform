@@ -179,11 +179,12 @@ Do the steps in this order. **Owner** = Abdullah, **Claude** = after the owner's
 - CI ran the tests of only two functions; now all four.
 
 **`npm audit` on 22 Dec 2026 (the "0" in the 5 Dec part above is out of date)**
-- Packages the apps use: 17 advisories: 12 high, 4 moderate, 1 low, 0 critical. Report only, nothing was changed.
-- All 12 high ones are one chain in the Expo build tools (`plist`, `simple-plist`, `xcode`, `@expo/config-plugins`), which run while building, not in the installed app. They go away with an Expo update; do not force it.
-- The rest: `css-select`/`css-what` (through `react-native-svg`), `semver`, `minimatch`. Recheck before go-live.
+- **23 Dec: 16 left: 12 high, 3 moderate, 1 low, 0 critical** (17 before; `semver` 6.3.1 to 6.3.2 and 7.8.5 to 7.8.6 fixed in the lockfile only).
+- **Do not run `npm audit fix`, not even without `--force`:** it moves 12 Expo packages and adds React Native 0.88 tools next to ours. `--force` would install Expo 46.
+- All 12 high ones are one chain in the Expo build tools (`plist`, `simple-plist`, `xcode`, `@expo/config-plugins`), which run while building, not in the installed app. No Expo version fixes it today: SDK 58 and the coming 59 still use `xcode` 4, which uses `simple-plist` 1, which uses `plist` 3 (fixed from 5.0.1). Wait for `simple-plist` or `xcode`, then take the matching Expo update.
+- The rest: `css-what`/`css-select` through `react-native-svg` (the only chain inside the installed app; its newest version 15.16.2 still has it) and `minimatch` 11 (low; lint and Expo fingerprint tools). Recheck before go-live.
 
-### Customer app crash logging: outline for a pull request (Shariq's repository, not started)
+### Customer app crash logging: customer pull request #33 (23 Dec 2026, waits for Shariq; not tried on a phone, iOS not built)
 - The database side is live on DEV: `log_client_error(p_app, p_kind, p_message, p_stack, p_route, p_version, p_platform, p_variant)`. Send `p_app = 'customer'` and `p_kind` = `render`, `js` or `fatal` (for Kotlin: `fatal` for a crash, `js` for a caught error).
 - One small class in the core module. `Thread.setDefaultUncaughtExceptionHandler` saves the error in private storage and then calls the earlier handler; send it at the next start once the person is signed in. iOS needs its own hook (`setUnhandledExceptionHook`).
 - Never send names, phone numbers, addresses, CNIC, tokens or request bodies. Cut the message to 500 and the stack to 4,000 characters.

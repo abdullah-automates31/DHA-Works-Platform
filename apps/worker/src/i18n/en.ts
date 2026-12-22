@@ -404,6 +404,7 @@ export const en = {
       busy: 'Finish the job you have started before taking another one.',
       busyEta: 'Enter how long your current job will take, from 5 minutes up to 3 days.',
       busyEtaFirst: 'You still need to tell another customer how long your current job will take. Open that job first.',
+      duesOverdue: 'New quotes are paused until your overdue DHA dues are paid. Open My Dues to pay. Jobs you already have are not affected.',
     },
   },
   visit: {
