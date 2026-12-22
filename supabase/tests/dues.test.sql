@@ -411,7 +411,7 @@ select throws_ok($$select public.admin_dues_pay_accounts_save('[{"method":"jazzc
 select throws_ok($$select public.admin_dues_pay_accounts_save('[{"method":"jazzcash","title":"a","number":"123"},{"method":"jazzcash","title":"a","number":"123"},{"method":"jazzcash","title":"a","number":"123"},{"method":"jazzcash","title":"a","number":"123"},{"method":"jazzcash","title":"a","number":"123"},{"method":"jazzcash","title":"a","number":"123"},{"method":"jazzcash","title":"a","number":"123"}]'::jsonb)$$, 'P0001', 'at most 6 accounts', 'no more than six accounts');
 select lives_ok($$select public.admin_dues_pay_accounts_save('[{"method":"easypaisa","title":"DHA Works","number":"0300 1234567"},{"method":"bank","label":"HBL","title":"DHA Works (Pvt) Ltd","number":"PK36HABB0000001234567890"}]'::jsonb)$$, 'staff save two accounts');
 select is(jsonb_array_length(public.admin_dues_pay_accounts()), 2, 'staff read them back');
-select is(tests.q('select count(*) from public.audit_log where action = ''dues_pay_accounts_saved'''), '1', 'the change is audited');
+select is(tests.q('select count(*) from public.audit_log where actor_id in (''00000000-0000-0000-0000-0000000000c1'', ''00000000-0000-0000-0000-0000000000c2'') and action = ''dues_pay_accounts_saved'''), '1', 'the change is audited');
 select tests.back();
 update public.app_settings set value = 'true'::jsonb where key = 'helpline_enabled';
 update public.app_settings set value = '"1092"'::jsonb where key = 'helpline_number';

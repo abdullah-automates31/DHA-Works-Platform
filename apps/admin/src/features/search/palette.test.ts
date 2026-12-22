@@ -41,6 +41,14 @@ test('a job opens the job page, a person opens the user page', () => {
   assert.equal(hrefFor(worker), '/users/w1');
 });
 
+test('a person who is not approved opens the review page, not a user page that does not exist', () => {
+  const [, worker, resident] = flatten(parseQuick(sample));
+  assert.ok(worker?.kind === 'worker' && resident);
+  assert.equal(hrefFor(resident), '/residents/r1'); // pending
+  for (const verification of ['pending', 'visit_hq', 'needs_changes', 'rejected']) assert.equal(hrefFor({ ...worker, verification }), '/workers/w1');
+  assert.equal(hrefFor({ ...worker, verification: 'incomplete' }), '/search?q=W-2001'); // nothing sent yet: no review page either
+});
+
 test('Ctrl+K and Cmd+K open the palette; other keys do not', () => {
   const k = { key: 'k', ctrlKey: false, metaKey: false, altKey: false, shiftKey: false };
   assert.equal(isShortcut({ ...k, ctrlKey: true }), true);

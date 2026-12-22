@@ -37,8 +37,13 @@ export function flatten(r: QuickResults): QuickItem[] {
   return [...r.jobs, ...r.workers, ...r.residents];
 }
 
+/** An approved person has a user page; an applicant has a review page; someone who has not sent an application yet has neither. */
 export function hrefFor(item: QuickItem): string {
-  return item.kind === 'job' ? `/jobs/${encodeURIComponent(item.id)}` : `/users/${encodeURIComponent(item.id)}`;
+  const id = encodeURIComponent(item.id);
+  if (item.kind === 'job') return `/jobs/${id}`;
+  if (item.verification === 'approved' || item.verification === '') return `/users/${id}`;
+  if (item.verification === 'incomplete') return `/search?q=${encodeURIComponent(item.code ?? item.name)}`;
+  return `/${item.kind}s/${id}`;
 }
 
 /** Arrow keys wrap around; with no results the index stays -1. */

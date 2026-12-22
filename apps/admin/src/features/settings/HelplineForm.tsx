@@ -1,16 +1,16 @@
 'use client';
 
-import { useActionState } from 'react';
-import type { ActionState } from '@/lib/action';
+import { useKeepTyped } from '@/components/keepTyped';
 import { saveSettingsAction } from './actions';
-
-const initial: ActionState = {};
 
 /** Helpline number and show/hide for each app, plus the report and review windows. Saved together with one button. */
 export function HelplineForm({ number, customerEnabled, workerEnabled, reportDays, reviewDays }: { number: string; customerEnabled: boolean; workerEnabled: boolean; reportDays: number; reviewDays: number }) {
-  const [state, run, pending] = useActionState(saveSettingsAction, initial);
+  const { ref, state, run, pending } = useKeepTyped(saveSettingsAction);
+  // What this page shows as saved now. The database refuses the save if another admin has changed any of it since (migration 0132).
+  const expected = JSON.stringify({ helpline_number: number, helpline_enabled: customerEnabled, helpline_worker_enabled: workerEnabled, report_window_days: reportDays, review_window_days: reviewDays });
   return (
-    <form action={run} className="col" style={{ gap: 20 }}>
+    <form ref={ref} action={run} className="col" style={{ gap: 20 }}>
+      <input type="hidden" name="expected" value={expected} />
       <section className="card col" style={{ gap: 14 }}>
         <div>
           <h2 className="h2">Helpline</h2>

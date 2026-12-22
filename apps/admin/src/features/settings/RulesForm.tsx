@@ -16,7 +16,14 @@ const initial: ActionState = {};
  */
 export function RulesForm({ group, rules }: { group: 'jobs' | 'workers' | 'dues'; rules: Rule[] }) {
   const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(rules.map((r) => [r.key, String(r.value)])));
-  const [state, run, pending] = useActionState(saveRulesAction, initial);
+  // The saved values this form started from. They stay as they were even if the page refreshes behind the form, so a save can never
+  // quietly undo what another admin changed meanwhile: the database compares them and refuses (migration 0132).
+  const [base, setBase] = useState<Record<string, number>>(() => Object.fromEntries(rules.map((r) => [r.key, r.value])));
+  const [state, run, pending] = useActionState(async (prev: ActionState, formData: FormData) => {
+    const result = await saveRulesAction(prev, formData);
+    if (result.ok) setBase(Object.fromEntries(rules.map((r) => [r.key, Number(formData.get(r.key))])));
+    return result;
+  }, initial);
   const dirty = rulesDirty(rules, values);
   const problem = dirty ? checkRules(group, rules, values) : null;
   const notDefault = rules.some((r) => Number(values[r.key]) !== r.def);
@@ -27,6 +34,7 @@ export function RulesForm({ group, rules }: { group: 'jobs' | 'workers' | 'dues'
   return (
     <form action={run} className="col" style={{ gap: 16 }} noValidate>
       <input type="hidden" name="group" value={group} />
+      <input type="hidden" name="expected" value={JSON.stringify(base)} />
       <div className="card col" style={{ gap: 0 }}>
         {notDefault ? (
           <div className="row sb" style={{ paddingBottom: 12 }}>

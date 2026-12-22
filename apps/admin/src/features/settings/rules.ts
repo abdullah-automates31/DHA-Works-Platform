@@ -242,3 +242,16 @@ export const REMOVE_PAY_ACCOUNT_HELP = 'Workers will no longer see this account 
 export const CANCEL_INVITE_HELP = 'The invitation link stops working. The person is not told. You can invite the same email address again later.';
 export const REMOVE_STAFF_HELP = 'They are signed out everywhere at once and can no longer use the portal. What they did earlier stays in the audit log, and so does your reason.';
 export const REMOVE_STAFF_REASON = { name: 'reason', label: 'Reason (kept in the audit log)', placeholder: 'Why is this admin being removed?', minLength: 3, maxLength: 500 } as const;
+
+/** The saved values a settings form was showing (its hidden "expected" field), sent along so the database can refuse a stale save. */
+export function parseExpected(raw: string): Record<string, string | number | boolean> | null {
+  try {
+    const v: unknown = JSON.parse(raw);
+    if (typeof v !== 'object' || v === null || Array.isArray(v)) return null;
+    const values = Object.values(v);
+    const plain = (x: unknown) => typeof x === 'string' || typeof x === 'boolean' || typeof x === 'number';
+    return values.length > 0 && values.length <= 12 && values.every(plain) ? (v as Record<string, string | number | boolean>) : null;
+  } catch {
+    return null;
+  }
+}

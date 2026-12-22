@@ -98,7 +98,7 @@ select throws_ok($$select public.admin_rules_save('jobs', '{"job_expiry_hours":2
 select throws_ok($$select public.admin_rules_save('jobs', '{"job_expiry_hours":2,"job_expiry_reminder_hours":1,"max_job_photos":6,"stuck_scheduled_hours":24,"stuck_in_progress_hours":48,"stuck_cash_hours":48,"time_request_max_rounds":3,"busy_estimate_window_hours":6,"visit_auto_close_days":0}'::jsonb)$$,
                  'P0001', 'Open jobs expire after (hours) must be between 6 and 168', 'expiry below 6 hours');
 select tests.back();
-select is((select count(*) from public.audit_log where action = 'rules_saved'), 0::bigint, 'refusals wrote no audit rows');
+select is((select count(*) from public.audit_log where actor_id in ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a2') and action = 'rules_saved'), 0::bigint, 'refusals wrote no audit rows');
 select is(private.setting_int('job_expiry_hours', 0), 24, 'and changed nothing');
 
 -- a save
@@ -111,10 +111,10 @@ select is(private.setting_int('job_expiry_hours', 0), 48, 'the database now uses
 select is(private.setting_int('job_expiry_reminder_hours', 0), 40, 'and the new reminder');
 select is(private.setting_int('top_rated_min_jobs', 0), 12, 'and the new Top rated job count');
 select is((public.get_setting('top_rated_min_rating') #>> '{}')::numeric, 4.6, 'and the new Top rated rating');
-select is((select count(*) from public.audit_log where action = 'rules_saved'), 2::bigint, 'two saves are audited, the repeat is not');
-select is((select old_data from public.audit_log where action = 'rules_saved' and record_id = 'workers'), '{"top_rated_min_jobs":10,"top_rated_min_rating":4.5}'::jsonb, 'the audit keeps the old values');
-select is((select new_data from public.audit_log where action = 'rules_saved' and record_id = 'jobs'), '{"job_expiry_hours":48,"job_expiry_reminder_hours":40}'::jsonb, 'and only the values that changed');
-select is((select actor_id::text from public.audit_log where action = 'rules_saved' and record_id = 'jobs'), '00000000-0000-0000-0000-0000000000a1', 'with who did it');
+select is((select count(*) from public.audit_log where actor_id in ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a2') and action = 'rules_saved'), 2::bigint, 'two saves are audited, the repeat is not');
+select is((select old_data from public.audit_log where actor_id in ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a2') and action = 'rules_saved' and record_id = 'workers'), '{"top_rated_min_jobs":10,"top_rated_min_rating":4.5}'::jsonb, 'the audit keeps the old values');
+select is((select new_data from public.audit_log where actor_id in ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a2') and action = 'rules_saved' and record_id = 'jobs'), '{"job_expiry_hours":48,"job_expiry_reminder_hours":40}'::jsonb, 'and only the values that changed');
+select is((select actor_id::text from public.audit_log where actor_id in ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a2') and action = 'rules_saved' and record_id = 'jobs'), '00000000-0000-0000-0000-0000000000a1', 'with who did it');
 select tests.act('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000a101');
 select is((select e ->> 'changed_by' from jsonb_array_elements(public.admin_rules_get() -> 'jobs') e where e ->> 'key' = 'job_expiry_hours'), 'Staff A', 'the page can show who changed a rule');
 select is((select e ->> 'changed_by' from jsonb_array_elements(public.admin_rules_get() -> 'jobs') e where e ->> 'key' = 'max_job_photos'), null, 'and nothing for one never changed');
@@ -134,7 +134,9 @@ select is((select j -> 'rows' -> -1 ->> 'actor' from al), null, 'an entry with n
 select ok((select j -> 'actions' ? 'rules_saved' and j -> 'actions' ? 'staff_note_added' from al), 'the action list for the filter is complete');
 select is((select jsonb_array_length(j -> 'admins') from al), 2, 'and so is the admin list');
 select is((public.admin_audit_list('00000000-0000-0000-0000-0000000000a2') ->> 'total'), '1', 'filter by admin');
-select is((public.admin_audit_list(null, 'rules_saved') ->> 'total'), '2', 'filter by action');
+-- the audit log is append only, so a shared test database may hold older rows of other admins: count this admin's own
+select is((public.admin_audit_list('00000000-0000-0000-0000-0000000000a1', 'rules_saved') ->> 'total'), '2', 'filter by action (with the admin)');
+select ok((select bool_and(r ->> 'action' = 'rules_saved') from jsonb_array_elements(public.admin_audit_list(null, 'rules_saved') -> 'rows') r), 'filter by action: only that action comes back');
 select is((public.admin_audit_list(null, null, (now() at time zone 'Asia/Karachi')::date, (now() at time zone 'Asia/Karachi')::date) ->> 'total')::int >= 2, true, 'filter by date: today');
 select is((public.admin_audit_list(null, null, ((now() at time zone 'Asia/Karachi')::date + 1)) ->> 'total'), '0', 'filter by date: from tomorrow');
 select is((public.admin_audit_list(null, null, null, ((now() at time zone 'Asia/Karachi')::date - 5)) ->> 'total'), '1', 'filter by date: up to five days ago');

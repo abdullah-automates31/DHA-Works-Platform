@@ -1,30 +1,31 @@
 'use client';
 
-import { useActionState, useRef, useState } from 'react';
+import { useState } from 'react';
+import { useKeepTyped } from '@/components/keepTyped';
 import type { ActionState } from '@/lib/action';
 import { logCallAction } from './actions';
 import { CALLER_ROLES, OUTCOMES, REASONS, type CallerRole, type Outcome, type Reason } from './rules';
-
-const initial: ActionState = {};
 
 /** "Log a call" of the helpline screen (A09): caller, type, reason, outcome, notes and an optional case number. */
 export function LogCallForm() {
   const [role, setRole] = useState<CallerRole>('resident');
   const [reason, setReason] = useState<Reason>('question');
   const [outcome, setOutcome] = useState<Outcome>('answered');
-  const ref = useRef<HTMLFormElement>(null);
-  // After a saved call the form goes back to its starting state (done in the result handler, not in an effect).
-  const clearForm = () => {
-    ref.current?.reset();
+  const resetChoices = () => {
     setRole('resident');
     setReason('question');
     setOutcome('answered');
   };
-  const [state, run, pending] = useActionState(async (prev: ActionState, formData: FormData) => {
+  // After a saved call the form goes back to its starting state: React empties the text boxes, the choices are reset here.
+  const { ref, state, run, pending } = useKeepTyped(async (prev: ActionState, formData: FormData) => {
     const result = await logCallAction(prev, formData);
-    if (result.ok) clearForm();
+    if (result.ok) resetChoices();
     return result;
-  }, initial);
+  });
+  const clearForm = () => {
+    ref.current?.reset();
+    resetChoices();
+  };
 
   return (
     <form ref={ref} action={run} className="card col" style={{ gap: 14 }}>

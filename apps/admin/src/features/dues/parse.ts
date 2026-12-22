@@ -204,15 +204,17 @@ export const payMethodLabel = (m: string): string => PAY_METHOD_LABEL[m] ?? m;
 export const MAX_PAY_ACCOUNTS = 6;
 
 export type PayAccount = { method: string; label: string; title: string; number: string };
+/** A saved account has its row id, so Remove takes away exactly that one. */
+export type SavedPayAccount = PayAccount & { id: string };
 
 /** The saved accounts as staff read them in Settings. Anything that does not look right is left out. */
-export function parsePayAccounts(json: unknown): PayAccount[] {
+export function parsePayAccounts(json: unknown): SavedPayAccount[] {
   return arr(json).flatMap((item) => {
     const o = obj(item);
     const method = str(o?.method) ?? '';
     const number = (str(o?.number) ?? '').trim();
-    if (!o || !(PAY_METHODS as readonly string[]).includes(method) || number === '') return [];
-    return [{ method, label: (str(o.label) ?? '').trim(), title: (str(o.title) ?? '').trim(), number }];
+    if (!o || !isUuid(o.id) || !(PAY_METHODS as readonly string[]).includes(method) || number === '') return [];
+    return [{ id: o.id, method, label: (str(o.label) ?? '').trim(), title: (str(o.title) ?? '').trim(), number }];
   });
 }
 

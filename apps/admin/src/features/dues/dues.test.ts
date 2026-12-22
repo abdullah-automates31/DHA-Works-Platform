@@ -118,14 +118,16 @@ test('every way to pay can be named and recorded', () => {
 });
 
 test('the saved accounts are read, and an entry that is not one is dropped', () => {
+  const [A, B, C] = ['1', '2', '3'].map((n) => `00000000-0000-4000-8000-00000000000${n}`);
   const list = parsePayAccounts([
-    { method: 'easypaisa', label: null, title: 'DHA Works', number: ' 0300 1234567 ' },
-    { method: 'bank', label: 'HBL', title: 'DHA Works (Pvt) Ltd', number: 'PK36HABB0000001234567890' },
-    { method: 'cheque', title: 'x', number: '123' },
-    { method: 'jazzcash', title: 'x', number: '' },
+    { id: A, method: 'easypaisa', label: null, title: 'DHA Works', number: ' 0300 1234567 ' },
+    { id: B, method: 'bank', label: 'HBL', title: 'DHA Works (Pvt) Ltd', number: 'PK36HABB0000001234567890' },
+    { method: 'sadapay', title: 'no id, so it could not be removed', number: '0300 7654321' },
+    { id: C, method: 'cheque', title: 'x', number: '123' },
+    { id: C, method: 'jazzcash', title: 'x', number: '' },
     'nonsense',
   ]);
-  assert.deepEqual(list.map((a) => [a.method, a.label, a.number]), [['easypaisa', '', '0300 1234567'], ['bank', 'HBL', 'PK36HABB0000001234567890']]);
+  assert.deepEqual(list.map((a) => [a.id, a.method, a.label, a.number]), [[A, 'easypaisa', '', '0300 1234567'], [B, 'bank', 'HBL', 'PK36HABB0000001234567890']]);
   assert.deepEqual(parsePayAccounts(null), []);
 });
 

@@ -114,6 +114,7 @@ export async function ReviewView({ role, id }: { role: Role; id: string }) {
       back={{ href: `/${role}s?tab=${detail.status}`, label: 'Queue' }}
       right={<Chip tone={chip.tone}>{chip.label}</Chip>}
     >
+      {detail.accountStatus !== 'active' ? <div className="note red" role="status"><span><b>This account is suspended or closed.</b> It cannot be approved or sent back to verification until you reactivate it on the <Link href={`/users/${detail.id}`} className="b">account page</Link>.</span></div> : null}
       <div className="split">
         <div className="col" style={{ gap: 20 }}>
           <div className="card row" style={{ gap: 18 }}>
@@ -315,7 +316,7 @@ export async function ReviewView({ role, id }: { role: Role; id: string }) {
             </div>
           )}
           {detail.status === 'rejected' ? <ReopenForm role={role} profileId={detail.id} /> : null}
-          {isWorker && detail.status === 'approved' ? (
+          {isWorker && detail.status === 'approved' && detail.accountStatus === 'active' ? (
             <div className="card col" style={{ gap: 10 }}>
               <h2 className="h2">Send back to verification</h2>
               <span className="mut b" style={{ fontSize: 13 }}>

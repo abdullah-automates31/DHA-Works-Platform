@@ -7,7 +7,7 @@ import { BAD_REQUEST, field, refusal, type ActionState } from '@/lib/action';
 import { requireAdmin } from '@/lib/auth';
 import { isUuid } from '@/lib/json';
 import { createClient } from '@/lib/supabase/server';
-import { categoryDeletedPath, checkInviteEmail, confirmedPath, checkNewPassword, checkSettings, inviteLink } from './rules';
+import { categoryDeletedPath, checkInviteEmail, confirmedPath, checkNewPassword, checkSettings, inviteLink, parseExpected } from './rules';
 
 function refresh() {
   revalidatePath('/settings');
@@ -24,9 +24,11 @@ export async function saveSettingsAction(_prev: ActionState, formData: FormData)
   };
   const ok = checkSettings(v);
   if (!ok.ok) return { error: ok.hint };
+  const expected = parseExpected(field(formData, 'expected', 1000));
+  if (!expected) return BAD_REQUEST;
   const { error } = await supabase.rpc('admin_save_settings', {
     p_helpline_number: v.number, p_helpline_customer_enabled: v.customerEnabled, p_helpline_worker_enabled: v.workerEnabled,
-    p_report_window_days: v.reportDays, p_review_window_days: v.reviewDays,
+    p_report_window_days: v.reportDays, p_review_window_days: v.reviewDays, p_expected: expected,
   });
   if (error) return refusal(error)!;
   refresh();
@@ -159,14 +161,16 @@ export async function saveRulesAction(_prev: ActionState, formData: FormData): P
   const { supabase } = await requireAdmin();
   const group = field(formData, 'group', 10);
   if (group !== 'jobs' && group !== 'workers' && group !== 'dues') return BAD_REQUEST;
+  const expected = parseExpected(field(formData, 'expected', 1000));
+  if (!expected) return BAD_REQUEST;
   const values: Record<string, number> = {};
   for (const [name, raw] of formData.entries()) {
-    if (name === 'group' || name.startsWith('$ACTION')) continue;
+    if (name === 'group' || name === 'expected' || name.startsWith('$ACTION')) continue;
     if (!/^[a-z_]{3,40}$/.test(name) || typeof raw !== 'string' || !/^[0-9]{1,6}(\.[0-9]{1,3})?$/.test(raw.trim())) return { error: 'Every setting needs a number. Check the boxes and try again.' };
     if (Object.keys(values).length >= 12) return BAD_REQUEST;
     values[name] = Number(raw.trim());
   }
-  const { data, error } = await supabase.rpc('admin_rules_save', { p_group: group, p_values: values });
+  const { data, error } = await supabase.rpc('admin_rules_save', { p_group: group, p_values: values, p_expected: expected });
   if (error) return refusal(error)!;
   refresh();
   const changed = typeof data === 'object' && data !== null && 'changed' in data ? Number((data as { changed: unknown }).changed) : 0;

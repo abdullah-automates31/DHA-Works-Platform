@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parseAudit, parseRules, parseStaffActivity, parseSystemStatus, type Rule } from './parse.ts';
-import { actionLabel, changeText, checkRules, formatBytes, matchSections, parseSection, rulesDirty, SECTION_KEYS } from './rules.ts';
+import { actionLabel, changeText, checkRules, formatBytes, matchSections, parseSection, rulesDirty, SECTION_KEYS, parseExpected } from './rules.ts';
 
 const ID = '00000000-0000-4000-8000-0000000000a1';
 const rule = (over: Partial<Rule> & Pick<Rule, 'key'>): Rule => ({ label: over.key, value: 10, def: 10, min: 1, max: 100, integer: true, changedAt: null, changedBy: null, ...over });
@@ -222,8 +222,8 @@ test('the three red buttons open a confirmation dialog instead of acting at once
   assert.ok(actions.includes("redirect(confirmedPath('invite_cancelled'))") && actions.includes("redirect(confirmedPath('staff_removed'))"));
   assert.ok(dues.includes("redirect(confirmedPath('pay_account_removed'))"));
   assert.ok(!actions.includes("ok: 'Invite cancelled.'") && !dues.includes("ok: 'Removed.'"));
-  // the account removal checks the number the dialog named, so a changed list never removes a different account
-  assert.ok(dues.includes('current[at - 1]?.number !== named'));
+  // the dialog sends the id of the account it named, so a changed list never removes a different account, and no save replaces the whole list
+  assert.ok(view.includes('hidden={{ accountId: a.id }}') && dues.includes("rpc('admin_dues_pay_account_remove', { p_account: id })") && !dues.includes('admin_dues_pay_accounts_save'));
 });
 
 test('the removal still goes through the same database functions (audit rows, access revoked there)', async () => {
@@ -231,4 +231,9 @@ test('the removal still goes through the same database functions (audit rows, ac
   const actions = readFileSync(new URL('./actions.ts', import.meta.url), 'utf8');
   assert.ok(actions.includes("rpc('admin_remove_staff'") && actions.includes("rpc('revoke_staff_invite'"));
   assert.ok(actions.includes('reason.length < 3'), 'the reason rule is still checked before the call');
+});
+
+test('a settings form sends along the values it was showing; anything else is refused', () => {
+  assert.deepEqual(parseExpected('{"dha_fee_percent":20,"helpline_number":"","helpline_enabled":false}'), { dha_fee_percent: 20, helpline_number: '', helpline_enabled: false });
+  for (const bad of ['', 'x', 'null', '[]', '{}', '{"a":null}', '{"a":{"b":1}}']) assert.equal(parseExpected(bad), null, bad);
 });

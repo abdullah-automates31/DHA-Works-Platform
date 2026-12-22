@@ -1,16 +1,13 @@
 'use client';
 
-import { useActionState } from 'react';
-import type { ActionState } from '@/lib/action';
+import { useKeepTyped } from '@/components/keepTyped';
 import { scheduleVisitAction } from './actions';
-
-const initial: ActionState = {};
 
 /** Schedule (or move) the HQ visit. The time is Karachi time; the server turns it into UTC (karachiInputToIso). */
 export function VisitScheduleForm({ profileId, role, hasOpen }: { profileId: string; role: string; hasOpen: boolean }) {
-  const [state, action, pending] = useActionState(scheduleVisitAction, initial);
+  const { ref, state, run, pending } = useKeepTyped(scheduleVisitAction);
   return (
-    <form action={action} className="col" style={{ gap: 10 }}>
+    <form ref={ref} action={run} className="col" style={{ gap: 10 }}>
       <input type="hidden" name="profileId" value={profileId} />
       <input type="hidden" name="role" value={role} />
       <label className="fld">

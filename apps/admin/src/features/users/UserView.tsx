@@ -13,7 +13,7 @@ import { ReviewsTable } from '../reviews/ReviewsTable';
 import { loadWorkerLiveJobs } from '../jobs/queries';
 import { WorkerDuesCard } from '../dues/WorkerDuesCard';
 import { WorkerDuesPanel } from '../dues/WorkerDuesPanel';
-import { DOC_LABEL, initials, phasesText, phoneText, type DocType } from '../verification/rules';
+import { DOC_LABEL, initials, phasesText, phoneText, statusChip, type DocType } from '../verification/rules';
 import { addStaffNoteAction, sendMessageAction, setAccountStatusAction } from './actions';
 import { loadUserDetail, userDocUrls } from './queries';
 import { ACCOUNT_LABEL, ACCOUNT_TONE, accountKind } from './rules';
@@ -35,6 +35,9 @@ export async function UserView({ id, params }: { id: string; params: { tab?: str
   // A suspended account is either a disciplinary suspension or a closure the worker asked for; they are shown and worded differently.
   const kind = accountKind(d.accountStatus, d.closedAt);
   const closed = kind === 'closed';
+  // A worker sent back to verification keeps this page (dues, notes, reactivate), but is not called verified meanwhile.
+  const approved = d.verification === 'approved';
+  const verChip = approved ? { tone: 'ok' as const, label: isWorker ? 'Verified worker' : 'Verified resident' } : statusChip(d.verification);
   // The profile picture (what the person sees in the app); the verification photo is the fallback.
   const photoSrc = avatarSrc(d.avatarPath ?? d.documents.find((x) => x.type === 'profile_photo')?.path);
 
@@ -72,10 +75,11 @@ export async function UserView({ id, params }: { id: string; params: { tab?: str
       title={d.name}
       sub={`${d.code ? `${d.code} · ` : ''}${isWorker ? 'Worker' : 'Resident'} · joined ${dateOnly(d.createdAt)}`}
       back={{ href: isWorker ? '/users' : '/users?role=resident', label: 'Users' }}
-      right={<div className="row g8"><Chip tone="ok">{isWorker ? 'Verified worker' : 'Verified resident'}</Chip><Chip tone={ACCOUNT_TONE[kind]}>{ACCOUNT_LABEL[kind]}</Chip></div>}
+      right={<div className="row g8"><Chip tone={verChip.tone}>{verChip.label}</Chip><Chip tone={ACCOUNT_TONE[kind]}>{ACCOUNT_LABEL[kind]}</Chip></div>}
     >
       {closed ? <div className="note" role="status"><span><b>Closed at the worker&apos;s request {dateTime(d.closedAt)}.</b> This is not a suspension: nothing was done against them. Their jobs, reviews, dues and reports are all kept. Reopen the account below if they ask to come back.</span></div> : null}
       {suspended && !closed ? <div className="note red" role="status"><span><b>Suspended {dateTime(d.suspendedAt)}.</b> {d.suspendedUntil ? <>It ends {dateTime(d.suspendedUntil)} by itself. </> : <>It lasts until you reactivate the account. </>}{d.suspensionReason ?? ''}</span></div> : null}
+      {approved ? null : <div className="note y" role="status"><span><b>Not verified at the moment.</b> {suspended ? 'Reactivate the account here first, then decide' : 'Decide'} on the <Link href={`/${d.role}s/${d.id}`} className="b">review page</Link>.</span></div>}
       <div className="split">
         <div className="col" style={{ gap: 20 }}>
           <div className="card row" style={{ gap: 18, alignItems: 'flex-start' }}>

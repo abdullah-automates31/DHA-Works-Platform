@@ -6,7 +6,7 @@ import { BAD_REQUEST, field, refusal, type ActionState } from '@/lib/action';
 import { requireAdmin } from '@/lib/auth';
 import { isUuid } from '@/lib/json';
 import { confirmedPath } from '../settings/rules';
-import { MAX_PAY_ACCOUNTS, METHODS, parsePayAccounts, parseRupees, payAccountsFromForm, type PayAccount } from './parse';
+import { METHODS, parseRupees, payAccountsFromForm } from './parse';
 
 // Every action calls requireAdmin() and the database function checks again (is_admin, the code freshness, an audit row).
 // A decision also moves the sidebar badge, so the layout is revalidated.
@@ -97,13 +97,10 @@ export async function warnWorkerAction(_prev: ActionState, formData: FormData): 
   return { ok: 'Warning sent. The worker sees it in the app.' };
 }
 
-/** The current accounts, read through the staff function (the list is replaced as a whole on every change). */
-async function currentAccounts(supabase: Awaited<ReturnType<typeof requireAdmin>>['supabase']): Promise<PayAccount[] | null> {
-  const { data, error } = await supabase.rpc('admin_dues_pay_accounts');
-  return error ? null : parsePayAccounts(data);
-}
-
-/** Add one of DHA's payment accounts (how workers pay, account title, number, optional bank name): a new card in My Dues. */
+/**
+ * Add one of DHA's payment accounts (how workers pay, account title, number, optional bank name): a new card in My Dues.
+ * Only this account is sent (migration 0132), so two admins adding at once both keep theirs; the database holds the limit of 6.
+ */
 export async function addPayAccountAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase } = await requireAdmin();
   // the form has one account; the shared check reads slot names, so slot 1 is this account
@@ -111,27 +108,19 @@ export async function addPayAccountAction(_prev: ActionState, formData: FormData
   if ('error' in one) return { error: one.error.replace('Account 1: ', '') };
   const added = one.accounts[0];
   if (!added) return { error: 'Choose how workers pay and enter the title and the number.' };
-  const current = await currentAccounts(supabase);
-  if (current === null) return { error: 'Could not read the saved accounts. Reload the page and try again.' };
-  if (current.length >= MAX_PAY_ACCOUNTS) return { error: `At most ${MAX_PAY_ACCOUNTS} accounts. Remove one first.` };
-  const { error } = await supabase.rpc('admin_dues_pay_accounts_save', { p_accounts: [...current, added] });
+  const { error } = await supabase.rpc('admin_dues_pay_account_add', { p_method: added.method, p_label: added.label, p_title: added.title, p_number: added.number });
   if (error) return refusal(error)!;
   revalidatePath('/dues');
   revalidatePath('/settings');
   return { ok: 'Added. Workers see it in My Dues.' };
 }
 
-/** Remove one account (by its place in the list). */
+/** Remove exactly the account the dialog named. */
 export async function removePayAccountAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase } = await requireAdmin();
-  const at = Number(formData.get('position'));
-  if (!Number.isInteger(at) || at < 1 || at > MAX_PAY_ACCOUNTS) return BAD_REQUEST;
-  const current = await currentAccounts(supabase);
-  if (current === null || at > current.length) return { error: 'That account is already gone. Reload the page.' };
-  // the dialog names the account by its number: if another admin changed the list meanwhile, do not remove a different one
-  const named = field(formData, 'number', 60);
-  if (named && current[at - 1]?.number !== named) return { error: 'The list of accounts changed. Reload the page and try again.' };
-  const { error } = await supabase.rpc('admin_dues_pay_accounts_save', { p_accounts: current.filter((_, i) => i !== at - 1) });
+  const id = formData.get('accountId');
+  if (!isUuid(id)) return BAD_REQUEST;
+  const { error } = await supabase.rpc('admin_dues_pay_account_remove', { p_account: id });
   if (error) return refusal(error)!;
   revalidatePath('/dues');
   revalidatePath('/settings');

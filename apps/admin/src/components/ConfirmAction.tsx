@@ -1,10 +1,10 @@
 'use client';
 
-import { useActionState, useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { ActionState } from '@/lib/action';
+import { useKeepTyped } from './keepTyped';
 
 type Action = (prev: ActionState, formData: FormData) => Promise<ActionState>;
-const initial: ActionState = {};
 
 export type ConfirmReason = { name: string; label: string; placeholder: string; minLength: number; maxLength: number };
 
@@ -40,7 +40,7 @@ export function ConfirmAction({
 function Dialog({ action, hidden, title, text, confirm, pendingLabel, reason, dismiss, onClose }: {
   action: Action; hidden: Record<string, string>; title: string; text: string; confirm: string; pendingLabel: string; reason?: ConfirmReason; dismiss: string; onClose: () => void;
 }) {
-  const [state, run, pending] = useActionState(action, initial);
+  const { ref: form, state, run, pending } = useKeepTyped(action);
   const dlg = useRef<HTMLDialogElement>(null);
   const id = useId();
 
@@ -60,7 +60,7 @@ function Dialog({ action, hidden, title, text, confirm, pendingLabel, reason, di
       onClose={onClose}
       onClick={(e) => { if (e.target === dlg.current && !pending) dlg.current?.close(); }} // a click on the dark area
     >
-      <form action={run} className="dlg-in">
+      <form ref={form} action={run} className="dlg-in">
         {Object.entries(hidden).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
         <h2 id={`${id}-t`} className="h2" style={{ overflowWrap: 'anywhere' }}>{title}</h2>
         <p id={`${id}-d`} className="mut" style={{ margin: 0, fontSize: 14, lineHeight: 1.5 }}>{text}</p>

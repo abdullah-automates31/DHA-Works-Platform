@@ -252,13 +252,13 @@ export async function SettingsView({ tab, params = {}, deleted, done }: { tab?: 
                   <div className="mut" style={{ fontSize: 13, marginTop: 4 }}>Each account is its own card in My Dues in the worker app. Workers pay to one of them, then enter the transaction ID and attach a screenshot.</div>
                 </div>
                 {payAccounts.length === 0 ? <div className="mut" style={{ fontSize: 13 }}>No accounts yet. Workers are told to contact support until you add one.</div> : null}
-                {payAccounts.map((a, i) => (
-                  <div key={`${a.method}-${i}`} className="row g8" style={{ alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
+                {payAccounts.map((a) => (
+                  <div key={a.id} className="row g8" style={{ alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
                     <div>
                       <div style={{ fontWeight: 800 }}>{payMethodLabel(a.method)}{a.label ? ` - ${a.label}` : ''}: {a.number}</div>
                       <div className="mut" style={{ fontSize: 13 }}>Account title: {a.title}</div>
                     </div>
-                    <ConfirmAction action={removePayAccountAction} hidden={{ position: String(i + 1), number: a.number }} trigger="Remove" title={`Remove ${payMethodLabel(a.method)}${a.label ? ` - ${a.label}` : ''}: ${a.number}?`} text={REMOVE_PAY_ACCOUNT_HELP} confirm="Remove account" pending="Removing..." />
+                    <ConfirmAction action={removePayAccountAction} hidden={{ accountId: a.id }} trigger="Remove" title={`Remove ${payMethodLabel(a.method)}${a.label ? ` - ${a.label}` : ''}: ${a.number}?`} text={REMOVE_PAY_ACCOUNT_HELP} confirm="Remove account" pending="Removing..." />
                   </div>
                 ))}
                 {payAccounts.length < MAX_PAY_ACCOUNTS ? (
