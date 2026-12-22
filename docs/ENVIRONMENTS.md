@@ -152,3 +152,13 @@ Why: a local `expo run:android --variant release` of the worker app fails on thi
 - **DEV** = project named "dhaworksdevelopments's Project", ID `xiozwoocisesgmegewww` (its branch badge says PRODUCTION: that is only Supabase's default label; there is no production project yet). **TEST** = project named "claude --resume c81a3980-…", ID `bqjzzjhwcxvomcabpyfm`, fake data only, shared with other tools. Check the ID in Project Settings, General, before any dashboard click.
 - Migrations 0129 and 0130 are on BOTH, so a function listed in the dashboard does not tell which project you are in.
 - **Custom Access Token hook:** ENABLED on TEST (19 Dec), NOT enabled on DEV. Edge Function `admin-signin-ticket` is deployed on DEV (needs the secret `TURNSTILE_SECRET_KEY`, present). DEV migrations and TEST migrations are both at 0130.
+
+## 22 Dec 2026: pushing one approved migration to DEV from the shared folder
+
+Several sessions share this folder, so `supabase db push` can pick up migrations nobody approved.
+
+1. `npx supabase db push --linked --dry-run` and read the list.
+2. If it holds more than the approved one: `git worktree add --detach <folder> <commit>` with a commit that ends at the approved migration, copy `supabase/.temp` into it, check that `supabase/.temp/project-ref` is `xiozwoocisesgmegewww`, dry run again, push, remove the worktree.
+3. The CLI prints "production" for DEV. That is only its label; the project ID decides.
+
+A local build of the standalone portal needs placeholder values for `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.

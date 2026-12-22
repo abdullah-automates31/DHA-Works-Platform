@@ -559,3 +559,9 @@ The owner asked for the Workers page to become a full verification workflow (doc
 - **Offline:** job steps and payments are never queued. The form keeps what was typed and the worker tries again.
 - **A photo that could not be filed is deleted at once** where storage allows it. Payment screenshots cannot be deleted by the app, so a retry sends the same file.
 - **TanStack Query is not added** (my recommendation; the late-answer problem is solved with two small files).
+
+## 22 Dec 2026: where changes go, and what went to DEV (owner)
+
+- **Worker app: monorepo `dev` only. Customer app: always a branch and a pull request, never `main`. Admin portal: straight to the standalone `main` once tested**, with the monorepo copy kept in step. The owner repeated this for the customer app the same evening.
+- **DEV database, function deploys and secrets need the owner's yes each time.** The owner said yes to 0139; only that one was applied, although three migrations of another session (0140 to 0142) lay in the same folder.
+- **Technical choice:** the portal shows a loading state at once instead of loading pages ahead of time, because loading every tab ahead would add work on the small database.

@@ -86,3 +86,10 @@ re-run the concurrency script on it.
 ## 22 Dec 2026: order of answers
 
 `usePaged`, `useKeyedLoad` (job, job status, dues, payment) and the profile number their requests (`lib/newest.ts`). A slow old answer is ignored once a newer one is shown. No extra requests are made. A thrown request counts as a failed load.
+
+## 22 Dec 2026: admin portal clicks and System status
+
+- **Where the time goes:** a request goes from Karachi through Vercel's Mumbai edge to the server in Dublin and back. That is most of the 0.3 to 0.5 s of a page. The change makes the wait visible at once (4 to 7 ms); it does not shorten it.
+- **System status query:** `admin_system_status` averaged about 0.4 s on DEV (at most 0.9 s), the slowest regular portal call, because it sorted all 45,000 rows of `cron.job_run_details`. That table has only its primary key as index and belongs to Supabase, so 0139 reads the newest 10,000 runs by `runid`. Same answer on DEV data; warm times 46 to 70 ms before, 24 to 25 ms after (one run 154 ms).
+- **The table also stops growing:** `dw-cron-history-cleanup` (0136) keeps 14 days.
+- **How to find slow portal calls:** `extensions.pg_stat_statements`, mean and maximum time per `admin_*` function (read-only). On 22 Dec the others averaged 161 ms or less; the slowest single call was `admin_quick_search`, 1.7 s.

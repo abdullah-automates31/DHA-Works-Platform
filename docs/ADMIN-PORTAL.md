@@ -349,3 +349,11 @@ Not changed (need a decision): "Scheduled today" links to all scheduled jobs (a 
 - `/jobs?person=<id>` and `/jobs?posted=<period>` (`features/jobs/filters.ts`); periods are the dashboard's keys, custom is `custom:from:to`. Search, status, phase, category and paging keep both; "Posted today" replaces the period. The numbers on the status pills are hidden while a chip is on, because they count every job.
 - Dues tab "Payments waiting" = workers (`pending_workers`); the card "Payments to check" and the sidebar badge still count payments.
 - Deploy order: database first, then the portal.
+
+## 22 Dec 2026, evening and night: failure screens, crash reports, menu, speed
+
+- **"Not loaded" (`c720fbb`):** a list or count that failed to load no longer says "nothing waiting" or 0. A count loader returns null on an error; a list passes `failed` to `EmptyRow` / `PagerBar` (guard `components/failedLists.test.ts`).
+- **Settings > Crash reports and system health (0136):** crashes of both apps from our own table, with the person's code and role, never the phone number. Filters by app and period.
+- **System status:** the page opens at once and each check fills in on its own (`dd6b44e`). The emailed-code check can take 2 to 3 seconds when that function was idle. Since 0139 the job history is read from the newest 10,000 runs, plus one lookup for a `dw-*` job that is not among them.
+- **Side menu:** only the links scroll. The Sign out bar used to cover the last link, Settings, on a low window (`f32256c`).
+- **Reaction to a click (`147e122`, standalone `e2e780f`):** `components/LinkPending.tsx` puts a marker in the clicked link; `app/portal.css` moves the highlight and shows `ContentSkeleton` (Settings) or dims the old list. Crash reports and the audit log have their own `Suspense`. **A new menu, tab, filter or page link needs `<LinkPending />`** (guard in `lib/phoneLayout.test.ts`). `loading.tsx` does not help here: Next.js does not show it when only the search part of the address changes.

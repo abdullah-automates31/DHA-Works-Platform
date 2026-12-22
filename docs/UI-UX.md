@@ -146,3 +146,9 @@ Screens are in `DHA-Works-UI/` (outside this repo); these are the corrections th
 ## 26 Nov 2026: worker app menu structure (Shariq's feedback)
 
 Profile = me and my work today (photo and name, this week's cash, rating, jobs done, Available today, Job reminders, My dues, My introduction, a link to Settings). Settings = Account (Personal, Professional, Service area, Verification), Preferences (Notifications, Privacy), one **Help and support** row, Legal and version, **Sign out (only here)**. Help and support = Contact DHA (call, message, email), Common questions, Problems with a job (Report a problem, My reports), drawn with the same blocks as Settings. A header balances its back button with an INVISIBLE spacer, never a white circle. Details: docs/WORKER-APP.md, "One home for every menu item".
+
+## 22 Dec 2026: admin portal, reaction to a click
+
+- Every menu, tab, filter and page link answers at once: the clicked link takes the highlight, and the content shows grey bars (Settings) or is dimmed (lists) until the new page is there.
+- "Not loaded" is not the same as empty: when something failed to load the page says so, never "nothing waiting" or 0.
+- The side menu scrolls on a low window; Sign out stays at the bottom and covers nothing.

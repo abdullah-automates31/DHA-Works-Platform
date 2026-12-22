@@ -123,3 +123,17 @@ Vercel under load (the test calls the database API directly from this PC), and a
   13/25/38 (now whole round steps), chart end labels below the plot.
 - Print: simulated at A4 width (print rules applied): sidebar, buttons and month links hidden, table fits, no cell cut.
   The real print dialog is the owner's check.
+
+## 22 Dec 2026: speed and failure checks
+
+Timed in the owner's signed-in Chrome on the live portal:
+
+| Step | Before | After |
+|---|---|---|
+| Something changes on screen after a click | 260 to 447 ms | 4 to 7 ms |
+| System status with its storage numbers | about 0.6 to 0.7 s | 0.6 to 0.8 s (first try 1.4 s) |
+| Jobs, Dues, Users, Reports, Workers, Dashboard | not timed | 0.56 to 0.67 s, second visit 0.31 to 0.42 s |
+
+- Real clicks in headless Chrome with 300 ms added to every request: Settings tab, filter and menu link react at once, no console errors.
+- All 11 `dw-*` jobs show in System status after 0139 on DEV.
+- **Not looked at:** the "Not loaded" screens in the live portal (seen only against a fake failing database), Crash reports with a real crash from a phone.

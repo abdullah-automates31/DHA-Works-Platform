@@ -221,3 +221,15 @@ Run on 26 Nov 2026 by Claude Code; results:
 | Sign-out with the real Supabase client (online, offline, offline with an expired session) | no session left, SIGNED_OUT sent |
 
 **Not done:** nothing was tried on a phone. The seven phone checks are in docs/WORKER-APP.md, last section.
+
+## Added 22 Dec: admin portal speed and customer pull request #32
+
+| Check | Result |
+|---|---|
+| Admin tests, types, lint, build | 292 pass (standalone copy 273), clean |
+| Real clicks in a browser with added delay | every click reacts at once, no console errors |
+| `system_health`, `privilege_guard`, `default_privileges` on TEST after 0139 | pass |
+| CI for `147e122` and `4dc3241` | green |
+| Customer pull request #32 | 437 JVM tests pass, Android compiles; "Guards" check fails on three older lines |
+
+**Not done:** customer fixes on a phone, iOS compile.

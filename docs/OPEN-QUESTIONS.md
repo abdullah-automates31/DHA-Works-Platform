@@ -361,3 +361,11 @@ Items 2 and 3: owner, 12 Dec: not yet decided.
 - **`useHome` and `useProfileSummary`** do not order their answers yet (the next reload corrects them).
 - **`react-native-screens`** stays at 4.30.1 (SDK 58 expects ~4.31.0); update only with a build test.
 - **Colour names** (`green` is navy, `gold` is sky blue) are left as they are.
+
+## 22 and 23 Dec 2026: after the portal speed work
+
+- **0140 to 0142** (delete unused files, analytics daily table, no new quotes while dues are overdue; another session): not on DEV, each needs the owner's yes. For the quote pause see also LATE-CHARGES-PROPOSAL (the mentor decides).
+- **Customer pull request #32** waits for Shariq. It conflicts with #23, #25 and #26, so the merge order matters. Not fixed there: times follow the phone's time zone, not Karachi; a half-filled post form is lost when Android closes the app.
+- **Owner:** look once at Settings > Crash reports and System status; try the customer fixes on a phone.
+- **`dw-cron-history-cleanup`:** must show "Succeeded" after its first night (02:45 on 23 Dec).
+- **Server place:** pages wait mostly for the way to Dublin. A shorter way needs the server and the database closer to Karachi; decide it together with the production project.
