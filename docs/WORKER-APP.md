@@ -326,3 +326,7 @@ Owner: "start auditing the worker app and find weaknesses", then "start fixing c
 5. Fail a quote and a dues payment offline: the typed text stays.
 6. Sign in, change a Settings form and send a document: each works as before.
 7. Save a new voice introduction, also once with the internet off and then again.
+
+## 23 Dec 2026: message for paused quotes
+
+If the switch of migration 0142 is ever turned on, a refused quote says "New quotes are paused until your overdue DHA dues are paid. Open My Dues to pay. Jobs you already have are not affected." (`features/quote/submit.ts`). Needs a new EAS build; older builds show the general error. Not built: a banner in My Dues and a disabled Quote button.

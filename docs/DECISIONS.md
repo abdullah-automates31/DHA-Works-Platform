@@ -565,3 +565,11 @@ The owner asked for the Workers page to become a full verification workflow (doc
 - **Worker app: monorepo `dev` only. Customer app: always a branch and a pull request, never `main`. Admin portal: straight to the standalone `main` once tested**, with the monorepo copy kept in step. The owner repeated this for the customer app the same evening.
 - **DEV database, function deploys and secrets need the owner's yes each time.** The owner said yes to 0139; only that one was applied, although three migrations of another session (0140 to 0142) lay in the same folder.
 - **Technical choice:** the portal shows a loading state at once instead of loading pages ahead of time, because loading every tab ahead would add work on the small database.
+
+## 23 Dec 2026: five backend items (owner)
+
+- **0140 to 0142 go to DEV:** the owner said yes. Both new switches (delete unused files, quote pause) stay off until their conditions are met: SECURITY section 32 and the top of LATE-CHARGES-PROPOSAL.
+- **No late fee**, and the **payment screenshot reader stays off** (repeated in the brief).
+- **Replaced bills are evidence** and are never deleted; unused bills from before 0140 are kept too, because the two look the same.
+- **The quote pause stops new quotes only.** Agreed jobs go on, and a waiting payment that covers the overdue amount lifts it at once.
+- **npm:** no forced or automatic fix before the Expo update.
