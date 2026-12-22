@@ -30,7 +30,7 @@ select jsonb_build_object(
   'anon_tables', (select coalesce(jsonb_agg(c.relname order by c.relname), '[]') from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'v', 'm', 'p', 'f')
                     and (has_table_privilege('anon', c.oid, 'SELECT, INSERT, UPDATE, DELETE') or has_any_column_privilege('anon', c.oid, 'SELECT, INSERT, UPDATE'))),
   'private_open_to', (select coalesce(jsonb_agg(r order by r), '[]') from unnest(array['anon', 'authenticated', 'service_role']) r where has_schema_privilege(r, 'private', 'usage')),
-  'functions', (select jsonb_object_agg(p.oid::regprocedure::text, jsonb_build_object('body', md5(p.prosrc), 'definer', p.prosecdef, 'config', p.proconfig, 'trigger', p.prorettype = 'trigger'::regtype,
+  'functions', (select jsonb_object_agg(p.oid::regprocedure::text, jsonb_build_object('body', md5(replace(p.prosrc, chr(13), '')), 'definer', p.prosecdef, 'config', p.proconfig, 'trigger', p.prorettype = 'trigger'::regtype,
                     'anon', has_function_privilege('anon', p.oid, 'execute'), 'authenticated', has_function_privilege('authenticated', p.oid, 'execute'),
                     'service_role', has_function_privilege('service_role', p.oid, 'execute')))
                   from pg_proc p where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace)
@@ -44,7 +44,7 @@ select jsonb_build_object(
                  from pg_policies where schemaname in ('public', 'storage')),
   'triggers', (select jsonb_object_agg(tgrelid::regclass || ' ' || tgname, md5(pg_get_triggerdef(oid)) || tgenabled::text) from pg_trigger
                 where not tgisinternal and tgrelid in (select oid from pg_class where relnamespace = 'public'::regnamespace)),
-  'cron', (select jsonb_object_agg(jobname, schedule || ' | ' || md5(command) || case when active then '' else ' | OFF' end) from cron.job where jobname like 'dw-%'),
+  'cron', (select jsonb_object_agg(jobname, schedule || ' | ' || md5(replace(command, chr(13), '')) || case when active then '' else ' | OFF' end) from cron.job where jobname like 'dw-%'),
   'migrations', (select jsonb_agg(version order by version) from supabase_migrations.schema_migrations)
 ) as snapshot;
 `;
