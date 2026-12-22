@@ -216,8 +216,8 @@ Run on 26 Nov 2026 by Claude Code; results:
 
 | Check | Result |
 |---|---|
-| Worker tests, types, lint, Android bundle | 529 pass (478 before), clean, bundle built |
+| Worker tests, types, lint, Android bundle | 538 pass (478 before), clean, bundle built |
 | Main new tests against the old code | they fail there, as they should |
 | Sign-out with the real Supabase client (online, offline, offline with an expired session) | no session left, SIGNED_OUT sent |
 
-**Not done:** nothing was tried on a phone. The five phone checks are in docs/WORKER-APP.md, last section.
+**Not done:** nothing was tried on a phone. The seven phone checks are in docs/WORKER-APP.md, last section.

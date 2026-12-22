@@ -355,8 +355,8 @@ Items 2 and 3: owner, 12 Dec: not yet decided.
 ## 22 Dec 2026: worker app hardening, what is left
 
 - **Lost phone:** a worker can no longer sign out another phone (sign-out ends only this one). Is a way to do that needed, for example by DHA staff?
-- **Double-tap lock** is not yet on the Settings forms, documents, work, about, references and sign-in; they still use a plain busy flag.
-- **Voice introduction:** the uploaded file is not always removed when saving fails (`features/work/introduction.ts`, `submit.ts`).
+- **Double-tap lock: DONE** on every form (`d29e220`).
+- **Voice introduction: DONE** (`d29e220`, `features/work/voice.ts`).
 - **Lost answer:** when a payment or quote was saved but the reply was lost, a retry says "already sent" or "no longer open". Nothing is sent twice; the wording could be kinder.
 - **`useHome` and `useProfileSummary`** do not order their answers yet (the next reload corrects them).
 - **`react-native-screens`** stays at 4.30.1 (SDK 58 expects ~4.31.0); update only with a build test.

@@ -314,12 +314,15 @@ Owner: "start auditing the worker app and find weaknesses", then "start fixing c
 | Change quote | `features/quote/changeQuote.ts`, `useChangeQuote.ts` | why a quote cannot be changed, and "Try again" when that can help |
 | Bill | `features/myjobs/actions.ts` (`fileBill`) | removes the upload after any failure; "Try again" sends the same photo |
 | Dues | `features/dues/rules.ts` (`sendPayment`) | hands back `uploadedPath`, so a retry uses the same screenshot file |
+| Voice introduction | `features/work/voice.ts`, `voiceStorage.ts` | removes a recording that could not be saved, never one the profile uses; a retry reuses the uploaded file |
 | Hook tests | `testing/hooks.ts` | runs a real hook with a small stand-in for React (tests only) |
 
-**Checks:** 529 tests (478 before), types, lint, Android bundle. **To check on a phone:**
+**Checks:** 538 tests (478 before); the lock is on every form that sends something, types, lint, Android bundle. **To check on a phone:**
 
 1. Install over the current app: still signed in.
 2. Sign out in flight mode; with two phones on one account only that phone signs out.
 3. Send a bill with the internet off, turn it on, tap "Try again".
 4. Double-tap Start job, Send quote, Record cash and Send payment.
 5. Fail a quote and a dues payment offline: the typed text stays.
+6. Sign in, change a Settings form and send a document: each works as before.
+7. Save a new voice introduction, also once with the internet off and then again.
