@@ -2,6 +2,7 @@
 
 import { usePathname } from 'next/navigation';
 import { useActionState, useEffect, useRef } from 'react';
+import { useKeptNotice } from '@/components/handover';
 import { Select } from '@/components/Select';
 import type { ActionState } from '@/lib/action';
 
@@ -79,6 +80,7 @@ function restoreInto(form: HTMLFormElement | null, fields: FieldSpec[], values: 
  */
 export function ActionForm({ action, hidden, fields, submit, tone = 'green', inline, resetOnOk = true, full }: Props) {
   const pathname = usePathname();
+  const keep = useKeptNotice();
   const draftKey = `adm-draft:${pathname}:${fields.map((f) => f.name).join(',')}:${JSON.stringify(hidden ?? {})}`;
   const typed = useRef<Record<string, string>>({});
 
@@ -97,7 +99,7 @@ export function ActionForm({ action, hidden, fields, submit, tone = 'green', inl
     const result = await action(prev, formData);
     if (result.ok) typed.current = {};
     clearDraft(draftKey);
-    return result;
+    return keep(result);
   };
 
   const [state, run, pending] = useActionState(remembering, initial);
@@ -149,7 +151,8 @@ export function ActionForm({ action, hidden, fields, submit, tone = 'green', inl
 
 /** A one-button form (a switch, "Mark done"). The hidden fields say what the button does. */
 export function ButtonForm({ action, hidden, label, tone = 'out', small = true }: { action: (prev: ActionState, formData: FormData) => Promise<ActionState>; hidden: Record<string, string>; label: string; tone?: 'green' | 'red' | 'out' | 'soft'; small?: boolean }) {
-  const [state, run, pending] = useActionState(action, initial);
+  const keep = useKeptNotice();
+  const [state, run, pending] = useActionState(async (prev: ActionState, formData: FormData) => keep(await action(prev, formData)), initial);
   return (
     <form action={run} className="col g4" style={{ alignItems: 'flex-start' }}>
       {Object.entries(hidden).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}

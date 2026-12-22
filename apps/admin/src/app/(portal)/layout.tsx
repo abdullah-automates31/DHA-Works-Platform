@@ -1,4 +1,5 @@
 import { Suspense, type ReactNode } from 'react';
+import { KeptNotice } from '@/components/KeptNotice';
 import { Sidebar } from '@/components/Sidebar';
 import { parseNavCounts } from '@/features/nav/counts';
 import { requireAdmin } from '@/lib/auth';
@@ -20,6 +21,7 @@ export default async function PortalLayout({ children }: { children: ReactNode }
         <SidebarWithCounts />
       </Suspense>
       <main id="main" tabIndex={-1} className="main">{children}</main>
+      <KeptNotice />
     </div>
   );
 }

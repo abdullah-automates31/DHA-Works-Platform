@@ -30,5 +30,5 @@ export async function callbackDoneAction(_prev: ActionState, formData: FormData)
   const { error } = await supabase.rpc('admin_helpline_callback_done', { p_call: id });
   if (error) return refusal(error)!;
   revalidatePath('/helpline');
-  return { ok: 'Done.' };
+  return { ok: 'The callback is marked as done.' };
 }

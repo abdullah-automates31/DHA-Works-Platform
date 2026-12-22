@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef } from 'react';
 import type { ActionState } from '@/lib/action';
+import { useKeptNotice } from './handover';
 
 /** Puts what was sent back into the form: text boxes, dates and switches. Hidden fields belong to the page and are left alone. */
 export function restoreForm(form: HTMLFormElement | null, sent: FormData) {
@@ -23,11 +24,12 @@ export function restoreForm(form: HTMLFormElement | null, sent: FormData) {
 export function useKeepTyped(action: (prev: ActionState, formData: FormData) => Promise<ActionState>) {
   const ref = useRef<HTMLFormElement>(null);
   const sent = useRef<FormData | null>(null);
+  const keep = useKeptNotice();
   const [state, run, pending] = useActionState(async (prev: ActionState, formData: FormData) => {
     sent.current = formData;
     const result = await action(prev, formData);
     if (!result.error) sent.current = null;
-    return result;
+    return keep(result);
   }, {} as ActionState);
 
   useEffect(() => {

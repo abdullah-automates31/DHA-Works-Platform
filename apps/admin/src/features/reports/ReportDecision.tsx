@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, useEffect, useState } from 'react';
+import { useKeptNotice } from '@/components/handover';
 import type { ActionState } from '@/lib/action';
 import { decideReportAction } from './actions';
 import { canDecide, choicesFor, REASON_MAX, type Choice } from './rules';
@@ -9,7 +10,8 @@ const initial: ActionState = {};
 
 /** "Action on <name>" of the case screen (A08): pick one outcome, write the reason, save. */
 export function ReportDecision({ reportId, against }: { reportId: string; against: { name: string; role: string } }) {
-  const [state, run, pending] = useActionState(decideReportAction, initial);
+  const keep = useKeptNotice();
+  const [state, run, pending] = useActionState(async (prev: ActionState, formData: FormData) => keep(await decideReportAction(prev, formData)), initial);
   const [choice, setChoice] = useState<Choice>('keep_open');
   const [reason, setReason] = useState('');
   const options = choicesFor(against);
