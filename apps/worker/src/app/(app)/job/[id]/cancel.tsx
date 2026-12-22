@@ -14,7 +14,9 @@ import { statusHref } from '@/features/job/routes';
 import { canRequestCancellation, jobKind } from '@/features/myjobs/rules';
 import { useJobStatus } from '@/features/myjobs/useJobStatus';
 import { t } from '@/i18n';
+import { formFailure } from '@/lib/failureText';
 import { supabase } from '@/lib/supabase';
+import { useActionLock } from '@/lib/useActionLock';
 import { colors, fontFamily } from '@/theme';
 
 // W18 Request cancellation. There is no approved design for this screen (docs/OPEN-QUESTIONS.md): it follows the
@@ -28,7 +30,7 @@ export default function RequestCancellationScreen() {
   const [reason, setReason] = useState<WorkerReason | null>(null);
   const [details, setDetails] = useState('');
   const [tried, setTried] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const { busy, run } = useActionLock();
   const [error, setError] = useState<string | null>(null);
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace(statusHref(id ?? '')));
@@ -39,23 +41,24 @@ export default function RequestCancellationScreen() {
   const failed = state.status === 'error';
 
   async function submit() {
-    if (busy || !job) return;
+    if (!job) return;
     setTried(true);
     if (!reason) return;
     setError(null);
-    setBusy(true);
-    const result = await requestCancellation(
-      {
-        request: (jobId, code, text) => supabase.rpc('request_cancellation', { p_job_id: jobId, p_reason_code: code, p_details: text ?? undefined }),
-        withdraw: (requestId) => supabase.rpc('withdraw_cancellation_request', { p_request_id: requestId }),
-      },
-      job.id,
-      reason,
-      details,
+    const result = await run(() =>
+      requestCancellation(
+        {
+          request: (jobId, code, text) => supabase.rpc('request_cancellation', { p_job_id: jobId, p_reason_code: code, p_details: text ?? undefined }),
+          withdraw: (requestId) => supabase.rpc('withdraw_cancellation_request', { p_request_id: requestId }),
+        },
+        job.id,
+        reason,
+        details,
+      ),
     );
-    setBusy(false);
+    if (!result) return; // a second tap while the first is on its way
     if (!result.ok) {
-      setError(t(result.key));
+      setError(formFailure(result.key));
       void reload();
       return;
     }

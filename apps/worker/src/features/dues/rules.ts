@@ -5,6 +5,7 @@ import { t } from '../../i18n/index.ts';
 import { MAX_FILE_BYTES } from '../documents/files.ts';
 import { formatRupees } from '../home/format.ts';
 import { dateText } from '../myreports/rules.ts';
+import { isNetworkError } from '../../lib/networkError.ts';
 
 export type DueStatus = 'due' | 'overdue' | 'paid' | 'waived';
 export type PaymentMethod = 'jazzcash' | 'easypaisa' | 'bank' | 'sadapay' | 'nayapay' | 'other';
@@ -279,8 +280,9 @@ export function buildProofPath(userId: string, mime: string, now: number = Date.
 }
 
 /** The database's plain-English refusals (submit_dues_payment) as the app's own messages. */
-export function duesErrorKey(message: string | null | undefined): DuesErrorKey {
-  const m = (message ?? '').toLowerCase();
+export function duesErrorKey(raw: string | { name?: string; message?: string; code?: string } | null | undefined): DuesErrorKey {
+  const error = typeof raw === 'string' ? { message: raw } : raw;
+  const m = (error?.message ?? '').toLowerCase();
   if (m.includes('more than you owe')) return 'dues.errors.tooMuch';
   if (m.includes('do not owe')) return 'dues.errors.nothing';
   if (m.includes('still checking')) return 'dues.errors.pending';
@@ -289,6 +291,7 @@ export function duesErrorKey(message: string | null | undefined): DuesErrorKey {
   if (m.includes('transaction id')) return 'dues.errors.reference';
   if (m.includes('amount you paid')) return 'dues.errors.amount';
   if (m.includes('screenshot')) return 'dues.errors.proof';
+  if (isNetworkError(error)) return 'dues.errors.network';
   return 'dues.errors.generic';
 }
 
@@ -297,19 +300,29 @@ export type PaymentClient = {
   submit: (args: PaymentArgs) => PromiseLike<{ error: { message: string } | null }>;
 };
 
-/** Uploads the screenshot, then sends the payment with its path. A screenshot that cannot be uploaded stops everything: nothing is sent. */
+/**
+ * Uploads the screenshot, then sends the payment with its path. A screenshot that cannot be uploaded stops everything: nothing is
+ * sent. A payment screenshot can never be deleted (the dues-proof bucket has no delete rule and allows 60 files in 30 days), so when
+ * the payment fails after the upload the path is handed back as `uploadedPath`: the next try sends the same file instead of a copy.
+ */
 export async function sendPayment(
   client: PaymentClient,
-  input: { userId: string; args: Omit<PaymentArgs, 'p_proof_path'>; proof: ProofPhoto; now?: number; random?: string },
-): Promise<{ ok: true } | { ok: false; key: DuesErrorKey }> {
+  input: { userId: string; args: Omit<PaymentArgs, 'p_proof_path'>; proof: ProofPhoto; uploadedPath?: string | null; now?: number; random?: string },
+): Promise<{ ok: true } | { ok: false; key: DuesErrorKey; uploadedPath: string | null }> {
+  let path = input.uploadedPath ?? null;
   try {
-    const path = buildProofPath(input.userId, input.proof.mime, input.now, input.random);
-    const up = await client.upload(path, input.proof.bytes, input.proof.mime.toLowerCase());
-    if (up.error) return { ok: false, key: 'dues.errors.proofUpload' };
+    if (!path) {
+      const fresh = buildProofPath(input.userId, input.proof.mime, input.now, input.random);
+      const up = await client.upload(fresh, input.proof.bytes, input.proof.mime.toLowerCase());
+      if (up.error) return { ok: false, key: isNetworkError(up.error) ? 'dues.errors.network' : 'dues.errors.proofUpload', uploadedPath: null };
+      path = fresh;
+    }
     const { error } = await client.submit({ ...input.args, p_proof_path: path });
-    return error ? { ok: false, key: duesErrorKey(error.message) } : { ok: true };
+    if (!error) return { ok: true };
+    const key = duesErrorKey(error);
+    return { ok: false, key, uploadedPath: key === 'dues.errors.proof' ? null : path }; // a refused screenshot must be sent anew
   } catch {
-    return { ok: false, key: 'dues.errors.network' };
+    return { ok: false, key: 'dues.errors.network', uploadedPath: path };
   }
 }
 

@@ -1,6 +1,7 @@
 // Uploads one verification document: file to storage first, then the database row that points to it.
 // Injectable client so the order and the failure handling can be unit tested.
 import { bucketFor, buildPath, checkFile, type DocType } from './files.ts';
+import { isNetworkError } from '../../lib/networkError.ts';
 
 export type UploadErrorKey =
   | 'documents.errors.type'
@@ -35,7 +36,7 @@ function errorKey(error: Err): UploadErrorKey {
   if (text.includes('exceeded') || text.includes('too large') || String(error?.statusCode) === '413') {
     return 'documents.errors.size';
   }
-  if (text.includes('network') || text.includes('fetch') || error?.name === 'TypeError') {
+  if (isNetworkError(error)) {
     return 'documents.errors.network';
   }
   return 'documents.errors.generic';
@@ -62,6 +63,6 @@ export async function uploadDocument(client: StorageClient, input: UploadInput):
     if (recorded.error) return { ok: false, key: errorKey(recorded.error) };
     return { ok: true, path };
   } catch (thrown) {
-    return { ok: false, key: thrown instanceof Error && thrown.name === 'TypeError' ? 'documents.errors.network' : 'documents.errors.generic' };
+    return { ok: false, key: isNetworkError(thrown) ? 'documents.errors.network' : 'documents.errors.generic' };
   }
 }

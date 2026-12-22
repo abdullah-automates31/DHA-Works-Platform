@@ -1,5 +1,7 @@
 // Submitting the application from W03b: trades, details, optional voice file, then submit_for_review.
 // Every step is safe to repeat, so a failure part-way just means "try again". Injectable for unit tests.
+import { isNetworkError } from '../../lib/networkError.ts';
+
 export type SubmitErrorKey =
   | 'work.errors.trades'
   | 'work.errors.areas'
@@ -47,7 +49,7 @@ export function submitErrorKey(error: Err): SubmitErrorKey {
   }
   if (text.includes('name, phone and cnic')) return 'work.errors.identity';
   if (text.includes('not applicable') || text.includes('not available for your account')) return 'work.errors.locked';
-  if (text.includes('network') || text.includes('fetch') || error?.name === 'TypeError') return 'work.errors.network';
+  if (isNetworkError(error)) return 'work.errors.network';
   return 'work.errors.generic';
 }
 
@@ -81,6 +83,6 @@ export async function submitApplication(client: SubmitClient, input: SubmitInput
     }
     return { ok: true };
   } catch (thrown) {
-    return { ok: false, key: thrown instanceof Error && thrown.name === 'TypeError' ? 'work.errors.network' : 'work.errors.generic' };
+    return { ok: false, key: isNetworkError(thrown) ? 'work.errors.network' : 'work.errors.generic' };
   }
 }

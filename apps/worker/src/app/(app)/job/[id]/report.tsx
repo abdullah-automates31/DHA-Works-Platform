@@ -26,7 +26,9 @@ import {
 } from '@/features/report/rules';
 import { t } from '@/i18n';
 import { useAuth } from '@/lib/auth';
+import { formFailure } from '@/lib/failureText';
 import { supabase } from '@/lib/supabase';
+import { useActionLock } from '@/lib/useActionLock';
 import { colors, fontFamily } from '@/theme';
 
 // W14 Report a problem (worker/screens/w-report.dc.html), including "I felt unsafe" (the red button on W12 opens it
@@ -43,7 +45,7 @@ export default function ReportProblemScreen() {
   const [details, setDetails] = useState('');
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [tried, setTried] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const { busy, run } = useActionLock();
   const [error, setError] = useState<string | null>(null);
   const userId = session?.user.id ?? '';
 
@@ -73,27 +75,28 @@ export default function ReportProblemScreen() {
   }
 
   async function submit() {
-    if (busy || !job || !choice) {
+    if (!job || !choice) {
       setTried(true);
       return;
     }
     setTried(true);
     if (!checked.ok) return;
     setError(null);
-    setBusy(true);
-    const result = await fileReport(
-      {
-        uploadPhoto: async (path, bytes, mime) => {
-          const { error: uploadError } = await supabase.storage.from('report-media').upload(path, bytes, { contentType: mime, upsert: false });
-          return { error: uploadError };
+    const result = await run(() =>
+      fileReport(
+        {
+          uploadPhoto: async (path, bytes, mime) => {
+            const { error: uploadError } = await supabase.storage.from('report-media').upload(path, bytes, { contentType: mime, upsert: false });
+            return { error: uploadError };
+          },
+          file: (jobId, reportKind, text, paths) => supabase.rpc('file_report', { p_job_id: jobId, p_kind: reportKind, p_text: text, p_photo_paths: paths }),
         },
-        file: (jobId, reportKind, text, paths) => supabase.rpc('file_report', { p_job_id: jobId, p_kind: reportKind, p_text: text, p_photo_paths: paths }),
-      },
-      { userId, jobId: job.id, choice, details, photos },
+        { userId, jobId: job.id, choice, details, photos },
+      ),
     );
-    setBusy(false);
+    if (!result) return; // a second tap while the first is on its way
     if (!result.ok) {
-      setError(t(result.key));
+      setError(formFailure(result.key));
       void reload();
       return;
     }

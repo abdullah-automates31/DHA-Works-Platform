@@ -1,8 +1,6 @@
-import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
-
 import { useLiveRefresh } from '@/features/live/useLiveRefresh';
 import { supabase } from '@/lib/supabase';
+import { useKeyedLoad } from '@/lib/useKeyedLoad';
 
 import { requestForJob, type TimeRequest } from '@/features/quote/timeRequest';
 
@@ -84,25 +82,7 @@ async function fetchStatus(id: string): Promise<JobStatusState> {
 }
 
 export function useJobStatus(id: string): { state: JobStatusState; reload: () => Promise<void> } {
-  const [state, setState] = useState<JobStatusState>({ status: 'loading' });
-
-  useFocusEffect(
-    useCallback(() => {
-      let active = true;
-      void fetchStatus(id).then((next) => {
-        if (active) setState((current) => (next.status === 'error' && current.status === 'ready' ? current : next));
-      });
-      return () => {
-        active = false;
-      };
-    }, [id]),
-  );
-
-  const reload = useCallback(async () => {
-    const next = await fetchStatus(id);
-    setState((current) => (next.status === 'error' && current.status === 'ready' ? current : next));
-  }, [id]);
-
+  const { state, reload } = useKeyedLoad(id, fetchStatus);
   useLiveRefresh(() => void reload());
 
   return { state, reload };

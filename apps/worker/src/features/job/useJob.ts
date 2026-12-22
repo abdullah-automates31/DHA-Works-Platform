@@ -1,9 +1,9 @@
-import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
 
 import { canCall, jobKind, type JobKind } from '@/features/myjobs/rules';
 import { URL_TTL_SECONDS, signedUrlMap } from '@/lib/signedUrls';
 import { supabase } from '@/lib/supabase';
+import { useKeyedLoad } from '@/lib/useKeyedLoad';
 
 import { whenPill } from '@/features/feed/format';
 
@@ -127,26 +127,9 @@ async function fetchJob(id: string): Promise<JobState> {
 }
 
 export function useJob(id: string): { state: JobState; reload: () => Promise<void> } {
-  const [state, setState] = useState<JobState>({ status: 'loading' });
-
   // Loads when the screen opens and again when it is shown after returning (for example from the quote screen).
-  useFocusEffect(
-    useCallback(() => {
-      let active = true;
-      void fetchJob(id).then((next) => {
-        if (active) setState((current) => (next.status === 'error' && current.status === 'ready' ? current : next));
-      });
-      return () => {
-        active = false;
-      };
-    }, [id]),
-  );
-
-  const reload = useCallback(async () => {
-    setState({ status: 'loading' });
-    setState(await fetchJob(id));
-  }, [id]);
-
+  const { state, reload: load } = useKeyedLoad(id, fetchJob);
+  const reload = useCallback(() => load(true), [load]); // only the "Try again" of a failed load uses it: show the loading state
   return { state, reload };
 }
 

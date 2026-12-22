@@ -173,23 +173,24 @@ test('sending a payment: the screenshot is uploaded first, then the payment is s
 });
 
 test('sending a payment: a failed upload sends nothing; a refusal and a lost connection are named', async () => {
-  const input = { userId: 'u1', args: { p_amount: 10, p_method: 'bank' as const, p_reference: 'TX-9' }, proof: SHOT };
+  const input = { userId: 'u1', args: { p_amount: 10, p_method: 'bank' as const, p_reference: 'TX-9' }, proof: SHOT, now: 5, random: 'z' };
+  const kept = 'u1/dues/5-z.jpg';
   let submitted = 0;
   const submit = async () => {
     submitted++;
     return { error: null };
   };
-  assert.deepEqual(await sendPayment({ upload: async () => ({ error: { message: 'x' } }), submit }, input), { ok: false, key: 'dues.errors.proofUpload' });
+  assert.deepEqual(await sendPayment({ upload: async () => ({ error: { message: 'x' } }), submit }, input), { ok: false, key: 'dues.errors.proofUpload', uploadedPath: null });
   assert.equal(submitted, 0, 'nothing is sent when the screenshot did not upload');
   assert.deepEqual(
     await sendPayment({ upload: async () => ({ error: null }), submit: async () => ({ error: { message: 'this transaction ID was already sent' } }) }, input),
-    { ok: false, key: 'dues.errors.used' },
+    { ok: false, key: 'dues.errors.used', uploadedPath: kept },
   );
   assert.deepEqual(
     await sendPayment({ upload: async () => ({ error: null }), submit: async () => ({ error: { message: 'attach a screenshot of your payment' } }) }, input),
-    { ok: false, key: 'dues.errors.proof' },
+    { ok: false, key: 'dues.errors.proof', uploadedPath: null },
   );
-  assert.deepEqual(await sendPayment({ upload: () => Promise.reject(new Error('offline')), submit }, input), { ok: false, key: 'dues.errors.network' });
+  assert.deepEqual(await sendPayment({ upload: () => Promise.reject(new Error('offline')), submit }, input), { ok: false, key: 'dues.errors.network', uploadedPath: null });
 });
 
 test('a WhatsApp link only for a mobile number', () => {
@@ -342,4 +343,33 @@ test('date and time read plainly, empty when there is none', () => {
   assert.equal(out, '26 Nov 2026, 3:05 PM');
   assert.equal(dateTimeText(new Date(2026, 10, 26, 0, 7).toISOString()), '26 Nov 2026, 12:07 AM');
   assert.equal(dateTimeText(new Date(2026, 10, 26, 12, 0).toISOString()), '26 Nov 2026, 12:00 PM');
+});
+
+test('a payment that fails after the upload is tried again with the same screenshot file, never a second copy', async () => {
+  const proof = { bytes: new ArrayBuffer(10), mime: 'image/jpeg' };
+  const args = { p_amount: 50, p_method: 'jazzcash' as const, p_reference: 'TX-1' };
+  const uploads: string[] = [];
+  const paths: string[] = [];
+  const answers: (() => Promise<{ error: { message: string } | null }>)[] = [
+    () => Promise.reject(new TypeError('Network request failed')),
+    () => Promise.resolve({ error: { message: 'upload the screenshot of your payment' } }),
+    () => Promise.resolve({ error: null }),
+  ];
+  const client = {
+    upload: async (path: string) => { uploads.push(path); return { error: null }; },
+    submit: (a: { p_proof_path: string }) => { paths.push(a.p_proof_path); return answers.shift()!(); },
+  };
+  const first = await sendPayment(client, { userId: 'u', args, proof, now: 1, random: 'a' });
+  assert.deepEqual(first, { ok: false, key: 'dues.errors.network', uploadedPath: 'u/dues/1-a.jpg' });
+  const second = await sendPayment(client, { userId: 'u', args, proof, uploadedPath: 'u/dues/1-a.jpg', now: 2, random: 'b' });
+  assert.deepEqual(second, { ok: false, key: 'dues.errors.proof', uploadedPath: null }, 'a refused file is sent anew next time');
+  assert.deepEqual(await sendPayment(client, { userId: 'u', args, proof, uploadedPath: null, now: 3, random: 'c' }), { ok: true });
+  assert.deepEqual(uploads, ['u/dues/1-a.jpg', 'u/dues/3-c.jpg']);
+  assert.deepEqual(paths, ['u/dues/1-a.jpg', 'u/dues/1-a.jpg', 'u/dues/3-c.jpg']);
+});
+
+test('a screenshot that could not be uploaded for lack of internet says so and sends nothing', async () => {
+  const client = { upload: async () => ({ error: { message: 'Network request failed' } }), submit: () => assert.fail('nothing is sent') };
+  const r = await sendPayment(client, { userId: 'u', args: { p_amount: 50, p_method: 'jazzcash', p_reference: 'TX-1' }, proof: { bytes: new ArrayBuffer(10), mime: 'image/jpeg' } });
+  assert.deepEqual(r, { ok: false, key: 'dues.errors.network', uploadedPath: null });
 });

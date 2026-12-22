@@ -1,12 +1,9 @@
 // The real usePaged, run with a tiny stand-in for React's hooks: a slow answer asked for by one tab must never land in another.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { test } from 'node:test';
 
-const ts = createRequire(import.meta.url)('typescript') as typeof import('typescript');
-const source = readFileSync(new URL('./usePaged.ts', import.meta.url), 'utf8');
-const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+import { createScreen, loadSource, tick } from '../testing/hooks.ts';
+import * as newest from './newest.ts';
 
 type Rows = { rows: string[]; hasMore: boolean; consumed: number };
 type Hook = {
@@ -15,57 +12,35 @@ type Hook = {
   loadMore: () => Promise<void>;
   loadingMore: boolean;
 };
-type Slot = { value?: unknown; deps?: unknown[]; cleanup?: (() => void) | void };
 
 function setup() {
-  const slots: Slot[] = [];
-  let at = 0;
-  let effects: (() => void)[] = [];
-  const same = (a?: unknown[], b?: unknown[]) => !!a && !!b && a.length === b.length && a.every((x, i) => Object.is(x, b[i]));
-  const slot = (init: () => Slot): Slot => (slots[at++] ??= init());
-  const react = {
-    useState(initial: unknown) {
-      const s = slot(() => ({ value: initial }));
-      return [s.value, (next: unknown) => { s.value = next; }];
-    },
-    useRef: (initial: unknown) => slot(() => ({ value: { current: initial } })).value,
-    useCallback(fn: unknown, deps: unknown[]) {
-      const s = slot(() => ({}));
-      if (!same(s.deps, deps)) Object.assign(s, { value: fn, deps });
-      return s.value;
-    },
-    useEffect(fn: () => (() => void) | void, deps?: unknown[]) {
-      const s = slot(() => ({}));
-      if (same(s.deps, deps)) return;
-      s.deps = deps;
-      effects.push(() => { s.cleanup?.(); s.cleanup = fn(); });
-    },
-  };
-  const modules: Record<string, unknown> = {
-    react,
-    'expo-router': { useFocusEffect: (fn: () => void) => react.useEffect(fn, [fn]) },
+  const screen = createScreen();
+  const { usePaged } = loadSource(new URL('./usePaged.ts', import.meta.url), {
+    react: screen.react,
+    'expo-router': screen.router,
     './network': { useReconnectWhileFocused: () => undefined },
-  };
-  const exported: { usePaged?: (o: object) => Hook } = {};
-  new Function('require', 'exports', js)((name: string) => modules[name], exported);
+    './newest': newest,
+  }) as { usePaged: (o: object) => Hook };
 
-  const waiting: { tab: string; kind: string; answer: (r: Rows | null) => void }[] = [];
-  const ask = (tab: string, kind: string) => new Promise<Rows | null>((answer) => { waiting.push({ tab, kind, answer }); });
+  const waiting: { tab: string; kind: string; answer: (r: Rows | null) => void; fail: (e: Error) => void }[] = [];
+  const ask = (tab: string, kind: string) => new Promise<Rows | null>((answer, fail) => { waiting.push({ tab, kind, answer, fail }); });
   return {
     render(tab: string): Hook {
-      at = 0;
-      const out = exported.usePaged!({ pageSize: 20, key: tab, resetOnKey: true, first: () => ask(tab, 'first'), more: () => ask(tab, 'more') });
-      const run = effects;
-      effects = [];
-      run.forEach((e) => e());
-      return out;
+      return screen.render(() => usePaged({ pageSize: 20, key: tab, resetOnKey: true, first: () => ask(tab, 'first'), more: () => ask(tab, 'more') }));
     },
     async finish(tab: string, kind: string, failed = false) {
       const i = waiting.findIndex((w) => w.tab === tab && w.kind === kind);
       assert.ok(i >= 0, `no ${kind} request waiting for ${tab}`);
       const [w] = waiting.splice(i, 1);
       w!.answer(failed ? null : { rows: [`${tab}-${kind}`], hasMore: true, consumed: kind === 'more' ? 40 : 20 });
-      await new Promise((r) => setTimeout(r, 0));
+      await tick();
+    },
+    /** Answers the request at this place in the queue (0 = asked first). */
+    async finishAt(index: number, outcome: string | null | Error) {
+      const [w] = waiting.splice(index, 1);
+      if (outcome instanceof Error) w!.fail(outcome);
+      else w!.answer(outcome === null ? null : { rows: [outcome], hasMore: true, consumed: 20 });
+      await tick();
     },
   };
 }
@@ -110,4 +85,52 @@ test('reload and Show more still work on the same tab', async () => {
   void h.render('active').reload();
   await h.finish('active', 'first', true);
   assert.deepEqual(h.render('active').data.rows, ['active-more'], 'a failed reload keeps the list');
+});
+
+test('a slow old answer never replaces a newer one, whoever asked for it', async () => {
+  const h = setup();
+  const first = h.render('active'); // asked by the screen coming to the front
+  void first.reload(); // asked by a notice a moment later
+  await h.finishAt(1, 'new');
+  assert.deepEqual(h.render('active').data.rows, ['new']);
+  await h.finishAt(0, 'old');
+  assert.deepEqual(h.render('active').data.rows, ['new'], 'the focus load is ordered too');
+
+  void h.render('active').reload();
+  void h.render('active').reload();
+  await h.finishAt(1, 'newest');
+  await h.finishAt(0, 'late');
+  assert.deepEqual(h.render('active').data.rows, ['newest']);
+});
+
+test('going to another tab and back: the first visit cannot overwrite the second', async () => {
+  const h = setup();
+  h.render('active');
+  await h.finish('active', 'first');
+  void h.render('active').reload(); // slow
+  h.render('completed');
+  h.render('active');
+  await h.finishAt(2, 'second visit');
+  await h.finishAt(0, 'first visit');
+  assert.deepEqual(h.render('active').data.rows, ['second visit']);
+});
+
+test('when the newer request fails, the older one that succeeds is still shown', async () => {
+  const h = setup();
+  void h.render('active').reload();
+  await h.finishAt(1, null);
+  assert.equal(h.render('active').data.status, 'error');
+  await h.finishAt(0, 'arrived');
+  assert.deepEqual(h.render('active').data.rows, ['arrived']);
+});
+
+test('a request that throws is a failed load, not an unhandled rejection', async () => {
+  const h = setup();
+  h.render('active');
+  await h.finishAt(0, new TypeError('Network request failed'));
+  assert.equal(h.render('active').data.status, 'error');
+  const again = h.render('active').reload();
+  await h.finishAt(0, 'back');
+  await again;
+  assert.deepEqual(h.render('active').data.rows, ['back']);
 });

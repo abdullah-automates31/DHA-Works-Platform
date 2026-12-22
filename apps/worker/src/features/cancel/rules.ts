@@ -1,5 +1,6 @@
 // Pure rules for W18 Request cancellation (unit tested). After a quote is accepted neither side cancels directly: the
 // worker sends a request and DHA staff decide (docs/PRD.md section 6). The job stays active meanwhile.
+import { isNetworkError } from '../../lib/networkError.ts';
 
 /** The worker's reasons. "No longer needed" is the customer's reason, so it is not offered here (docs/OPEN-QUESTIONS.md). */
 export const WORKER_REASONS = ['schedule_conflict', 'price_dispute', 'safety_concern', 'worker_unavailable', 'other'] as const;
@@ -34,7 +35,7 @@ export function cancelErrorKey(error: Err): CancelErrorKey {
   if (text.includes('while the job is scheduled or in progress') || text.includes('job not found')) return 'cancel.errors.notAllowed';
   if (text.includes('suspended')) return 'cancel.errors.suspended';
   if (text.includes('no pending request found')) return 'cancel.errors.noPending';
-  if (text.includes('network') || text.includes('fetch') || error?.name === 'TypeError') return 'cancel.errors.network';
+  if (isNetworkError(error)) return 'cancel.errors.network';
   return 'cancel.errors.generic';
 }
 
@@ -49,7 +50,7 @@ async function guarded(run: () => Promise<{ error: Err }>): Promise<CancelResult
     const { error } = await run();
     return error ? { ok: false, key: cancelErrorKey(error) } : { ok: true };
   } catch (thrown) {
-    return { ok: false, key: thrown instanceof Error && thrown.name === 'TypeError' ? 'cancel.errors.network' : 'cancel.errors.generic' };
+    return { ok: false, key: isNetworkError(thrown) ? 'cancel.errors.network' : 'cancel.errors.generic' };
   }
 }
 

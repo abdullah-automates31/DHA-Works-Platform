@@ -1,6 +1,7 @@
 // Accepting a job: one call to accept_job (claim-and-lock, migration 0031), with every refusal turned into a friendly
 // message. Injectable client so the behaviour can be unit tested. Raw server text is never shown.
 import type { AcceptJobArgs, ReviseQuoteArgs } from './rules.ts';
+import { isNetworkError } from '../../lib/networkError.ts';
 
 export type ClaimErrorKey =
   | 'quote.errors.notAvailable'
@@ -43,7 +44,7 @@ export function claimErrorKey(error: Err): ClaimErrorKey {
   if (text.includes('enter a price') || text.includes('cannot be negative') || text.includes('quotes_total_positive')) {
     return 'quote.errors.total';
   }
-  if (text.includes('network') || text.includes('fetch') || error?.name === 'TypeError') return 'quote.errors.network';
+  if (isNetworkError(error)) return 'quote.errors.network';
   return 'quote.errors.generic';
 }
 
@@ -59,7 +60,7 @@ export async function claimJob(client: ClaimClient, args: AcceptJobArgs): Promis
     const { error } = await client.acceptJob(args);
     return error ? { ok: false, key: claimErrorKey(error) } : { ok: true };
   } catch (thrown) {
-    return { ok: false, key: thrown instanceof Error && thrown.name === 'TypeError' ? 'quote.errors.network' : 'quote.errors.generic' };
+    return { ok: false, key: isNetworkError(thrown) ? 'quote.errors.network' : 'quote.errors.generic' };
   }
 }
 
@@ -73,6 +74,6 @@ export async function reviseQuote(client: ReviseClient, args: ReviseQuoteArgs): 
     const { error } = await client.reviseQuote(args);
     return error ? { ok: false, key: claimErrorKey(error) } : { ok: true };
   } catch (thrown) {
-    return { ok: false, key: thrown instanceof Error && thrown.name === 'TypeError' ? 'quote.errors.network' : 'quote.errors.generic' };
+    return { ok: false, key: isNetworkError(thrown) ? 'quote.errors.network' : 'quote.errors.generic' };
   }
 }

@@ -1,6 +1,7 @@
 // Close my account (migration 0090): the worker's request to DHA, withdrawing it, and how the answer is shown.
 // Pure and unit tested. The database decides everything (who may ask, how often, what blocks the closure); this file only
 // checks the text the worker typed and words the refusals.
+import { isNetworkError } from '../../lib/networkError.ts';
 
 export const REASON_MIN = 5;
 export const REASON_MAX = 500;
@@ -26,7 +27,7 @@ function keyFor(error: Err): ClosureErrorKey {
   if (text.includes('asked 3 times')) return 'closure.errLimit';
   if (text.includes('no waiting closure request')) return 'closure.errNothing';
   if (text.includes('5 to 500')) return 'closure.errReason';
-  if (text.includes('network') || text.includes('fetch') || error?.name === 'TypeError') return 'settings.errors.network';
+  if (isNetworkError(error)) return 'settings.errors.network';
   return 'settings.errors.generic';
 }
 

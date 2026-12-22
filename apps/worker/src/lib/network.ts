@@ -8,10 +8,22 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { cameBack, isOffline, SHOW_AFTER_MS } from '@/features/network/rules';
 
+type Reconnected = () => unknown;
+
 let offline = false;
 let started = false;
 const changeListeners = new Set<(offline: boolean) => void>();
-const reconnectListeners = new Set<() => void>();
+const reconnectListeners = new Set<{ run: Reconnected }>();
+
+// A reload that throws or rejects must not stop the other listeners or surface as an unhandled rejection: the screen that asked
+// for it shows its own error state.
+async function runSafely(run: Reconnected): Promise<void> {
+  try {
+    await run();
+  } catch {
+    // nothing to do
+  }
+}
 
 function start(): void {
   if (started) return;
@@ -22,15 +34,16 @@ function start(): void {
     if (next === offline) return;
     offline = next;
     changeListeners.forEach((l) => l(next));
-    if (back) reconnectListeners.forEach((l) => l());
+    if (back) [...reconnectListeners].forEach((l) => void runSafely(l.run));
   });
 }
 
-export function onReconnect(cb: () => void): () => void {
+export function onReconnect(cb: Reconnected): () => void {
   start();
-  reconnectListeners.add(cb);
+  const entry = { run: cb }; // its own entry, so two screens passing the same function do not unsubscribe each other
+  reconnectListeners.add(entry);
   return () => {
-    reconnectListeners.delete(cb);
+    reconnectListeners.delete(entry);
   };
 }
 
@@ -54,7 +67,7 @@ export function useOffline(): boolean {
   return shown;
 }
 
-export function useReconnectWhileFocused(cb: () => void): void {
+export function useReconnectWhileFocused(cb: Reconnected): void {
   const latest = useRef(cb);
   useEffect(() => {
     latest.current = cb;

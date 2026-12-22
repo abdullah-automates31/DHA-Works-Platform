@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -16,15 +16,17 @@ import { withdrawCancellation } from '@/features/cancel/rules';
 import { cancelHref, cashHref, changeQuoteHref, jobDetailsHref, quoteHref, reportHref } from '@/features/job/routes';
 import { visitText } from '@/features/quote/visit';
 import { pickImage } from '@/features/documents/pick';
-import { attachBill, buildBillPath, completeJob, startJob, type ActionClient, type Bill } from '@/features/myjobs/actions';
+import { attachBill, buildBillPath, canResendBill, completeJob, startJob, type ActionClient, type ActionResult, type Bill } from '@/features/myjobs/actions';
 import { canCall, canReport, canRequestCancellation, closureView, dialable, hidesStatusNote, isOverdue, jobKind, noteFor, overdueByText, primaryAction, timeline, type JobKind } from '@/features/myjobs/rules';
 import { useJobStatus } from '@/features/myjobs/useJobStatus';
 import { useJobInProgress } from '@/features/feed/useJobInProgress';
-import { t } from '@/i18n';
+import { t, type TranslationKey } from '@/i18n';
 import { callPhone } from '@/lib/call';
 import { useNow } from '@/lib/useNow';
 import { useAuth } from '@/lib/auth';
+import { isNetworkError } from '@/lib/networkError';
 import { supabase } from '@/lib/supabase';
+import { useActionLock } from '@/lib/useActionLock';
 import { colors, fontFamily } from '@/theme';
 
 // W12 Job status (worker/screens/w-status.dc.html): the job, a note for the current stage, the timeline and the
@@ -36,18 +38,20 @@ export default function JobStatusScreen() {
   const { session } = useAuth();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { state, reload } = useJobStatus(id ?? '');
-  const [busy, setBusy] = useState(false);
+  const { busy, run: locked } = useActionLock();
   const [error, setError] = useState<string | null>(null);
+  // A bill that could not be sent stays in memory, so "Try again" sends the same photo without taking it again.
+  const [resend, setResend] = useState<(() => void) | null>(null);
   // A worker who took this job while another is in progress says how long that one will take (0057).
   const inProgress = useJobInProgress();
   const [etaLater, setEtaLater] = useState(false);
-  const [etaSending, setEtaSending] = useState(false);
+  const { busy: etaSending, run: etaLocked } = useActionLock();
   const [etaError, setEtaError] = useState<string | null>(null);
   const userId = session?.user.id ?? '';
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/my-jobs'));
 
-  const client: ActionClient = {
+  const client = useMemo<ActionClient>(() => ({
     startJob: (jobId) => supabase.rpc('start_job', { p_job_id: jobId }),
     completeJob: (jobId, billPath) => supabase.rpc('complete_job', { p_job_id: jobId, p_bill_path: billPath ?? undefined }),
     attachBill: (jobId, billPath) => supabase.rpc('attach_material_bill', { p_job_id: jobId, p_bill_path: billPath }),
@@ -57,16 +61,19 @@ export default function JobStatusScreen() {
       return { path: uploadError ? null : path, error: uploadError };
     },
     deleteBill: (path) => supabase.storage.from('job-media').remove([path]),
-  };
+  }), [userId]);
 
-  async function run(action: () => Promise<{ ok: true } | { ok: false; key: Parameters<typeof t>[0] }>, after?: () => void) {
-    if (busy) return;
-    setError(null);
-    setBusy(true);
-    const result = await action();
-    setBusy(false);
+  async function run<K extends TranslationKey>(action: () => Promise<{ ok: true } | { ok: false; key: K }>, after?: () => void, again?: (key: K) => (() => void) | null) {
+    const result = await locked(() => {
+      setError(null);
+      setResend(null);
+      return action();
+    });
+    if (!result) return; // a second tap while the first is on its way
     if (!result.ok) {
       setError(t(result.key));
+      const retry = again?.(result.key) ?? null;
+      setResend(() => retry);
       void reload(); // the job may have changed (for example it was cancelled): show the real state
       return;
     }
@@ -89,9 +96,16 @@ export default function JobStatusScreen() {
     return null;
   }
 
+  // Sends a bill photo; after a failure that has nothing to do with the photo or the job the same photo can be sent again.
+  function sendBill(send: () => Promise<ActionResult>, after?: () => void) {
+    void run(send, after, (key) => (canResendBill(key) ? () => sendBill(send, after) : null));
+  }
+
   // Attach (or change) the bill photo: allowed any time while the job is in progress.
   function addBill(jobId: string) {
-    const attach = (bill: Bill | null) => bill && void run(() => attachBill(client, { jobId, bill }));
+    const attach = (bill: Bill | null) => {
+      if (bill) sendBill(() => attachBill(client, { jobId, bill }));
+    };
     Alert.alert(t('myjobs.billTitle'), t('myjobs.billAttachBody'), [
       { text: t('documents.menu.takePhoto'), onPress: () => void takeBill('camera').then(attach) },
       { text: t('documents.menu.chooseLibrary'), onPress: () => void takeBill('library').then(attach) },
@@ -100,8 +114,12 @@ export default function JobStatusScreen() {
   }
 
   function finish(jobId: string, materials: number, billAttached: boolean) {
-    const complete = (bill: Bill | null) =>
-      void run(() => completeJob(client, { jobId, materials, bill, billAttached }), () => router.push(cashHref(jobId)));
+    const complete = (bill: Bill | null) => {
+      const send = () => completeJob(client, { jobId, materials, bill, billAttached });
+      const after = () => router.push(cashHref(jobId));
+      if (bill) sendBill(send, after);
+      else void run(send, after);
+    };
     if (materials > 0 && !billAttached) {
       // The accepted quote had materials: the bill photo is required before the job can be completed.
       Alert.alert(t('myjobs.billMissingTitle'), t('myjobs.billMissingBody'), [
@@ -121,13 +139,15 @@ export default function JobStatusScreen() {
   const etaOwed = ready?.extras.busyEtaPending === true && ready.extras.quoteId !== null;
 
   async function sendEta(minutes: number) {
-    if (!ready?.extras.quoteId || etaSending) return;
-    setEtaSending(true);
-    setEtaError(null);
-    const { error: rpcError } = await supabase.rpc('set_busy_eta', { p_quote_id: ready.extras.quoteId, p_minutes: minutes });
-    setEtaSending(false);
-    if (rpcError) {
-      setEtaError(t(/between 5 minutes/.test(rpcError.message) ? 'quote.busyRange' : 'quote.busySendFailed'));
+    const quoteId = ready?.extras.quoteId;
+    if (!quoteId) return;
+    const answer = await etaLocked(async () => {
+      setEtaError(null);
+      return supabase.rpc('set_busy_eta', { p_quote_id: quoteId, p_minutes: minutes });
+    });
+    if (!answer) return; // a second tap while the first is on its way
+    if (answer.error) {
+      setEtaError(t(/between 5 minutes/.test(answer.error.message) ? 'quote.busyRange' : isNetworkError(answer.error) ? 'quote.errors.network' : 'quote.busySendFailed'));
       void reload();
       return;
     }
@@ -381,6 +401,11 @@ export default function JobStatusScreen() {
             ) : null}
 
             {error ? <FieldError>{error}</FieldError> : null}
+            {error && resend && (kind === 'scheduled' || kind === 'in_progress') ? (
+              <Pressable accessibilityRole="button" onPress={resend} disabled={busy} style={[styles.reportBtn, styles.outline, { flex: 0 }]}>
+                <Text style={[styles.reportText, { color: colors.green }]}>{t('common.retry')}</Text>
+              </Pressable>
+            ) : null}
           </Scroll>
 
           <BottomBar hideArrow soft={soft} label={label} onPress={onMain} loading={busy} disabled={action === 'waiting'} />

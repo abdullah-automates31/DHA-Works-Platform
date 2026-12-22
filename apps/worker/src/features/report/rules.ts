@@ -1,6 +1,7 @@
 // Pure rules and the call for W14 Report a problem (unit tested). file_report stores the report for DHA staff; the
 // database decides whether the job can still be reported (from scheduled until 7 days after completion).
 import { MAX_FILE_BYTES } from '../documents/files.ts';
+import { isNetworkError } from '../../lib/networkError.ts';
 
 export type ReportKind = 'unsafe' | 'cash_price' | 'no_show' | 'poor_work' | 'rude_damage' | 'other';
 
@@ -87,7 +88,7 @@ export function reportErrorKey(error: Err): ReportErrorKey {
   // 0125 limits: 3 open reports per job (I felt unsafe is never limited), 10 reports in 24 hours
   if (text.includes('open reports on this job')) return 'report.errors.tooManyOpen';
   if (text.includes('too many reports')) return 'report.errors.tooManyToday';
-  if (text.includes('network') || text.includes('fetch') || error?.name === 'TypeError') return 'report.errors.network';
+  if (isNetworkError(error)) return 'report.errors.network';
   return 'report.errors.generic';
 }
 
@@ -133,6 +134,6 @@ export async function fileReport(client: ReportClient, input: ReportInput): Prom
     const { error } = await client.file(input.jobId, choice.kind, reportText(input.choice, input.details), paths);
     return error ? { ok: false, key: reportErrorKey(error) } : { ok: true };
   } catch (thrown) {
-    return { ok: false, key: thrown instanceof Error && thrown.name === 'TypeError' ? 'report.errors.network' : 'report.errors.generic' };
+    return { ok: false, key: isNetworkError(thrown) ? 'report.errors.network' : 'report.errors.generic' };
   }
 }

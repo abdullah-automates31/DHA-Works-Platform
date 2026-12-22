@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 
 import { isSessionGone } from '@/features/auth/errors';
 import { env } from './env';
+import { clearPendingError } from './errorLog';
 import { supabase } from './supabase';
 
 type AuthState = {
@@ -27,6 +28,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (event === 'SIGNED_OUT') {
         void Image.clearDiskCache().catch(() => false);
         void Image.clearMemoryCache().catch(() => false);
+        void clearPendingError(); // it would be sent under the next person's name
       }
       if (active) setState({ ready: true, session });
     });
@@ -35,7 +37,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!data.session) return;
       // The stored token can outlive its account (user deleted, database reset): ask the server, and sign out if so.
       void supabase.auth.getUser().then(({ error }) => {
-        if (active && isSessionGone(error)) void supabase.auth.signOut();
+        if (active && isSessionGone(error)) void supabase.auth.signOut({ scope: 'local' });
       });
     });
 

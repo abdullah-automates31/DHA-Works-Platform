@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Alert, KeyboardAvoidingView, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -14,7 +14,6 @@ import {
   amountDigits,
   buildReviseArgs,
   buildSubmitArgs,
-  inputFromQuote,
   ITEM_NAME_MAX,
   MAX_ITEMS,
   computeTotal,
@@ -30,13 +29,17 @@ import { minutesUntilVisit, needsBusyEstimate } from '@/features/quote/busy';
 import { arrivalSlots, karachiClock, karachiHm } from '@/features/quote/arrival';
 import { ArrivalPicker } from '@/components/ArrivalPicker';
 import { shortDate } from '@/features/feed/format';
+import type { Revise } from '@/features/quote/changeQuote';
 import { claimJob, reviseQuote } from '@/features/quote/submit';
+import { useChangeQuote } from '@/features/quote/useChangeQuote';
 import { CurrentJobTimeScreen } from '@/components/CurrentJobTimeScreen';
 import { Scroll } from '@/components/Scroll';
-import { t, type TranslationKey } from '@/i18n';
+import { t } from '@/i18n';
 import { payout, percentText } from '@/features/quote/fee';
 import { useFeeRule } from '@/features/quote/useFeeRule';
+import { formFailure } from '@/lib/failureText';
 import { supabase } from '@/lib/supabase';
+import { useActionLock } from '@/lib/useActionLock';
 import { colors, fontFamily } from '@/theme';
 
 // W10 Accept job (was Create quote; worker/screens/w-quote.dc.html). The worker enters labour and materials (list
@@ -105,38 +108,9 @@ export default function QuoteScreen() {
   );
 }
 
-type Revise = { quoteId: string; input: QuoteInput };
-
-// Loads this worker's sent quote so it can be changed once; anything else (already changed, or the customer has
-// decided) shows why it cannot be.
+// This worker's sent quote, to be changed once; anything else (already changed, or the customer has decided) shows why it cannot be.
 function ChangeQuote({ jobId, when, onDone }: { jobId: string; when: string; onDone: () => void }) {
-  const [state, setState] = useState<{ status: 'loading' } | { status: 'blocked'; key: TranslationKey } | { status: 'ready'; revise: Revise }>({ status: 'loading' });
-  useEffect(() => {
-    let live = true;
-    void (async () => {
-      const { data, error } = await supabase
-        .from('quotes')
-        .select('id, status, labour, materials, materials_note, price_revisions')
-        .eq('job_id', jobId)
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      if (!live) return;
-      if (error || !data) return setState({ status: 'blocked', key: 'quote.errors.generic' });
-      if (data.status !== 'sent') return setState({ status: 'blocked', key: 'quote.errors.decided' });
-      if ((data.price_revisions ?? 0) >= 1) return setState({ status: 'blocked', key: 'quote.errors.alreadyChanged' });
-      setState({
-        status: 'ready',
-        revise: {
-          quoteId: data.id,
-          input: inputFromQuote({ labour: data.labour ?? 0, materials: data.materials ?? 0, materialsNote: data.materials_note }),
-        },
-      });
-    })();
-    return () => {
-      live = false;
-    };
-  }, [jobId]);
+  const { state, retry } = useChangeQuote(jobId);
 
   if (state.status === 'loading') {
     return (
@@ -148,6 +122,7 @@ function ChangeQuote({ jobId, when, onDone }: { jobId: string; when: string; onD
   if (state.status === 'blocked') {
     return (
       <Notice title={t('quote.changeTitle')} body={t(state.key)}>
+        {state.retry ? <PrimaryButton label={t('common.retry')} onPress={retry} showArrow={false} /> : null}
         <PrimaryButton label={t('quote.backToJob')} onPress={onDone} showArrow={false} />
       </Notice>
     );
@@ -177,7 +152,7 @@ function QuoteForm({ jobId, when, preferred, next, onAccepted, revise }: { jobId
   const needsBusyTime = busy && !revise && (soon || forced);
   const [step, setStep] = useState<'price' | 'time'>('price');
   const [touched, setTouched] = useState(false);
-  const [sending, setSending] = useState(false);
+  const { busy: sending, run } = useActionLock();
   const [error, setError] = useState<string | null>(null);
 
   const set = (patch: Partial<QuoteInput>) => {
@@ -203,11 +178,12 @@ function QuoteForm({ jobId, when, preferred, next, onAccepted, revise }: { jobId
 
   async function accept(busyMinutes: number | null = null) {
     setError(null);
-    setSending(true);
-    const result = revise
-      ? await reviseQuote({ reviseQuote: (args) => supabase.rpc('revise_quote', args) }, buildReviseArgs(revise.quoteId, input))
-      : await claimJob({ acceptJob: (args) => supabase.rpc('accept_job', args) }, buildSubmitArgs(jobId, input, needsBusyTime ? busyMinutes : null, needsArrival ? arrival : null));
-    setSending(false);
+    const result = await run(() =>
+      revise
+        ? reviseQuote({ reviseQuote: (args) => supabase.rpc('revise_quote', args) }, buildReviseArgs(revise.quoteId, input))
+        : claimJob({ acceptJob: (args) => supabase.rpc('accept_job', args) }, buildSubmitArgs(jobId, input, needsBusyTime ? busyMinutes : null, needsArrival ? arrival : null)),
+    );
+    if (!result) return; // a second tap while the first is on its way
     if (result.ok) {
       onAccepted(); // claimed: locked to this worker until the customer decides (0043); changed: the customer is told (0044)
       return;
@@ -216,7 +192,7 @@ function QuoteForm({ jobId, when, preferred, next, onAccepted, revise }: { jobId
       setForced(true);
       setStep('time'); // the database wants the answer after all: show the screen that asks for it
     }
-    setError(t(result.key));
+    setError(formFailure(result.key));
   }
 
   function confirmAndSend(busyMinutes: number | null) {

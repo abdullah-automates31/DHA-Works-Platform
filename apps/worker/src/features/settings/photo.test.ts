@@ -106,3 +106,22 @@ test('a successful save deletes nothing', async () => {
   assert.equal((await saveProfilePhoto(ok, { userId: USER, mime: 'image/jpeg', bytes })).ok, true);
   assert.deepEqual(removed, []);
 });
+
+test('when the answer was lost, a photo the profile already uses is not deleted', async () => {
+  const path = `${USER}/profile_photo-9-zz.jpg`;
+  for (const [saved, expected, deletes] of [
+    [{ path }, { ok: true, path }, 0],
+    [{ path: 'older.jpg' }, { ok: false, key: 'settings.errors.network' }, 1],
+    [null, { ok: false, key: 'settings.errors.network' }, 0], // could not look: keep the file, it may be in use
+  ] as const) {
+    let removed = 0;
+    const lost: PhotoClient = {
+      upload: () => Promise.resolve({ error: null }),
+      setAvatar: () => Promise.reject(new TypeError('Network request failed')),
+      savedAvatar: () => Promise.resolve(saved),
+      remove: () => { removed++; return Promise.resolve({ error: null }); },
+    };
+    assert.deepEqual(await saveProfilePhoto(lost, { userId: USER, mime: 'image/jpeg', bytes, now: 9, random: 'zz' }), expected);
+    assert.equal(removed, deletes);
+  }
+});

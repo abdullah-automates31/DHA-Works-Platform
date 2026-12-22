@@ -1,6 +1,7 @@
 // Worker requests (migration 0067): a message to DHA support, a replacement document after approval, and "my phones".
 // Injectable clients so the checks, the order of steps and the error wording can be unit tested.
 import { bucketFor, checkFile, type DocType } from '../documents/files.ts';
+import { isNetworkError } from '../../lib/networkError.ts';
 
 type Err = { name?: string; code?: string; message?: string; statusCode?: string | number } | null;
 
@@ -21,7 +22,7 @@ function keyFor(error: Err): RequestErrorKey {
   if (text.includes('5 messages today')) return 'settings.supportScreen.errToday';
   if (text.includes('too many document updates')) return 'settings.errors.docsLimit';
   if (text.includes('exceeded') || text.includes('too large') || String(error?.statusCode) === '413') return 'settings.errors.photoSize';
-  if (text.includes('network') || text.includes('fetch') || error?.name === 'TypeError') return 'settings.errors.network';
+  if (isNetworkError(error)) return 'settings.errors.network';
   return 'settings.errors.generic';
 }
 

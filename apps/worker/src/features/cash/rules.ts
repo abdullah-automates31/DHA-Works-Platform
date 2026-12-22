@@ -1,6 +1,7 @@
 // Pure rules for W13 Record cash (unit tested with node --test). The database is the authority (record_cash_worker
 // checks the status, the amount and the reason, and settles the job); these rules only guide the form.
 import { amountDigits, parseAmount } from '../quote/rules.ts';
+import { isNetworkError } from '../../lib/networkError.ts';
 
 // The reasons offered in the design, sent to the database as the explanation text.
 export const CASH_REASONS = ['Extra work was needed', 'Customer asked for extra work', 'I gave a discount', 'Something else'] as const;
@@ -48,7 +49,7 @@ export function cashErrorKey(error: Err): CashErrorKey {
   if (text.includes('enter the amount you received')) return 'cash.errors.amount';
   if (text.includes('explain why the amount differs')) return 'cash.errors.reason';
   if (text.includes('already recorded the amount')) return 'cash.errors.alreadyRecorded';
-  if (text.includes('network') || text.includes('fetch') || error?.name === 'TypeError') return 'cash.errors.network';
+  if (isNetworkError(error)) return 'cash.errors.network';
   return 'cash.errors.generic';
 }
 
@@ -60,6 +61,6 @@ export async function recordCash(client: CashClient, jobId: string, amount: numb
     const { error } = await client.recordCash(jobId, amount, reason);
     return error ? { ok: false, key: cashErrorKey(error) } : { ok: true };
   } catch (thrown) {
-    return { ok: false, key: thrown instanceof Error && thrown.name === 'TypeError' ? 'cash.errors.network' : 'cash.errors.generic' };
+    return { ok: false, key: isNetworkError(thrown) ? 'cash.errors.network' : 'cash.errors.generic' };
   }
 }

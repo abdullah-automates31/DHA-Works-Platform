@@ -2,6 +2,7 @@
 // inside the window), suggest another time, or decline to proceed. Pure mapping plus injectable calls, unit tested.
 // Raw server text is never shown.
 import { arrivalSlots, type ArrivalSlot } from './arrival.ts';
+import { isNetworkError } from '../../lib/networkError.ts';
 
 export type TimeRequest = {
   requestId: string;
@@ -60,7 +61,7 @@ export function respondErrorKey(error: Err): RespondErrorKey {
   if (text.includes('already decided') || text.includes('request not found')) return 'timeRequest.errors.gone';
   if (text.includes('inside the window')) return 'timeRequest.errors.window';
   if (text.includes('the time must be on the day') || text.includes('choose a time') || text.includes('at least 30 minutes')) return 'timeRequest.errors.invalid';
-  if (text.includes('network') || text.includes('fetch') || error?.name === 'TypeError') return 'timeRequest.errors.network';
+  if (isNetworkError(error)) return 'timeRequest.errors.network';
   return 'timeRequest.errors.generic';
 }
 
@@ -78,6 +79,6 @@ export async function respondToRequest(client: RespondClient, requestId: string,
     const { error } = await client.respond({ p_request_id: requestId, p_action: action, ...(time ? { p_time: time } : {}) });
     return error ? { ok: false, key: respondErrorKey(error) } : { ok: true };
   } catch (thrown) {
-    return { ok: false, key: thrown instanceof Error && thrown.name === 'TypeError' ? 'timeRequest.errors.network' : 'timeRequest.errors.generic' };
+    return { ok: false, key: isNetworkError(thrown) ? 'timeRequest.errors.network' : 'timeRequest.errors.generic' };
   }
 }

@@ -74,6 +74,15 @@ export function installGlobalErrorLogger(): void {
   });
 }
 
+/** Drops an error waiting to be sent: after a sign-out it would be logged under the next person who signs in on this phone. */
+export async function clearPendingError(): Promise<void> {
+  try {
+    await SecureStore.deleteItemAsync(PENDING_KEY);
+  } catch {
+    // nothing to do
+  }
+}
+
 /** Sends a fatal error kept from the last run; called once the worker is signed in. */
 export async function sendPendingError(): Promise<void> {
   if (development) return;

@@ -6,7 +6,9 @@ import { FieldError } from '@/components/onboarding';
 import { arrivalSlots, karachiClock, karachiDate } from '@/features/quote/arrival';
 import { respondToRequest, windowSlots, type RespondAction, type TimeRequest } from '@/features/quote/timeRequest';
 import { t } from '@/i18n';
+import { formFailure } from '@/lib/failureText';
 import { supabase } from '@/lib/supabase';
+import { useActionLock } from '@/lib/useActionLock';
 import { colors, fontFamily } from '@/theme';
 
 // The customer asked for another arrival time (migration 0085). The worker accepts it (the exact time, or a time inside the
@@ -14,7 +16,7 @@ import { colors, fontFamily } from '@/theme';
 export function TimeRequestCard({ request, onAnswered }: { request: TimeRequest; onAnswered: () => void }) {
   const [mode, setMode] = useState<'choose' | 'pick' | 'suggest'>('choose');
   const [picked, setPicked] = useState<string | null>(null);
-  const [sending, setSending] = useState(false);
+  const { busy: sending, run } = useActionLock();
   const [error, setError] = useState<string | null>(null);
 
   const day = karachiDate(request.from);
@@ -24,13 +26,11 @@ export function TimeRequestCard({ request, onAnswered }: { request: TimeRequest;
   const wholeDay = arrivalSlots(day, now);
 
   async function send(action: RespondAction, time?: string | null) {
-    if (sending) return;
     setError(null);
-    setSending(true);
-    const result = await respondToRequest({ respond: (args) => supabase.rpc('respond_time_request', args) }, request.requestId, action, time);
-    setSending(false);
+    const result = await run(() => respondToRequest({ respond: (args) => supabase.rpc('respond_time_request', args) }, request.requestId, action, time));
+    if (!result) return; // a second tap while the first is on its way
     if (!result.ok) {
-      setError(t(result.key));
+      setError(formFailure(result.key));
       if (result.key === 'timeRequest.errors.gone') onAnswered(); // the customer already moved on: show the real state
       return;
     }

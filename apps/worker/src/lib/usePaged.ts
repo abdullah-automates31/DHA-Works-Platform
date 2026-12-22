@@ -1,12 +1,15 @@
 import { useFocusEffect } from 'expo-router';
 
-import { useReconnectWhileFocused } from './network';
 import { useCallback, useEffect, useRef, useState } from 'react';
+
+import { useReconnectWhileFocused } from './network';
+import { createNewest } from './newest';
 
 // One paging state machine for the lists that grow without bound (open jobs, my jobs, notifications):
 //  - loads when the screen is shown and again every time it is shown, keeping the list on screen while it reloads;
 //  - a reload fetches as many rows as the worker had already scrolled through, so the list does not jump back;
 //  - a failed silent reload keeps what is shown (only a first load can end in the error state);
+//  - answers land in the order they were asked: a slow old one never replaces a newer one, nor lands in another list;
 //  - loadMore adds the next page, ignores taps while a page is loading, and reports a failure so the screen can
 //    offer "Try again".
 // `consumed` counts the rows taken from the server's paged query (not the rows shown, which merging may reduce).
@@ -35,7 +38,9 @@ export function usePaged<R extends PagedBase>(options: {
   const [moreFailed, setMoreFailed] = useState(false);
   const latest = useRef<Paged<R>>({ status: 'loading' });
   const busy = useRef(false);
-  // Counts the lists shown so far. An answer that was asked for by an earlier list (another tab) is thrown away.
+  // Orders the answers of `first` (see lib/newest.ts), whoever asked: the screen coming to the front, a pull, a notice, the connection.
+  const [newest] = useState(createNewest);
+  // Counts the lists shown so far. A "Show more" answer asked for by an earlier list (another tab) is thrown away.
   const generation = useRef(0);
   // `first` and `more` are re-created on every render by their callers; keep the newest ones without re-running effects.
   const firstRef = useRef(first);
@@ -65,15 +70,19 @@ export function usePaged<R extends PagedBase>(options: {
     [set],
   );
 
-  const load = useCallback(async () => {
-    const shown = latest.current.status === 'ready' ? latest.current.consumed : 0;
-    const asked = generation.current;
-    const next = await firstRef.current(Math.max(pageSize, shown));
-    if (asked === generation.current) apply(next, shown);
-  }, [pageSize, apply]);
+  const loadIf = useCallback(
+    async (wanted: () => boolean) => {
+      const shown = latest.current.status === 'ready' ? latest.current.consumed : 0;
+      const asked = newest.ask();
+      const next = await firstRef.current(Math.max(pageSize, shown)).catch(() => null); // a request that throws is a failed one
+      if (wanted() && newest.lands(asked, next !== null)) apply(next, shown);
+    },
+    [pageSize, apply, newest],
+  );
+  const load = useCallback(() => loadIf(() => true), [loadIf]);
 
   // The connection came back while this list is in front: load it again, no Try again tap needed.
-  useReconnectWhileFocused(() => void load());
+  useReconnectWhileFocused(load);
 
   const keyShown = useRef(key);
 
@@ -85,19 +94,17 @@ export function usePaged<R extends PagedBase>(options: {
       if (keyShown.current !== key) {
         keyShown.current = key;
         generation.current += 1;
+        newest.forget();
         busy.current = false; // a "Show more" of the old list must not block the new one
         setLoadingMore(false);
         setMoreFailed(false);
         if (resetOnKey) set({ status: 'loading' });
       }
-      const shown = latest.current.status === 'ready' ? latest.current.consumed : 0;
-      void firstRef.current(Math.max(pageSize, shown)).then((next) => {
-        if (active) apply(next, shown);
-      });
+      void loadIf(() => active);
       return () => {
         active = false;
       };
-    }, [key, resetOnKey, pageSize, apply, set]),
+    }, [key, resetOnKey, loadIf, newest, set]),
   );
 
   const refresh = useCallback(async () => {

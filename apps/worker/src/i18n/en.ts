@@ -17,6 +17,7 @@ export const en = {
   },
   offline: {
     banner: 'No internet connection. Check your mobile data or Wi-Fi.',
+    kept: 'What you entered is still here.',
   },
   common: {
     continue: 'Continue',

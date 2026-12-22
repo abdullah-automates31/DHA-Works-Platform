@@ -1,6 +1,8 @@
 // Saving the Introduction from the Profile tab: an optional new voice recording and the written "about" text.
 // Same order as the application: upload the file first, then point the profile at it, then remove the old file.
 // Injectable for unit tests.
+import { isNetworkError } from '../../lib/networkError.ts';
+
 type Err = { name?: string; message?: string } | null;
 
 export type IntroductionErrorKey = 'introduction.errors.voice' | 'introduction.errors.network' | 'introduction.errors.generic';
@@ -21,8 +23,7 @@ export type IntroductionInput = {
 };
 
 export function introductionErrorKey(error: Err): IntroductionErrorKey {
-  const text = `${error?.name ?? ''} ${error?.message ?? ''}`.toLowerCase();
-  if (text.includes('network') || text.includes('fetch') || error?.name === 'TypeError') return 'introduction.errors.network';
+  if (isNetworkError(error)) return 'introduction.errors.network';
   return 'introduction.errors.generic';
 }
 
@@ -47,6 +48,6 @@ export async function saveIntroduction(client: IntroductionClient, input: Introd
     }
     return { ok: true, voicePath };
   } catch (thrown) {
-    return { ok: false, key: thrown instanceof Error && thrown.name === 'TypeError' ? 'introduction.errors.network' : 'introduction.errors.generic' };
+    return { ok: false, key: isNetworkError(thrown) ? 'introduction.errors.network' : 'introduction.errors.generic' };
   }
 }

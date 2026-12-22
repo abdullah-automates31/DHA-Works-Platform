@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { PrimaryButton } from '@/components/AuthForm';
@@ -8,8 +8,10 @@ import { pickImage } from '@/features/documents/pick';
 import { amountDigits, checkPayment, methodLabel, METHODS, sendPayment, type PaymentInput } from '@/features/dues/rules';
 import { t } from '@/i18n';
 import { useAuth } from '@/lib/auth';
+import { formFailure } from '@/lib/failureText';
 import { supabase } from '@/lib/supabase';
 import { showToast } from '@/lib/toast';
+import { useActionLock } from '@/lib/useActionLock';
 import { colors, fontFamily } from '@/theme';
 
 // The "I have paid" form of My Dues (migration 0071, 0073): amount, how the worker paid, the transaction ID and a screenshot of
@@ -21,7 +23,9 @@ export function DuesPayForm({ owed, initialAmount, onSent }: { owed: number; ini
   const userId = session?.user.id ?? '';
   const [input, setInput] = useState<PaymentInput>({ amount: initialAmount && initialAmount > 0 ? String(Math.min(initialAmount, owed)) : '', method: null, reference: '', proof: null });
   const [touched, setTouched] = useState(false);
-  const [sending, setSending] = useState(false);
+  const { busy: sending, run } = useActionLock();
+  // The screenshot already in storage from a try that failed after the upload, and which picture it was.
+  const uploaded = useRef<{ proof: PaymentInput['proof']; path: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const check = checkPayment(input, owed);
   const fieldError = (field: 'amount' | 'method' | 'reference' | 'proof') => (touched && !check.ok && check.field === field ? t(check.key) : null);
@@ -49,26 +53,29 @@ export function DuesPayForm({ owed, initialAmount, onSent }: { owed: number; ini
   }
 
   async function send() {
-    if (sending) return;
     setTouched(true);
     if (!check.ok) return;
-    setSending(true);
     setError(null);
-    const result = await sendPayment(
-      {
-        upload: async (path, bytes, mime) => {
-          const { error: uploadError } = await supabase.storage.from('dues-proof').upload(path, bytes, { contentType: mime, upsert: false });
-          return { error: uploadError };
+    const { args, proof } = check;
+    const result = await run(() =>
+      sendPayment(
+        {
+          upload: async (path, bytes, mime) => {
+            const { error: uploadError } = await supabase.storage.from('dues-proof').upload(path, bytes, { contentType: mime, upsert: false });
+            return { error: uploadError };
+          },
+          submit: (sent) => supabase.rpc('submit_dues_payment', sent),
         },
-        submit: (args) => supabase.rpc('submit_dues_payment', args),
-      },
-      { userId, args: check.args, proof: check.proof },
+        { userId, args, proof, uploadedPath: uploaded.current?.proof === proof ? uploaded.current.path : null },
+      ),
     );
-    setSending(false);
+    if (!result) return; // a second tap while the first is on its way
     if (!result.ok) {
-      setError(t(result.key));
+      uploaded.current = result.uploadedPath ? { proof, path: result.uploadedPath } : null;
+      setError(formFailure(result.key));
       return;
     }
+    uploaded.current = null;
     setInput({ amount: '', method: null, reference: '', proof: null });
     setTouched(false);
     showToast(t('dues.sent'));

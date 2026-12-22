@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { actionErrorKey, attachBill, buildBillPath, checkBill, completeJob, startJob, type ActionClient } from './actions.ts';
+import { actionErrorKey, attachBill, buildBillPath, checkBill, canResendBill, completeJob, startJob, type ActionClient } from './actions.ts';
 
 const bytes = (n: number) => new ArrayBuffer(n);
 
@@ -105,13 +105,41 @@ test('if the job cannot be completed the uploaded bill is removed again', async 
   assert.deepEqual(calls, ['upload:image/jpeg:jpg', 'delete:u/bill-1-aa.jpg']);
 });
 
-test('after a network or unknown error the uploaded bill is kept, because the job may have been completed', async () => {
-  for (const error of [{ name: 'TypeError', message: 'Network request failed' }, { message: 'weird' }]) {
-    const { client, calls } = fake({ completeJob: async () => ({ error }) });
-    const r = await completeJob(client, { jobId: 'j1', materials: 1, bill: { bytes: bytes(10), mime: 'image/jpeg' } });
-    assert.equal(r.ok, false);
-    assert.deepEqual(calls, ['upload:image/jpeg:jpg']);
+// The upload is always removed when it could not be filed. If the job was completed after all, storage refuses to delete the filed
+// bill (migration 20261105000030, is_filed_bill), so this can never remove the customer's evidence.
+for (const [how, fail] of [
+  ['refused', async () => ({ error: { message: 'weird' } })],
+  ['a network error', async () => ({ error: { name: 'TypeError', message: 'Network request failed' } })],
+  ['thrown', async () => { throw new TypeError('Network request failed'); }],
+] as const) {
+  test(`completing or attaching fails (${how}): the uploaded bill is removed`, async () => {
+    const done = fake({ completeJob: fail });
+    assert.equal((await completeJob(done.client, { jobId: 'j1', materials: 1, bill: { bytes: bytes(10), mime: 'image/jpeg' } })).ok, false);
+    assert.deepEqual(done.calls, ['upload:image/jpeg:jpg', 'delete:u/bill-1-aa.jpg']);
+    const attached = fake({ attachBill: fail });
+    assert.equal((await attachBill(attached.client, { jobId: 'j1', bill: { bytes: bytes(10), mime: 'image/jpeg' } })).ok, false);
+    assert.deepEqual(attached.calls, ['upload:image/jpeg:jpg', 'delete:u/bill-1-aa.jpg']);
+  });
+}
+
+test('a clean-up that fails or never answers does not change or delay the message', async () => {
+  for (const deleteBill of [async () => { throw new Error('offline'); }, () => new Promise(() => undefined)]) {
+    const { client } = fake({ attachBill: async () => ({ error: { message: 'this job cannot take a bill' } }), deleteBill });
+    assert.deepEqual(await attachBill(client, { jobId: 'j1', bill: { bytes: bytes(10), mime: 'image/jpeg' } }), { ok: false, key: 'myjobs.errors.billNotAllowed' });
   }
+});
+
+test('nothing is deleted when the upload failed or when all went well', async () => {
+  const failed = fake({ uploadBill: async () => ({ path: null, error: { message: 'Network request failed' } }) });
+  assert.deepEqual(await attachBill(failed.client, { jobId: 'j1', bill: { bytes: bytes(10), mime: 'image/jpeg' } }), { ok: false, key: 'myjobs.errors.network' });
+  const ok = fake();
+  assert.deepEqual(await completeJob(ok.client, { jobId: 'j1', materials: 1, bill: { bytes: bytes(10), mime: 'image/jpeg' } }), { ok: true });
+  assert.ok(![...failed.calls, ...ok.calls].some((c) => c.startsWith('delete:')));
+});
+
+test('the same photo is offered again only when sending it again can help', () => {
+  for (const key of ['myjobs.errors.network', 'myjobs.errors.billUpload', 'myjobs.errors.generic'] as const) assert.equal(canResendBill(key), true, key);
+  for (const key of ['myjobs.errors.billType', 'myjobs.errors.billSize', 'myjobs.errors.billNotAllowed', 'myjobs.errors.cannotComplete'] as const) assert.equal(canResendBill(key), false, key);
 });
 
 test('a lost connection is a network message, not a crash', async () => {
@@ -152,16 +180,6 @@ test('when the database refuses the bill the uploaded photo is removed again', a
   });
   assert.deepEqual(await attachBill(client, { jobId: 'j1', bill: { bytes: bytes(2000), mime: 'image/png' } }), { ok: false, key: 'myjobs.errors.billNotAllowed' });
   assert.ok(calls.includes('delete:u/bill-1-aa.png'));
-});
-
-test('a network failure keeps the photo (the bill may have been filed)', async () => {
-  const { client, calls } = fake({
-    async attachBill() {
-      throw new TypeError('Network request failed');
-    },
-  });
-  assert.deepEqual(await attachBill(client, { jobId: 'j1', bill: { bytes: bytes(2000), mime: 'image/png' } }), { ok: false, key: 'myjobs.errors.network' });
-  assert.ok(!calls.some((c) => c.startsWith('delete:')));
 });
 
 test('attach refusals map to friendly messages', () => {

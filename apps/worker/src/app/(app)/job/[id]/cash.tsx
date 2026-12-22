@@ -16,7 +16,9 @@ import { jobKind } from '@/features/myjobs/rules';
 import { useJobStatus } from '@/features/myjobs/useJobStatus';
 import { amountDigits } from '@/features/quote/rules';
 import { t } from '@/i18n';
+import { formFailure } from '@/lib/failureText';
 import { supabase } from '@/lib/supabase';
+import { useActionLock } from '@/lib/useActionLock';
 import { colors, fontFamily } from '@/theme';
 
 // W13 Record cash (worker/screens/w-cash.dc.html): the amount agreed in the quote, then the amount the worker
@@ -31,7 +33,7 @@ export default function RecordCashScreen() {
   const [amount, setAmount] = useState('');
   const [reason, setReason] = useState<string | null>(null);
   const [tried, setTried] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const { busy, run } = useActionLock();
   const [error, setError] = useState<string | null>(null);
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace(statusHref(id ?? '')));
@@ -48,20 +50,21 @@ export default function RecordCashScreen() {
   const differs = mode === 'different' && amountDigits(amount) !== '' && Number(amountDigits(amount)) !== agreed;
 
   async function submit() {
-    if (busy || !job) return;
+    if (!job) return;
     setTried(true);
     if (!checked.ok) return;
     setError(null);
-    setBusy(true);
-    const result = await recordCash(
-      { recordCash: (jobId, value, why) => supabase.rpc('record_cash_worker', { p_job_id: jobId, p_amount: value, p_reason: why ?? undefined }) },
-      job.id,
-      checked.amount,
-      checked.reason,
+    const result = await run(() =>
+      recordCash(
+        { recordCash: (jobId, value, why) => supabase.rpc('record_cash_worker', { p_job_id: jobId, p_amount: value, p_reason: why ?? undefined }) },
+        job.id,
+        checked.amount,
+        checked.reason,
+      ),
     );
-    setBusy(false);
+    if (!result) return; // a second tap while the first is on its way
     if (!result.ok) {
-      setError(t(result.key));
+      setError(formFailure(result.key));
       void reload();
       return;
     }
