@@ -146,5 +146,16 @@ select tests.act('00000000-0000-0000-0000-0000000000b1');
 select throws_ok($$select public.admin_user_detail('00000000-0000-0000-0000-0000000000b1')$$, '42501', 'not available', 'a worker still cannot call it');
 select tests.back();
 
+-- 5. One at a time (0134). Two connections cannot be used here (proved with a two-connection script on TEST); this keeps the locks in place ----
+select ok((select strpos(prosrc, 'pg_advisory_xact_lock(hashtext(''admin_staff''))') between 1 and strpos(prosrc, 'for update')
+             and strpos(substr(prosrc, strpos(prosrc, 'pg_advisory_xact_lock')), 'if not public.is_admin()') > 0
+             from pg_proc where oid = 'public.admin_remove_staff(uuid, text)'::regprocedure), 'removing staff waits its turn, then checks the caller again');
+select ok((select strpos(prosrc, 'pg_advisory_xact_lock(hashtextextended(''dues:''') between 1 and strpos(prosrc, 'for update')
+             from pg_proc where oid = 'public.admin_dues_waive(uuid, text)'::regprocedure), 'waiving waits its turn, then reads the due');
+select ok((select strpos(prosrc, 'pg_advisory_xact_lock(hashtextextended(''dues:''') between 1 and strpos(prosrc, 'update public.dues_payments')
+             from pg_proc where oid = 'public.admin_dues_payment_decide(uuid, boolean, integer, text)'::regprocedure), 'deciding a payment uses the same lock');
+select ok((select strpos(prosrc, 'pg_advisory_xact_lock(hashtextextended(''dues:''') between 1 and strpos(prosrc, 'insert into public.dues_payments')
+             from pg_proc where oid = 'public.admin_dues_record_payment(uuid, integer, text, text, text)'::regprocedure), 'recording a payment uses the same lock');
+
 select * from finish();
 rollback;
