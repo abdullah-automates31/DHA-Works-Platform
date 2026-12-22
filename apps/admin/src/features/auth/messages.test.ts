@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cleanCode, cleanEmail, codeMessage, sendMessage, validPassword } from './messages.ts';
+import { cleanCode, cleanEmail, codeMessage, GENERIC_SIGN_IN_ERROR, sendMessage, SIGN_IN_UNAVAILABLE, signInErrorMessage, validPassword } from './messages.ts';
+
+test('a server fault at sign-in is not called a wrong password; every refusal keeps the one vague message', () => {
+  for (const status of [undefined, null, 0, 500, 503]) assert.equal(signInErrorMessage({ status }), SIGN_IN_UNAVAILABLE);
+  for (const status of [400, 401, 403, 422, 429]) assert.equal(signInErrorMessage({ status }), GENERIC_SIGN_IN_ERROR);
+});
 
 test('emails are trimmed and lower-cased; junk and oversize values are refused', () => {
   assert.equal(cleanEmail('  Staff@DHA-Works.Example '), 'staff@dha-works.example');

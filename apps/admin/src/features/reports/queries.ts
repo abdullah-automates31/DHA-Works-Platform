@@ -2,6 +2,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@dha/supabase';
 import { safePath } from '../../lib/json.ts';
+import { missingOrThrow } from '../../lib/status.ts';
 import { PAGE_SIZE } from '../../lib/format.ts';
 import { parseReportCounts, parseReportDetail, parseReports, type ReportDetail } from './parse.ts';
 
@@ -22,9 +23,10 @@ export async function loadReports(supabase: Client, o: { tab: 'open' | 'resolved
   return { ok: !error, list: parseReports(error ? null : data) };
 }
 
+/** Null when there is no such case; throws when it could not be loaded. */
 export async function loadReportDetail(supabase: Client, id: string): Promise<ReportDetail | null> {
   const { data, error } = await supabase.rpc('admin_report_detail', { p_report: id });
-  return error ? null : parseReportDetail(data);
+  return error ? missingOrThrow(error) : parseReportDetail(data);
 }
 
 /** Five-minute links to the evidence photos of a case. */

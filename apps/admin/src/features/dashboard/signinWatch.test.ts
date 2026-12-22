@@ -57,6 +57,7 @@ test('the dashboard asks for it separately, so a failure cannot break the page, 
   const page = readFileSync(new URL('../../app/(portal)/dashboard/page.tsx', import.meta.url), 'utf8');
   assert.match(page, /supabase\.rpc\('admin_signin_code_watch'\)/);
   assert.match(page, /watchRes\.error \? EMPTY_WATCH/);
+  assert.match(page, /watchRes\.error \? 'Not loaded'/, 'a failed read is not shown as "Quiet"');
   // The migration files exist only in the monorepo; the standalone portal copy has no supabase folder.
   const sqlUrl = new URL('../../../../../supabase/migrations/20261219110000_admin_signin_code_watch.sql', import.meta.url);
   if (existsSync(sqlUrl)) {

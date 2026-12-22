@@ -414,13 +414,19 @@ select is(jsonb_array_length(public.admin_dues_pay_accounts()), 2, 'staff read t
 select is(tests.q('select count(*) from public.audit_log where actor_id in (''00000000-0000-0000-0000-0000000000c1'', ''00000000-0000-0000-0000-0000000000c2'') and action = ''dues_pay_accounts_saved'''), '1', 'the change is audited');
 select tests.back();
 update public.app_settings set value = 'true'::jsonb where key = 'helpline_enabled';
+update public.app_settings set value = 'false'::jsonb where key = 'helpline_worker_enabled';
 update public.app_settings set value = '"1092"'::jsonb where key = 'helpline_number';
 select tests.act('00000000-0000-0000-0000-0000000000b1');
 select is((public.my_dues() ->> 'pay_to'), 'JazzCash 0300 1234567, account title DHA Works', 'the worker sees where to pay');
 select is((public.my_dues() -> 'pay_accounts' -> 0 ->> 'number'), '0300 1234567', 'the worker sees the first account');
 select is((public.my_dues() -> 'pay_accounts' -> 1 ->> 'label'), 'HBL', 'and the bank name of the second');
 select is(jsonb_array_length(public.my_dues() -> 'pay_accounts'), 2, 'both accounts are in My Dues');
-select is((public.my_dues() ->> 'helpline'), '1092', 'and the helpline when it is on');
+select is((public.my_dues() ->> 'helpline'), null::text, 'the customer app switch does not show the helpline to a worker (0133)');
+select tests.back();
+update public.app_settings set value = 'true'::jsonb where key = 'helpline_worker_enabled';
+update public.app_settings set value = 'false'::jsonb where key = 'helpline_enabled';
+select tests.act('00000000-0000-0000-0000-0000000000b1');
+select is((public.my_dues() ->> 'helpline'), '1092', 'and the helpline when the worker app switch is on');
 select tests.back();
 
 -- 11. Suspension: the worker can still read My Dues and pay, nothing else ---------------------------------------------------------------

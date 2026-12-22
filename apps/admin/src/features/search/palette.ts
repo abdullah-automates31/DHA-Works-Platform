@@ -58,6 +58,37 @@ export function quickQuery(raw: string): string {
   return queryFrom(raw).slice(0, 60);
 }
 
+/**
+ * Runs one search at a time and keeps only the newest answer. Asking again for the text that is already being searched joins
+ * that search instead of starting over: Enter searches at once, and the 250 ms timer that fires a moment later for the same
+ * text used to cancel it, so nothing opened. An answer that is no longer wanted (newer text, or closed) comes back as null.
+ */
+export function newestSearch<T>(search: (q: string) => Promise<T>) {
+  let running: { q: string; answer: Promise<T | null> } | null = null;
+  return {
+    run(q: string): Promise<T | null> {
+      if (running?.q === q) return running.answer;
+      const mine: { q: string; answer: Promise<T | null> } = { q, answer: Promise.resolve(null) };
+      running = mine;
+      mine.answer = (async () => {
+        try {
+          const found = await search(q);
+          return running === mine ? found : null;
+        } catch (e) {
+          if (running === mine) throw e;
+          return null;
+        } finally {
+          if (running === mine) running = null;
+        }
+      })();
+      return mine.answer;
+    },
+    cancel() {
+      running = null;
+    },
+  };
+}
+
 export function isShortcut(e: { key: string; ctrlKey: boolean; metaKey: boolean; altKey: boolean; shiftKey: boolean }): boolean {
   return (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k';
 }

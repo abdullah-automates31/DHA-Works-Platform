@@ -174,5 +174,37 @@ select is((select new_data -> 'jobs_cleared' from public.audit_log where action 
              order by id desc limit 1), '[]'::jsonb, 'a resident reactivation clears no job flags (empty list)');
 select is((select under_review_reason from public.jobs where id = (select j6 from t)), 'worker_suspended', 'b2''s job is still untouched at the end');
 
+-- 6. Suspending from a report (0133): the reported job must not lose its flag when the case closes ---------------------------------------
+-- b2 has j6. Two reports against b2 on it; the first is closed without action, the second suspends b2.
+update public.jobs set under_review_reason = 'report_unsafe' where id = (select j6 from t);
+insert into public.reports (id, job_id, reporter_id, against_id, reporter_role, kind) values
+  ('00000000-0000-0000-0000-00000000e001', (select j6 from t), '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b2', 'resident', 'cash_price'),
+  ('00000000-0000-0000-0000-00000000e002', (select j6 from t), '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b2', 'resident', 'unsafe'),
+  ('00000000-0000-0000-0000-00000000e003', (select j6 from t), '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b2', 'resident', 'cash_price');
+update public.jobs set under_review_reason = 'report_unsafe' where id = (select j6 from t);
+select tests.act('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-00000000c101');
+select lives_ok($$select public.admin_report_decide('00000000-0000-0000-0000-00000000e001', 'close', 'Price was agreed')$$, 'staff close the first case');
+select tests.back();
+select is((select under_review_reason from public.jobs where id = (select j6 from t)), 'report_unsafe', 'another open report keeps the report flag');
+update public.reports set status = 'resolved', action = 'no_action', action_reason = 'test', resolved_at = now() where id = '00000000-0000-0000-0000-00000000e003';
+select tests.act('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-00000000c101');
+select lives_ok($$select public.admin_report_decide('00000000-0000-0000-0000-00000000e002', 'suspend', 'Unsafe behaviour')$$, 'staff suspend b2 from the second case');
+select tests.back();
+select is((select account_status::text from public.profiles where id = '00000000-0000-0000-0000-0000000000b2'), 'suspended', 'b2 is suspended');
+select is((select under_review_reason from public.jobs where id = (select j6 from t)), 'worker_suspended', 'the reported job stays flagged, now for the suspension');
+select is((select count(*) from public.job_events where job_id = (select j6 from t) and event_type = 'under_review' and payload ->> 'reason' = 'worker_suspended'), 1::bigint, 'and the job history says why');
+select tests.act('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-00000000c101');
+select lives_ok($$select public.admin_set_account_status('00000000-0000-0000-0000-0000000000b2', false, 'Cleared')$$, 'staff reactivate b2');
+select tests.back();
+select is((select under_review_reason from public.jobs where id = (select j6 from t)), null, 'reactivating releases the reported job');
+-- a case closed without a suspension still releases the job, as before
+update public.jobs set under_review_reason = 'report_unsafe' where id = (select j6 from t);
+insert into public.reports (id, job_id, reporter_id, against_id, reporter_role, kind) values
+  ('00000000-0000-0000-0000-00000000e004', (select j6 from t), '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b2', 'resident', 'unsafe');
+select tests.act('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-00000000c101');
+select lives_ok($$select public.admin_report_decide('00000000-0000-0000-0000-00000000e004', 'warning', 'Be careful next time')$$, 'staff warn an active worker');
+select tests.back();
+select is((select under_review_reason from public.jobs where id = (select j6 from t)), null, 'an active worker''s job is released when the last case closes');
+
 select * from finish();
 rollback;

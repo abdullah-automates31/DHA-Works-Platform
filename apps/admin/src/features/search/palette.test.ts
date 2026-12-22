@@ -1,6 +1,45 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { flatten, hrefFor, isShortcut, localPhone, moveActive, NO_RESULTS, parseQuick, quickQuery } from './palette.ts';
+import { flatten, hrefFor, isShortcut, localPhone, moveActive, newestSearch, NO_RESULTS, parseQuick, quickQuery } from './palette.ts';
+
+/** A search whose answers arrive when the test says so. */
+function slowSearch() {
+  const calls: { q: string; answer: (v: string) => void; fail: () => void }[] = [];
+  const search = newestSearch((q: string) => new Promise<string>((answer, reject) => calls.push({ q, answer, fail: () => reject(new Error('network')) })));
+  return { calls, search };
+}
+
+test('Enter, then the 250 ms timer for the same text: one search, and Enter still gets its answer', async () => {
+  const { calls, search } = slowSearch();
+  const enter = search.run('DW-2870');
+  const timer = search.run('DW-2870');
+  assert.equal(calls.length, 1);
+  calls[0]?.answer('job');
+  assert.equal(await enter, 'job');
+  assert.equal(await timer, 'job');
+  void search.run('DW-2870');
+  assert.equal(calls.length, 2, 'a finished search is asked again');
+});
+
+test('newer text, closing the palette and a late failure: the old answer is dropped', async () => {
+  const { calls, search } = slowSearch();
+  const old = search.run('DW-28');
+  const newer = search.run('DW-2870');
+  calls[1]?.answer('new');
+  calls[0]?.answer('old');
+  assert.equal(await old, null);
+  assert.equal(await newer, 'new');
+  const lateFailure = search.run('a1');
+  const closed = search.run('a2');
+  search.cancel();
+  calls[2]?.fail();
+  calls[3]?.answer('x');
+  assert.equal(await lateFailure, null);
+  assert.equal(await closed, null);
+  const failing = search.run('a3');
+  calls[4]?.fail();
+  await assert.rejects(failing, /network/);
+});
 
 const sample = {
   jobs: [{ id: 'j1', code: 'DW-2870', title: 'Kitchen sink', status: 'scheduled', phase: 6, exact: true, updated_at: 'x' }],

@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { quickSearchAction } from '@/features/search/actions';
 import {
-  DEBOUNCE_MS, flatten, hrefFor, isShortcut, localPhone, moveActive, NO_RESULTS, quickQuery, QUICK_MIN,
+  DEBOUNCE_MS, flatten, hrefFor, isShortcut, localPhone, moveActive, newestSearch, NO_RESULTS, quickQuery, QUICK_MIN,
   type QuickItem, type QuickResults,
 } from '@/features/search/palette';
 import { buildHref, jobStatus } from '@/lib/format';
@@ -26,15 +26,17 @@ export function SearchPalette() {
   const [active, setActive] = useState(-1);
   const input = useRef<HTMLInputElement>(null);
   const opener = useRef<HTMLElement | null>(null);
-  const latest = useRef(0);
+  const [searcher] = useState(() => newestSearch(quickSearchAction));
+  const entering = useRef<string | null>(null);
   const shownFor = useRef('');
   const listId = useId();
   const items = flatten(results);
 
   const close = useCallback(() => {
+    searcher.cancel(); // Esc after Enter: do not open a page the person no longer wants
     setOpen(false);
     opener.current?.focus?.();
-  }, []);
+  }, [searcher]);
 
   const openPalette = useCallback(() => {
     opener.current = document.activeElement as HTMLElement | null;
@@ -60,8 +62,8 @@ export function SearchPalette() {
 
   const run = useCallback(async (raw: string): Promise<QuickItem[] | null> => {
     const q = quickQuery(raw);
-    const id = ++latest.current;
     if (q.length < QUICK_MIN) {
+      searcher.cancel();
       setResults(NO_RESULTS);
       setPhase('idle');
       setActive(-1);
@@ -69,8 +71,8 @@ export function SearchPalette() {
     }
     setPhase('loading');
     try {
-      const res = await quickSearchAction(q);
-      if (id !== latest.current) return null; // a newer search was started
+      const res = await searcher.run(q);
+      if (!res) return null; // a newer search was started, or the palette was closed
       if (!res.ok) {
         setPhase('error');
         return null;
@@ -81,10 +83,10 @@ export function SearchPalette() {
       setPhase('done');
       return flatten(res.results);
     } catch {
-      if (id === latest.current) setPhase('error');
+      setPhase('error');
       return null;
     }
-  }, []);
+  }, [searcher]);
 
   // waits 250 ms after the last key before searching
   useEffect(() => {
@@ -115,7 +117,11 @@ export function SearchPalette() {
       e.preventDefault();
       // Enter right after typing (before the 250 ms pause ends) searches at once and opens the best match
       if (phase !== 'done' || shownFor.current !== quickQuery(text)) {
+        const wanted = quickQuery(text);
+        if (entering.current === wanted) return; // a second Enter while the first one is still searching
+        entering.current = wanted;
         const fresh = await run(text);
+        if (entering.current === wanted) entering.current = null;
         if (fresh && fresh.length) go(fresh[0]);
         return;
       }

@@ -4,7 +4,8 @@ import { csvFileName, parseExportKind, parseExportRange, toCsv } from '@/feature
 // One CSV download (migration 0111, docs/ANALYTICS.md section 9). The database picks the columns (never a phone, CNIC,
 // email, address, plot, lane, payment reference or file path), caps the list at 10,000 rows, allows 10 exports per admin
 // per hour and writes one audit row per export. Here the rows only become a file: formula-safe cells, UTF-8 with a BOM.
-// Links to this route are plain <a download> links, never prefetched, so no export is ever made without a click.
+// Links to this route are plain <a> links, never prefetched, so no export is ever made without a click. They have no download
+// attribute: with it the browser saved the refusal below as a file, or showed nothing, instead of opening the message.
 export async function GET(request: Request) {
   const { supabase } = await requireAdmin();
   const params = new URL(request.url).searchParams;

@@ -2,9 +2,9 @@
 
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { cleanCode, cleanEmail, codeMessage, GENERIC_SIGN_IN_ERROR, sendMessage, validPassword } from '@/features/auth/messages';
+import { cleanCode, cleanEmail, codeMessage, GENERIC_SIGN_IN_ERROR, sendMessage, SIGN_IN_UNAVAILABLE, signInErrorMessage, validPassword } from '@/features/auth/messages';
 import { startActivity } from '@/lib/activity';
-import { parseStatus } from '@/lib/status';
+import { parseStatus, statusFailure } from '@/lib/status';
 import { requestAdminCode } from '@/lib/adminCode';
 import { publicEnv } from '@/lib/env';
 import { requestSigninTicket, ticketsEnabled, TICKET_MESSAGES } from '@/lib/signinTicket';
@@ -41,13 +41,15 @@ export async function signInAction(_prev: FormState, formData: FormData): Promis
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) return { error: GENERIC_SIGN_IN_ERROR };
+  if (error) return { error: signInErrorMessage(error) };
 
   // Anyone who is not an admin account is signed straight back out, with the same message as a wrong password.
-  const { data: status } = await supabase.rpc('admin_session_status');
-  if (parseStatus(status) === 'not_admin') {
-    await supabase.auth.signOut();
-    return { error: GENERIC_SIGN_IN_ERROR };
+  // If the check itself failed (database or network trouble) the password was right: say "try again", not "wrong password".
+  // Both end only the session just made (scope 'local'): the person's other devices have nothing to do with this attempt.
+  const { data: status, error: statusError } = await supabase.rpc('admin_session_status');
+  if (statusError || parseStatus(status) === 'not_admin') {
+    await supabase.auth.signOut({ scope: 'local' });
+    return { error: statusError ? SIGN_IN_UNAVAILABLE : GENERIC_SIGN_IN_ERROR };
   }
   // Start the idle clock now (the proxy ends a signed-in session that has no activity cookie).
   await startActivity();
@@ -77,6 +79,8 @@ export async function verifyCodeAction(_prev: FormState, formData: FormData): Pr
   const { data: user } = await supabase.auth.getUser();
   if (!user.user) redirect('/signin');
   const { data, error } = await supabase.rpc('admin_verify_code', { p_code: code });
+  // A database or network fault keeps the person on this page; only a session that no longer counts goes back to sign-in.
+  if (statusFailure(error) === 'unavailable') return { error: 'The code could not be checked. Try again in a minute.' };
   if (error) redirect('/signin');
   if (data === 'ok') redirect('/dashboard');
   return { error: codeMessage(data) };

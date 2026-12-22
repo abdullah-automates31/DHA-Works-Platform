@@ -52,7 +52,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const customOk = custom && custom.ok ? custom : null;
   const range = wantsCustom ? 'today' : parseRange(sp.range);
   const { supabase, user } = await requireAdmin();
-  // the sign-in code watch is a second, independent call (0128): if it fails the dashboard still loads, the card just stays quiet
+  // the sign-in code watch is a second, independent call (0128): if it fails the dashboard still loads, the card says so
   const [{ data, error }, watchRes] = await Promise.all([
     supabase.rpc('admin_dashboard', { p_range: customOk ? customOk.rpc : range }),
     supabase.rpc('admin_signin_code_watch'),
@@ -260,13 +260,13 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       <div className="card col" style={{ gap: 10 }}>
         <div className="row sb wrap">
           <h2 className="h2" id="signin-watch">Sign-in codes</h2>
-          <Chip tone={watchState === 'alert' ? 'red' : watchState === 'notice' ? 'wait' : 'ok'}>{watchState === 'alert' ? 'Look at this' : watchState === 'notice' ? 'Some wrong codes' : 'Quiet'}</Chip>
+          <Chip tone={watchRes.error ? 'wait' : watchState === 'alert' ? 'red' : watchState === 'notice' ? 'wait' : 'ok'}>{watchRes.error ? 'Not loaded' : watchState === 'alert' ? 'Look at this' : watchState === 'notice' ? 'Some wrong codes' : 'Quiet'}</Chip>
         </div>
         <div className={watchState === 'alert' ? 'note red' : watchState === 'notice' ? 'note y' : undefined} role={watchState === 'alert' ? 'alert' : 'status'}>
-          <b>{watchRes.error ? 'The sign-in code figures could not be loaded.' : watchHeadline(watch)}</b>
+          <b>{watchRes.error ? 'The sign-in code figures could not be loaded. Reload the page.' : watchHeadline(watch)}</b>
           {watchNote ? <div style={{ marginTop: 4 }}>{watchNote}</div> : null}
         </div>
-        <span className="mut" style={{ fontSize: 13 }}>{watchSummary(watch)}</span>
+        {watchRes.error ? null : <span className="mut" style={{ fontSize: 13 }}>{watchSummary(watch)}</span>}
         {watch.recent.length > 0 ? (
           <ShowMore noun="events" divider={false}>
             {watch.recent.map((e, i) => (

@@ -2,6 +2,7 @@
 // database (is_admin, migration 0037) decides what comes back; nothing here can read more than a verified admin may.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@dha/supabase';
+import { missingOrThrow } from '../../lib/status.ts';
 import { parseCounts, parseDetail, parseQueue, safeStoragePath, type Detail } from './parse.ts';
 import { bucketFor, PAGE_SIZE, type Role, type Tab } from './rules.ts';
 
@@ -35,9 +36,10 @@ export async function loadFilters(supabase: Client, role: Role): Promise<{ id: n
   return (data ?? []).map((r) => ({ id: r.id, label: r.name }));
 }
 
+/** Null when there is no such application; throws when it could not be loaded. */
 export async function loadDetail(supabase: Client, id: string): Promise<Detail | null> {
   const { data, error } = await supabase.rpc('admin_verification_detail', { p_profile: id });
-  return error ? null : parseDetail(data);
+  return error ? missingOrThrow(error) : parseDetail(data);
 }
 
 /** Short-lived links for the documents, voice clip and photo of one applicant. Paths that look odd are skipped. */

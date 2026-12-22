@@ -3,6 +3,18 @@
 
 export const GENERIC_SIGN_IN_ERROR = 'Email or password is not correct, or this account cannot use the portal.';
 
+/** The password may well be right, but the check behind it could not be made. It says nothing about the account. */
+export const SIGN_IN_UNAVAILABLE = 'Sign-in is not available right now. Try again in a minute.';
+
+/**
+ * What a refused password sign-in says. No answer (status 0 or none) or a server fault is not a wrong password;
+ * every real refusal keeps the one vague message.
+ */
+export function signInErrorMessage(error: { status?: number | null }): string {
+  const status = error.status ?? 0;
+  return status === 0 || status >= 500 ? SIGN_IN_UNAVAILABLE : GENERIC_SIGN_IN_ERROR;
+}
+
 export function cleanEmail(value: unknown): string | null {
   if (typeof value !== 'string') return null;
   const v = value.trim().toLowerCase();

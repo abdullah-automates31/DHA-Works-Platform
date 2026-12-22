@@ -20,7 +20,7 @@ export async function CancellationsView({ params }: { params: { show?: string; p
   const done = parseDone(params.done);
   // Waiting requests show the job, customer, worker and visit time (owner, 16 Dec): one read-only staff call per job, at most a page of them.
   const details = new Map(
-    await Promise.all(rows.filter((r) => r.status === 'pending').map(async (r) => [r.id, await loadJobDetail(supabase, r.jobId)] as const)),
+    await Promise.all(rows.filter((r) => r.status === 'pending').map(async (r) => [r.id, await loadJobDetail(supabase, r.jobId).catch(() => null)] as const)),
   );
 
   return (

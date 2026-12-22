@@ -99,10 +99,11 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
 
       {!error ? <SectionView section={section} cur={cur} prev={prev} extra={extra} rows={rows} grain={grain} /> : null}
 
+      {/* Plain links without the download attribute: the file downloads anyway (Content-Disposition), and a refusal can show its message on this page. */}
       <Panel title="Export as CSV" sub={`${period || 'This period'} · at most 10,000 rows · 10 exports an hour`}>
         <div className="row wrap g8">
           {EXPORTS.map((e) => (
-            <a key={e.key} className="btn out sm" href={buildHref('/analytics/export', { kind: e.key, range: exportRange })} download>
+            <a key={e.key} className="btn out sm" href={buildHref('/analytics/export', { kind: e.key, range: exportRange })}>
               {e.label}
             </a>
           ))}
@@ -110,7 +111,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
         <div className="row wrap g8" style={{ alignItems: 'center' }}>
           <span className="mut b" style={{ fontSize: 13 }}>All time:</span>
           {EXPORTS.map((e) => (
-            <a key={e.key} className="b" style={{ fontSize: 13 }} href={buildHref('/analytics/export', { kind: e.key, range: 'all' })} download>{e.label}</a>
+            <a key={e.key} className="b" style={{ fontSize: 13 }} href={buildHref('/analytics/export', { kind: e.key, range: 'all' })}>{e.label}</a>
           ))}
         </div>
         <div className="mut" style={{ fontSize: 12.5 }}>

@@ -1,3 +1,13 @@
+/**
+ * What a detail page does with a failed read. The database says "no such job" (case, user, application) when the record does
+ * not exist; that alone is "not found" (null). Anything else is a fault, thrown so the page shows "Something went wrong, try
+ * again" instead of telling staff that a real record does not exist.
+ */
+export function missingOrThrow(error: { code?: string | null; message?: string | null }): null {
+  if (error.code === 'P0001' && /^no such /i.test(error.message ?? '')) return null;
+  throw new Error('The record could not be loaded');
+}
+
 export type SessionStatus = 'verified' | 'needs_code' | 'not_admin';
 
 /** Only the two known statuses are trusted; anything else is treated as "not an admin". */

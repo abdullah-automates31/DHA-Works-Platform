@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@dha/supabase';
 import { PAGE_SIZE } from '../../lib/format.ts';
 import { safePath } from '../../lib/json.ts';
+import { missingOrThrow } from '../../lib/status.ts';
 import { parseUserCounts, parseUserDetail, parseUsers, type UserDetail } from './parse.ts';
 
 type Client = SupabaseClient<Database>;
@@ -21,13 +22,14 @@ export async function loadUsers(supabase: Client, o: { role: 'worker' | 'residen
   return { ok: !error, list: parseUsers(error ? null : data) };
 }
 
+/** Null when there is no such user; throws when the person could not be loaded. */
 export async function loadUserDetail(supabase: Client, id: string): Promise<UserDetail | null> {
   const [{ data, error }, codeRes, closureRes] = await Promise.all([
     supabase.rpc('admin_user_detail', { p_profile: id }),
     supabase.rpc('admin_person_code', { p_profile: id }),
     supabase.rpc('admin_user_closure', { p_profile: id }),
   ]);
-  const d = error ? null : parseUserDetail(data);
+  const d = error ? missingOrThrow(error) : parseUserDetail(data);
   const closed = (closureRes.data as { closed_at?: unknown } | null)?.closed_at;
   return d ? { ...d, code: typeof codeRes.data === 'string' ? codeRes.data : null, closedAt: typeof closed === 'string' ? closed : null } : null;
 }
