@@ -1,6 +1,7 @@
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import { ConfirmAction } from '@/components/ConfirmAction';
+import { ContentSkeleton } from '@/components/ContentSkeleton';
 import { ActionForm, PillToggleForm, SwitchForm } from '@/components/FormKit';
 import { LoadError } from '@/components/ListBits';
 import { PortalFrame } from '@/components/PortalFrame';
@@ -116,7 +117,9 @@ export async function SettingsView({ tab, params = {}, deleted, done }: { tab?: 
           active={active}
         />
 
-        <div className="col" style={{ gap: 20, minWidth: 0 }}>
+        {/* shown by portal.css from the click on another section until it is there */}
+        <ContentSkeleton className="sskel" />
+        <div className="col sbody">
           <div className="shead"><h2>{head.title}</h2><div className="mut" style={{ fontSize: 13.5 }}>{head.sub}</div></div>
           {confirmedNotice(done, active) ? <div className="note g" role="status">{confirmedNotice(done, active)}</div> : null}
           {needsSettings && !settings ? <LoadError /> : null}
@@ -388,9 +391,9 @@ export async function SettingsView({ tab, params = {}, deleted, done }: { tab?: 
             </div>
           ) : null}
 
-          {active === 'audit' ? <AuditView params={params} /> : null}
+          {active === 'audit' ? <Suspense key={JSON.stringify(params)} fallback={<ContentSkeleton />}><AuditView params={params} /></Suspense> : null}
           {active === 'system' ? <SystemView /> : null}
-          {active === 'errors' ? <ErrorsView params={params} /> : null}
+          {active === 'errors' ? <Suspense key={JSON.stringify(params)} fallback={<ContentSkeleton />}><ErrorsView params={params} /></Suspense> : null}
 
           {active === 'danger' ? (
             <div className="col" style={{ gap: 20, maxWidth: 860 }}>

@@ -8,6 +8,7 @@ import { navCountsAction } from '@/features/nav/actions';
 import { badgeText, type NavCounts } from '@/features/nav/counts';
 import { initials } from '@/features/verification/rules';
 import { navActive } from '@/lib/navActive';
+import { LinkPending } from './LinkPending';
 import { SearchPalette } from './SearchPalette';
 import { Avatar, Icon, ICONS } from './ui';
 
@@ -127,6 +128,7 @@ export function Sidebar({ initial }: { initial: NavCounts }) {
               {badgeText(it.badge) ? (
                 <span className={`n${it.red ? ' r' : ''}`} aria-label={`${it.badge} waiting${it.red ? ', including unsafe reports' : ''}`}>{badgeText(it.badge)}</span>
               ) : null}
+              <LinkPending />
             </Link>
           ))}
         </div>

@@ -41,6 +41,21 @@
   .nav .me{padding-top:10px}
 }
 
+/* A click answers at once (22 Dec): .lp is in the clicked link until the new page is there (components/LinkPending.tsx). */
+.lp{display:none}
+.skel{height:16px;border-radius:8px;background:#E9EEF6}
+.sbody{display:flex;flex-direction:column;gap:20px;min-width:0}
+.sskel{display:none;align-self:start}
+.sset:has(.snav .lp) .sbody{display:none}
+.sset:has(.snav .lp) .sskel{display:flex}
+.snav:has(.lp) .sitem.on{background:transparent;color:var(--ink)}
+.snav .sitem:has(.lp){background:#A9CDF6;color:#0A1F38}
+.navlist:has(.lp) .ni.on{background:transparent;box-shadow:none}
+.navlist .ni:has(.lp){background:rgba(169,205,246,.16);color:#fff;box-shadow:inset 4px 0 0 #A9CDF6}
+.app:has(.navlist .lp) .ct{opacity:.45;transition:opacity .15s}
+.ct:has(.tab .lp,.pill .lp,.btn .lp) .tw{opacity:.45;transition:opacity .15s}
+.tab:has(.lp),.pill:has(.lp),.btn:has(.lp){outline:2px solid #6F97C8;outline-offset:1px}
+
 /* Phone width (owner, 17 Dec). Checked at 390 px on every portal page: no page scrolls sideways; a wide table scrolls inside its own card.
    Inline grid styles on a few pages (split, grid4, kv) beat a normal rule, so those three use !important here, on phones only. */
 @media (max-width:700px){

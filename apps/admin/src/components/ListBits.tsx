@@ -1,15 +1,17 @@
 // Server-rendered pieces shared by the list screens: tabs, filter pills, search box and the previous/next bar.
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { LinkPending } from './LinkPending';
 import { Icon, ICONS } from './ui';
 
 export function TabBar({ tabs, active }: { tabs: { key: string; label: string; count?: number; href: string }[]; active: string }) {
   return (
     <div className="tabs">
       {tabs.map((t) => (
-        <Link key={t.key} className={`tab${t.key === active ? ' on' : ''}`} href={t.href} aria-current={t.key === active ? 'page' : undefined}>
+        <Link key={t.key} className={`tab${t.key === active ? ' on' : ''}`} href={t.href} prefetch={false} aria-current={t.key === active ? 'page' : undefined}>
           {t.label}
           {t.count !== undefined ? <em>{t.count}</em> : null}
+          <LinkPending />
         </Link>
       ))}
     </div>
@@ -20,7 +22,7 @@ export function PillRow({ pills, active, right }: { pills: { key: string; label:
   return (
     <div className="row wrap g8">
       {pills.map((p) => (
-        <Link key={p.key} className={`pill${p.key === active ? ' on' : ''}`} href={p.href} aria-current={p.key === active ? 'page' : undefined}>{p.label}</Link>
+        <Link key={p.key} className={`pill${p.key === active ? ' on' : ''}`} href={p.href} prefetch={false} aria-current={p.key === active ? 'page' : undefined}>{p.label}<LinkPending /></Link>
       ))}
       {right ? <><span className="fx" />{right}</> : null}
     </div>
@@ -45,8 +47,8 @@ export function PagerBar({ shown, total, page, last, hrefFor, noun, failed = fal
     <div className="row sb">
       <span className="mut b" style={{ fontSize: 13 }}>Showing {shown} of {total} {noun}</span>
       <div className="row g8">
-        {page > 1 ? <Link className="btn out sm" href={hrefFor(page - 1)}>Previous</Link> : null}
-        {page < last ? <Link className="btn out sm" href={hrefFor(page + 1)}>Next</Link> : null}
+        {page > 1 ? <Link className="btn out sm" href={hrefFor(page - 1)} prefetch={false}>Previous<LinkPending /></Link> : null}
+        {page < last ? <Link className="btn out sm" href={hrefFor(page + 1)} prefetch={false}>Next<LinkPending /></Link> : null}
       </div>
     </div>
   );

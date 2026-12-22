@@ -89,3 +89,13 @@ test('every filter pill that shows an active state also says it to a screen read
   assert.equal((queue.match(/className=\{`pill[^`]*`\}[^>]*aria-current/g) ?? []).length, 2);
   assert.match(readFileSync(join(src, 'features/helpline/HelplineView.tsx'), 'utf8'), /className=\{`pill[^`]*`\}[^>]*aria-current/);
 });
+
+// 22 Dec: a click on a tab changed nothing on screen until the server answered (0.3 to 0.5 seconds), so the portal felt stuck.
+test('every menu, tab, filter and page link reacts to the click at once', () => {
+  const count = (f: string) => (readFileSync(join(src, f), 'utf8').match(/<LinkPending \/>/g) ?? []).length;
+  assert.equal(count('components/Sidebar.tsx'), 1);
+  assert.equal(count('features/settings/SettingsNav.tsx'), 1);
+  assert.equal(count('components/ListBits.tsx'), 4, 'tab, pill, Previous, Next');
+  assert.match(portalCss, /\.sset:has\(\.snav \.lp\) \.sbody\{display:none\}/);
+  assert.match(portalCss, /\.navlist \.ni:has\(\.lp\)/);
+});

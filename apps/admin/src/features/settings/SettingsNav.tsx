@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { LinkPending } from '@/components/LinkPending';
 import { Icon } from '@/components/ui';
 import type { SectionKey } from './rules';
 
@@ -11,9 +12,10 @@ export type NavItem = { key: SectionKey; label: string; icon: ReactNode };
  */
 export function SettingsNav({ groups, danger, active }: { groups: { title: string; items: NavItem[] }[]; danger: NavItem; active: SectionKey }) {
   const link = (i: NavItem, extra = '') => (
-    <Link key={i.key} href={`/settings?tab=${i.key}`} className={`sitem${i.key === active ? ' on' : ''}${extra}`} aria-current={i.key === active ? 'page' : undefined}>
+    <Link key={i.key} href={`/settings?tab=${i.key}`} prefetch={false} className={`sitem${i.key === active ? ' on' : ''}${extra}`} aria-current={i.key === active ? 'page' : undefined}>
       <Icon>{i.icon}</Icon>
       {i.label}
+      <LinkPending />
     </Link>
   );
 
