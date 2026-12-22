@@ -329,4 +329,4 @@ Owner: "start auditing the worker app and find weaknesses", then "start fixing c
 
 ## 23 Dec 2026: message for paused quotes
 
-If the switch of migration 0142 is ever turned on, a refused quote says "New quotes are paused until your overdue DHA dues are paid. Open My Dues to pay. Jobs you already have are not affected." (`features/quote/submit.ts`). Needs a new EAS build; older builds show the general error. Not built: a banner in My Dues and a disabled Quote button.
+If the switch of migration 0142 is ever turned on, a refused quote says "New quotes are paused until your overdue DHA dues are paid. Open My Dues to pay. Jobs you already have are not affected." (`features/quote/submit.ts`). With migration 0143 the app also asks first (`features/quote/useQuotePause.ts`): the price form is replaced by "New quotes are paused" with a button to My Dues, and My Dues shows a banner. If the question fails, the form opens and the database still refuses. Needs a new EAS build; older builds show the general error. Not seen on a phone.

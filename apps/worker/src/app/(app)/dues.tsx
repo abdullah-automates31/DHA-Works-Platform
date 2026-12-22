@@ -12,6 +12,7 @@ import { dueView, latestRejection, methodLabel, paymentView, SEARCH_FROM, search
 import { useDuesSearch } from '@/features/dues/useDuesSearch';
 import { useMyDues } from '@/features/dues/useMyDues';
 import { formatRupees } from '@/features/home/format';
+import { useQuotePause } from '@/features/quote/useQuotePause';
 import { dateText } from '@/features/myreports/rules';
 import { t } from '@/i18n';
 import { colors, fontFamily } from '@/theme';
@@ -20,8 +21,14 @@ import { colors, fontFamily } from '@/theme';
 // ID. DHA staff confirm it in the admin portal. The fee comes out of each job's quote: the worker collects the full quote in
 // cash and pays DHA its share here. It also opens for a suspended worker, who pays here to get the account back.
 export default function DuesScreen() {
-  const { state, reload } = useMyDues();
+  const { state, reload: reloadDues } = useMyDues();
+  const { paused, reload: reloadPause } = useQuotePause();
   const [pulling, setPulling] = useState(false);
+
+  // a payment just sent can lift the pause
+  const reload = async () => {
+    await Promise.all([reloadDues(), reloadPause()]);
+  };
 
   async function pull() {
     setPulling(true);
@@ -52,14 +59,14 @@ export default function DuesScreen() {
           keyboardDismissMode="on-drag"
           refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => void pull()} tintColor={colors.green} />}
         >
-          <Body dues={state.dues} onSent={reload} />
+          <Body dues={state.dues} quotesPaused={paused} onSent={reload} />
         </Scroll>
       ) : null}
     </KeyboardAvoidingView>
   );
 }
 
-function Body({ dues, onSent }: { dues: MyDues; onSent: () => Promise<void> }) {
+function Body({ dues, quotesPaused, onSent }: { dues: MyDues; quotesPaused: boolean; onSent: () => Promise<void> }) {
   const now = new Date();
   const { summary } = dues;
   const suspended = dues.accountStatus === 'suspended';
@@ -70,7 +77,7 @@ function Body({ dues, onSent }: { dues: MyDues; onSent: () => Promise<void> }) {
   const showSearch = searching || dues.dues.length + dues.payments.length >= SEARCH_FROM;
   return (
     <>
-      {suspended ? <Notice kind="error">{t('dues.suspendedNotice')}</Notice> : summary.overdue > 0 ? <Notice kind="error">{t('dues.overdueNotice')}</Notice> : null}
+      {suspended ? <Notice kind="error">{t('dues.suspendedNotice')}</Notice> : quotesPaused ? <Notice kind="error">{t('dues.quotesPaused')}</Notice> : summary.overdue > 0 ? <Notice kind="error">{t('dues.overdueNotice')}</Notice> : null}
 
       {rejected ? (
         <View style={styles.rejected} accessibilityRole="alert">

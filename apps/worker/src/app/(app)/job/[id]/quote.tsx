@@ -37,6 +37,7 @@ import { Scroll } from '@/components/Scroll';
 import { t } from '@/i18n';
 import { payout, percentText } from '@/features/quote/fee';
 import { useFeeRule } from '@/features/quote/useFeeRule';
+import { useQuotePause } from '@/features/quote/useQuotePause';
 import { formFailure } from '@/lib/failureText';
 import { supabase } from '@/lib/supabase';
 import { useActionLock } from '@/lib/useActionLock';
@@ -54,6 +55,8 @@ export default function QuoteScreen() {
   const changing = change === '1';
   const { state, reload } = useJob(id ?? '');
   const job = state.status === 'ready' ? state.job : null;
+  const pause = useQuotePause();
+  const canQuote = job !== null && (job.standing === 'none' || job.standing === 'interested');
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace(jobHref(id ?? '')));
 
@@ -67,7 +70,7 @@ export default function QuoteScreen() {
         <View style={{ width: 44 }} />
       </View>
 
-      {state.status === 'loading' ? (
+      {state.status === 'loading' || (canQuote && !pause.asked) ? (
         <SkeletonGroup>
           <DetailSkeleton />
         </SkeletonGroup>
@@ -101,7 +104,13 @@ export default function QuoteScreen() {
         </Notice>
       ) : null}
 
-      {job && (job.standing === 'none' || job.standing === 'interested') ? (
+      {canQuote && pause.asked && pause.paused ? (
+        <Notice title={t('quote.pausedTitle')} body={t('quote.errors.duesOverdue')}>
+          <PrimaryButton label={t('quote.openDues')} onPress={() => router.push('/dues')} showArrow={false} />
+        </Notice>
+      ) : null}
+
+      {job && canQuote && pause.asked && !pause.paused ? (
         <QuoteForm jobId={job.id} when={job.when} preferred={job.preferred} next={{ code: job.code, title: job.title, phase: job.phase }} onAccepted={() => router.replace(statusHref(job.id))} />
       ) : null}
     </View>

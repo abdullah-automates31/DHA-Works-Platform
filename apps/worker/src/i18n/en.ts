@@ -294,6 +294,8 @@ export const en = {
   },
   // W10 Accept job (copy from worker/screens/w-quote.dc.html)
   quote: {
+    pausedTitle: 'New quotes are paused',
+    openDues: 'Open My Dues',
     title: 'Accept job',
     labour: 'Labour (Rs)',
     materialsToggle: 'Materials',
@@ -724,6 +726,7 @@ export const en = {
     credit: 'Extra paid (kept for your next dues): {amount}',
     nothingOwed: 'You do not owe DHA anything. Thank you.',
     overdueNotice: 'You have overdue dues. Pay them to DHA now, or DHA can suspend your account.',
+    quotesPaused: 'New quotes are paused. Pay the overdue amount below to quote on new jobs again. Jobs you already have are not affected.',
     suspendedNotice: 'Your account is suspended. Pay your dues, then DHA will open it again.',
     payTitle: 'Pay these dues to DHA',
     paySteps: 'Send the amount to one of these accounts, then enter the transaction ID and attach the screenshot below.',

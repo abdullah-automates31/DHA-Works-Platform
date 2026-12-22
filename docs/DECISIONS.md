@@ -568,7 +568,7 @@ The owner asked for the Workers page to become a full verification workflow (doc
 
 ## 23 Dec 2026: five backend items (owner)
 
-- **0140 to 0142 go to DEV:** the owner said yes. Both new switches (delete unused files, quote pause) stay off until their conditions are met: SECURITY section 32 and the top of LATE-CHARGES-PROPOSAL.
+- **0140 to 0142 go to DEV:** the owner said yes. **The file cleanup was switched on for DEV the same day** (owner: "do all") after a backup and a restore test. The quote pause stays off: the mentor decides.
 - **No late fee**, and the **payment screenshot reader stays off** (repeated in the brief).
 - **Replaced bills are evidence** and are never deleted; unused bills from before 0140 are kept too, because the two look the same.
 - **The quote pause stops new quotes only.** Agreed jobs go on, and a waiting payment that covers the overdue amount lifts it at once.

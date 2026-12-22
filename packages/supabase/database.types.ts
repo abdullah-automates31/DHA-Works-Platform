@@ -3477,6 +3477,7 @@ export type Database = {
         Returns: Json
       }
       my_payment_detail: { Args: { p_payment: string }; Returns: Json }
+      my_quote_pause: { Args: Record<PropertyKey, never>; Returns: boolean }
       my_reports: {
         Args: { p_limit?: number; p_offset?: number }
         Returns: Json

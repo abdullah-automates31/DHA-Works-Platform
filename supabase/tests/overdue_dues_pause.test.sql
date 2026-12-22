@@ -84,6 +84,9 @@ end $$;
 
 -- 1. OFF by default: nothing changes for a worker who is far overdue ----------------------------------------------------------------------
 select is((select value from public.app_settings where key = 'overdue_dues_pause_quotes'), 'false'::jsonb, 'the switch is OFF by default');
+select tests.act('00000000-0000-0000-0000-0000000000b1');
+select is(public.my_quote_pause(), false, 'OFF: the app is told quotes are not paused');
+select tests.back();
 create temp table old_due as select tests.due('00000000-0000-0000-0000-0000000000b1', '30 days') as id;
 create temp table running as select tests.make_job('Running job', '90') as job;
 grant select on running, old_due to authenticated;
@@ -160,6 +163,49 @@ select tests.back();
 select is(tests.try_quote('00000000-0000-0000-0000-0000000000b2', '14'), '', 'a waived due does not pause');
 select is((select count(*) from public.worker_dues where amount not in (500) and job_id not in (select job from running)), 0::bigint, 'no due was changed and no late fee added');
 select is((select account_status::text from public.profiles where id = '00000000-0000-0000-0000-0000000000b1'), 'active', 'nobody was suspended');
+
+-- 4b. False payments (0143): after two rejected ones a waiting payment no longer lifts the pause; a confirmed one does ----------------------------
+insert into storage.objects (bucket_id, name) select 'dues-proof', '00000000-0000-0000-0000-0000000000b2/dues/f' || g || '.jpg' from generate_series(1, 4) g;
+create function tests.pay_id(p_ref text) returns uuid language sql stable security definer as $$ select id from public.dues_payments where reference = p_ref $$;
+create temp table f as select tests.due('00000000-0000-0000-0000-0000000000b2', '10 days') as id;
+select tests.act('00000000-0000-0000-0000-0000000000b2');
+select public.submit_dues_payment(500, 'jazzcash', 'FALSE001', '00000000-0000-0000-0000-0000000000b2/dues/f1.jpg');
+select tests.back();
+select is(tests.try_quote('00000000-0000-0000-0000-0000000000b2', '20'), '', 'the first waiting payment lifts the pause');
+select tests.act('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-00000000c101');
+select public.admin_dues_payment_decide((select tests.pay_id('FALSE001')), false, null, 'not found');
+select tests.back();
+select tests.act('00000000-0000-0000-0000-0000000000b2');
+select public.submit_dues_payment(500, 'jazzcash', 'FALSE002', '00000000-0000-0000-0000-0000000000b2/dues/f2.jpg');
+select tests.back();
+select is(tests.try_quote('00000000-0000-0000-0000-0000000000b2', '21'), '', 'after one rejection the next one still does');
+select tests.act('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-00000000c101');
+select public.admin_dues_payment_decide((select tests.pay_id('FALSE002')), false, null, 'not found');
+select tests.back();
+select tests.act('00000000-0000-0000-0000-0000000000b2');
+select public.submit_dues_payment(500, 'jazzcash', 'FALSE003', '00000000-0000-0000-0000-0000000000b2/dues/f3.jpg');
+select tests.back();
+select is(tests.try_quote('00000000-0000-0000-0000-0000000000b2', '22'), 'new quotes are paused until your overdue DHA dues are paid', 'after two rejections a waiting payment no longer lifts it');
+select tests.act('00000000-0000-0000-0000-0000000000b2');
+select is(public.my_quote_pause(), true, 'the app is told so');
+select tests.back();
+select tests.act('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-00000000c101');
+select public.admin_dues_payment_decide((select tests.pay_id('FALSE003')), true, null, null);
+select tests.back();
+select is(tests.try_quote('00000000-0000-0000-0000-0000000000b2', '23'), '', 'a confirmed payment lifts it at once');
+select tests.act('00000000-0000-0000-0000-0000000000b2');
+select is(public.my_quote_pause(), false, 'and the app is told so');
+select tests.back();
+update public.dues_payments set decided_at = now() - interval '20 days' where reference in ('FALSE001', 'FALSE002');
+create temp table f2 as select tests.due('00000000-0000-0000-0000-0000000000b2', '10 days') as id;
+select tests.act('00000000-0000-0000-0000-0000000000b2');
+select public.submit_dues_payment(500, 'jazzcash', 'FALSE004', '00000000-0000-0000-0000-0000000000b2/dues/f4.jpg');
+select tests.back();
+select is(tests.try_quote('00000000-0000-0000-0000-0000000000b2', '24'), '', 'rejections from before this overdue period do not count');
+select ok(not has_function_privilege('anon', 'public.my_quote_pause()', 'execute'), 'anon cannot ask');
+select tests.act('00000000-0000-0000-0000-0000000000a1');
+select throws_ok($$ select public.my_quote_pause() $$, '42501', null, 'a resident cannot ask');
+select tests.back();
 
 -- 5. Who may see and change the setting -------------------------------------------------------------------------------------------------------------
 select ok(not has_function_privilege('anon', 'public.admin_dues_quote_pause_save(boolean, integer, integer)', 'execute'), 'anon cannot call the setting');
