@@ -31,6 +31,10 @@ function fake(overrides: Partial<SubmitClient> = {}) {
       calls.push('submit');
       return { error: null };
     },
+    async savedVoice() {
+      calls.push('look');
+      return { path: 'u/old.m4a' };
+    },
     ...overrides,
   };
   return { client, calls };
@@ -82,7 +86,7 @@ test('the old voice file is kept when the new details were not saved', async () 
     },
   });
   await submitApplication(client, { ...input, newVoice: new ArrayBuffer(10), previousVoicePath: 'u/voice-old.m4a' });
-  assert.ok(!calls.some((c) => c.startsWith('deleteVoice')));
+  assert.deepEqual(calls.filter((c) => c.startsWith('deleteVoice')), ['deleteVoice:u/voice-new.m4a'], 'only the new file, which nothing uses, is removed');
 });
 
 test('a failing delete of the old file does not fail the submission', async () => {
@@ -130,4 +134,31 @@ test('the areas are saved right after the trades, and an area refusal maps to it
   assert.deepEqual(await submitApplication(client, input), { ok: false, key: 'work.errors.areas' });
   assert.deepEqual(calls, ['categories:1,3', 'areas'], 'nothing after the areas runs');
   assert.equal(submitErrorKey({ message: 'choose at least one area' }), 'work.errors.areas');
+});
+
+test('when only the last step fails, the next try does not upload the recording again', async () => {
+  let refused = true;
+  const { client, calls } = fake({
+    async submit() {
+      calls.push('submit');
+      return { error: refused ? { message: 'upload a profile photo' } : null };
+    },
+  });
+  const voice = { ...input, newVoice: new ArrayBuffer(10), previousVoicePath: 'u/voice-old.m4a' };
+  const first = await submitApplication(client, voice);
+  assert.deepEqual(first, { ok: false, key: 'work.errors.documents', uploadedPath: 'u/voice-new.m4a' });
+  refused = false;
+  assert.deepEqual(await submitApplication(client, { ...voice, uploadedVoicePath: 'u/voice-new.m4a' }), { ok: true });
+  assert.equal(calls.filter((c) => c === 'uploadVoice').length, 1);
+  assert.ok(!calls.includes('deleteVoice:u/voice-new.m4a'));
+});
+
+test('a retry that fails before the details still remembers the uploaded recording', async () => {
+  const voice = { ...input, newVoice: new ArrayBuffer(10), uploadedVoicePath: 'u/voice-new.m4a' };
+  for (const step of ['setCategories', 'setAreas'] as const) {
+    for (const fail of [async () => ({ error: { message: 'x' } }), async () => { throw new TypeError('Network request failed'); }]) {
+      const r = await submitApplication(fake({ [step]: fail }).client, voice);
+      assert.equal(!r.ok && r.uploadedPath, 'u/voice-new.m4a', step);
+    }
+  }
 });

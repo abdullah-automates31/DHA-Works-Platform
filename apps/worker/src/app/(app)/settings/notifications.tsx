@@ -8,6 +8,7 @@ import { Scroll } from '@/components/Scroll';
 import { parsePrefs, savePref, type PrefClient, type PrefKey, type Prefs } from '@/features/settings/rules';
 import { t } from '@/i18n';
 import { supabase } from '@/lib/supabase';
+import { useActionLock } from '@/lib/useActionLock';
 import { colors, fontFamily } from '@/theme';
 
 // The typed client, narrowed to the two functions this screen calls.
@@ -32,7 +33,9 @@ const ROWS: { key: PrefKey; title: string; hint: string }[] = [
 // sent (migration 0065, and 0058 for reminders). Each switch saves the moment it moves and goes back if the server says no.
 export default function NotificationsSettingsScreen() {
   const [data, setData] = useState<Load>({ status: 'loading' });
-  const [busy, setBusy] = useState<PrefKey | null>(null);
+  const { busy: working, run } = useActionLock();
+  const [current, setCurrent] = useState<PrefKey | null>(null);
+  const busy = working ? current : null; // the switch being saved
   const [error, setError] = useState(false);
   const [phoneOff, setPhoneOff] = useState(false);
 
@@ -71,16 +74,17 @@ export default function NotificationsSettingsScreen() {
   }, []);
 
   async function onChange(key: PrefKey, value: boolean) {
-    if (data.status !== 'ready' || busy) return;
+    if (data.status !== 'ready') return;
     setError(false);
-    setBusy(key);
-    setData({ status: 'ready', prefs: { ...data.prefs, [key]: value } });
-    const ok = await savePref(prefClient, key, value);
-    if (!ok) {
-      setData((current) => (current.status === 'ready' ? { status: 'ready', prefs: { ...current.prefs, [key]: !value } } : current));
-      setError(true);
-    }
-    setBusy(null);
+    await run(async () => {
+      setCurrent(key);
+      setData({ status: 'ready', prefs: { ...data.prefs, [key]: value } });
+      const ok = await savePref(prefClient, key, value);
+      if (!ok) {
+        setData((current) => (current.status === 'ready' ? { status: 'ready', prefs: { ...current.prefs, [key]: !value } } : current));
+        setError(true);
+      }
+    });
   }
 
   return (

@@ -10,6 +10,7 @@ import { confirmPhoneChange, requestPhoneChange, type PhoneClient } from '@/feat
 import { t } from '@/i18n';
 import { useMyProfile } from '@/lib/profile';
 import { supabase } from '@/lib/supabase';
+import { useActionLock } from '@/lib/useActionLock';
 import { colors, fontFamily } from '@/theme';
 
 const RESEND_SECONDS = 60;
@@ -30,7 +31,7 @@ export default function ChangePhoneScreen() {
   const [digits, setDigits] = useState('');
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
-  const [busy, setBusy] = useState(false);
+  const { busy, run } = useActionLock();
   const [error, setError] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState(0);
 
@@ -41,48 +42,45 @@ export default function ChangePhoneScreen() {
   }, [cooldown]);
 
   async function send() {
-    if (busy) return;
-    setBusy(true);
-    setError(null);
-    const result = await requestPhoneChange(client, digits, current);
-    setBusy(false);
-    if (!result.ok) {
-      setError(t(result.key));
-      return;
-    }
-    setPhone(result.phone);
-    setCode('');
-    setCooldown(RESEND_SECONDS);
-    setStep('code');
+    await run(async () => {
+      setError(null);
+      const result = await requestPhoneChange(client, digits, current);
+      if (!result.ok) {
+        setError(t(result.key));
+        return;
+      }
+      setPhone(result.phone);
+      setCode('');
+      setCooldown(RESEND_SECONDS);
+      setStep('code');
+    });
   }
 
   async function resend() {
-    if (busy || cooldown > 0) return;
-    setBusy(true);
-    setError(null);
-    const result = await requestPhoneChange(client, phone, current);
-    setBusy(false);
-    if (!result.ok) setError(t(result.key));
-    else setCooldown(RESEND_SECONDS);
+    if (cooldown > 0) return;
+    await run(async () => {
+      setError(null);
+      const result = await requestPhoneChange(client, phone, current);
+      if (!result.ok) setError(t(result.key));
+      else setCooldown(RESEND_SECONDS);
+    });
   }
 
   async function confirm(value: string) {
-    if (busy) return;
     if (!isCompleteOtp(value)) {
       setError(t('auth.errors.wrongOrExpiredCode'));
       return;
     }
-    setBusy(true);
-    setError(null);
-    const result = await confirmPhoneChange(client, phone, value);
-    if (!result.ok) {
-      setBusy(false);
-      setError(t(result.key));
-      return;
-    }
-    await refresh();
-    setBusy(false);
-    setStep('done');
+    await run(async () => {
+      setError(null);
+      const result = await confirmPhoneChange(client, phone, value);
+      if (!result.ok) {
+        setError(t(result.key));
+        return;
+      }
+      await refresh();
+      setStep('done');
+    });
   }
 
   return (

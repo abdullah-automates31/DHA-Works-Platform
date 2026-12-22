@@ -9,16 +9,16 @@ import { formatNational, normalizePhone, sanitizeNationalInput } from '@/feature
 import { t } from '@/i18n';
 import { env } from '@/lib/env';
 import { supabase } from '@/lib/supabase';
+import { useActionLock } from '@/lib/useActionLock';
 
 // W01 Sign in. The worker enters a Pakistani mobile; the six-digit code is sent on WhatsApp.
 export default function SignInScreen() {
   const router = useRouter();
   const [digits, setDigits] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const { busy: loading, run } = useActionLock();
 
   async function onContinue() {
-    if (loading) return;
     if (!env.isConfigured) {
       setError(t('foundation.envMissing'));
       return;
@@ -29,14 +29,14 @@ export default function SignInScreen() {
       return;
     }
     setError(null);
-    setLoading(true);
-    const result = await requestPhoneOtp(supabase.auth, phone, OTP_CHANNEL);
-    setLoading(false);
-    if (!result.ok) {
-      setError(t(result.key));
-      return;
-    }
-    router.push({ pathname: '/verify', params: { phone } });
+    await run(async () => {
+      const result = await requestPhoneOtp(supabase.auth, phone, OTP_CHANNEL);
+      if (!result.ok) {
+        setError(t(result.key));
+        return;
+      }
+      router.push({ pathname: '/verify', params: { phone } });
+    });
   }
 
   return (

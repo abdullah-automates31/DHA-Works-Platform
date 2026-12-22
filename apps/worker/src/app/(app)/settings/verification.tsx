@@ -14,6 +14,7 @@ import { canResubmitDocuments, documentItems, staffReason, type DocumentKind, ty
 import { t } from '@/i18n';
 import { useMyProfile } from '@/lib/profile';
 import { supabase } from '@/lib/supabase';
+import { useActionLock } from '@/lib/useActionLock';
 import { colors, fontFamily } from '@/theme';
 
 type Summary = { status: 'loading' } | { status: 'error' } | { status: 'ready'; rows: DocumentRow[]; references: number };
@@ -50,7 +51,7 @@ export default function VerificationScreen() {
   const profile = state.status === 'ready' ? state.profile : null;
   const status = profile?.verification_status ?? null;
   const [summary, setSummary] = useState<Summary>({ status: 'loading' });
-  const [reloading, setReloading] = useState(false);
+  const { busy: reloading, run } = useActionLock();
 
   const load = useCallback(async (): Promise<Summary> => {
     const { data, error } = await supabase.rpc('get_my_document_summary');
@@ -74,10 +75,10 @@ export default function VerificationScreen() {
   }, [load, attempt]);
 
   async function onRefresh() {
-    setReloading(true);
-    const [next] = await Promise.all([load(), refresh()]);
-    setSummary((current) => (next.status === 'error' && current.status === 'ready' ? current : next));
-    setReloading(false);
+    await run(async () => {
+      const [next] = await Promise.all([load(), refresh()]);
+      setSummary((current) => (next.status === 'error' && current.status === 'ready' ? current : next));
+    });
   }
 
   const items = summary.status === 'ready' ? documentItems(summary.rows, summary.references, status) : [];

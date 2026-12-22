@@ -9,6 +9,7 @@ import { parseRequests, sendDocumentUpdate, type MyRequest } from '@/features/se
 import { t } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
+import { useActionLock } from '@/lib/useActionLock';
 import { colors, fontFamily } from '@/theme';
 
 const TYPES: { type: DocType; label: string }[] = [
@@ -28,7 +29,9 @@ const client = {
 export function DocumentUpdates() {
   const { session } = useAuth();
   const userId = session?.user.id ?? '';
-  const [busy, setBusy] = useState<DocType | null>(null);
+  const { busy: working, run } = useActionLock();
+  const [current, setCurrent] = useState<DocType | null>(null);
+  const busy = working ? current : null; // the document being sent
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [list, setList] = useState<MyRequest[]>([]);
@@ -45,21 +48,21 @@ export function DocumentUpdates() {
   }, [attempt]);
 
   async function add(type: DocType, source: 'camera' | 'library' | 'pdf') {
-    if (busy) return;
     setError(null);
     setDone(false);
-    setBusy(type);
-    const picked: PickResult = source === 'pdf' ? await pickPdf() : await pickImage(source, { square: type === 'profile_photo', kind: imageKindFor(type) });
-    if (picked.status === 'denied') setError(t('settings.verificationScreen.permission'));
-    else if (picked.status === 'error') setError(t('settings.verificationScreen.pickFailed'));
-    else if (picked.status === 'ok') {
-      const result = await sendDocumentUpdate(client, { userId, type, mime: picked.file.mime, bytes: picked.file.bytes });
-      if (result.ok) {
-        setDone(true);
-        setAttempt((n) => n + 1);
-      } else setError(t(result.key));
-    }
-    setBusy(null);
+    await run(async () => {
+      setCurrent(type);
+      const picked: PickResult = source === 'pdf' ? await pickPdf() : await pickImage(source, { square: type === 'profile_photo', kind: imageKindFor(type) });
+      if (picked.status === 'denied') setError(t('settings.verificationScreen.permission'));
+      else if (picked.status === 'error') setError(t('settings.verificationScreen.pickFailed'));
+      else if (picked.status === 'ok') {
+        const result = await sendDocumentUpdate(client, { userId, type, mime: picked.file.mime, bytes: picked.file.bytes });
+        if (result.ok) {
+          setDone(true);
+          setAttempt((n) => n + 1);
+        } else setError(t(result.key));
+      }
+    });
   }
 
   function choose(type: DocType, label: string) {

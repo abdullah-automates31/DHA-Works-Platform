@@ -28,6 +28,7 @@ import { useAuth } from '@/lib/auth';
 import { useMyProfile } from '@/lib/profile';
 import { signOut } from '@/lib/signOut';
 import { supabase } from '@/lib/supabase';
+import { useActionLock } from '@/lib/useActionLock';
 import { colors, fontFamily } from '@/theme';
 
 const rpcClient: RpcClient = { rpc: (fn, args) => supabase.rpc(fn, args as never) };
@@ -49,7 +50,7 @@ export default function AboutScreen() {
   const [cnic, setCnic] = useState(existing?.cnic ?? '');
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+  const { busy: saving, run } = useActionLock();
 
   const clear = (field: keyof FieldErrors) => {
     if (errors[field]) setErrors((e) => ({ ...e, [field]: undefined }));
@@ -57,7 +58,6 @@ export default function AboutScreen() {
   };
 
   async function onNext() {
-    if (saving) return;
     const phone = normalizePkMobile(mobile);
     const dateOfBirth = parseDob(dob);
     const next: FieldErrors = {
@@ -71,28 +71,27 @@ export default function AboutScreen() {
     setFormError(null);
     if (Object.values(next).some(Boolean) || !phone || !dateOfBirth || !gender) return;
 
-    setSaving(true);
-    const result = await saveAbout(rpcClient, existing !== null, {
-      fullName: normalizeName(name),
-      phone,
-      gender,
-      dateOfBirth,
-      cnic,
-    });
-    if (!result.ok) {
-      setSaving(false);
-      if (result.key === 'about.errors.cnicRejected' || result.key === 'about.errors.cnicUnavailable') {
-        setErrors({ cnic: t(result.key) });
-      } else if (result.key === 'about.errors.mobileRejected') {
-        setErrors({ mobile: t(result.key) });
-      } else {
-        setFormError(t(result.key));
+    await run(async () => {
+      const result = await saveAbout(rpcClient, existing !== null, {
+        fullName: normalizeName(name),
+        phone,
+        gender,
+        dateOfBirth,
+        cnic,
+      });
+      if (!result.ok) {
+        if (result.key === 'about.errors.cnicRejected' || result.key === 'about.errors.cnicUnavailable') {
+          setErrors({ cnic: t(result.key) });
+        } else if (result.key === 'about.errors.mobileRejected') {
+          setErrors({ mobile: t(result.key) });
+        } else {
+          setFormError(t(result.key));
+        }
+        return;
       }
-      return;
-    }
-    await refresh();
-    setSaving(false);
-    router.replace('/documents');
+      await refresh();
+      router.replace('/documents');
+    });
   }
 
   // Step 1 has no earlier onboarding step; the button only appears when editing from the next step.

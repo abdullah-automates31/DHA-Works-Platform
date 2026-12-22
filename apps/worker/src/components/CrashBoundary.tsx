@@ -8,6 +8,7 @@ import { SUPPORT_EMAIL } from '@/features/dues/rules';
 import { t } from '@/i18n';
 import { reportError } from '@/lib/errorLog';
 import { supabase } from '@/lib/supabase';
+import { useActionLock } from '@/lib/useActionLock';
 import { colors } from '@/theme';
 
 // The app-wide error screen (production-readiness audit, 3 Dec). A crash inside any screen used to leave a white screen;
@@ -87,8 +88,9 @@ function ReportProblem({ error }: { error: Error }) {
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState('');
   const [state, setState] = useState<'idle' | 'sending' | CrashSendResult>('idle');
+  const { run } = useActionLock();
 
-  const send = async () => {
+  const send = () => run(async () => {
     setState('sending');
     const result = await sendCrashReport(
       {
@@ -101,7 +103,7 @@ function ReportProblem({ error }: { error: Error }) {
       { note, error, version: Constants.expoConfig?.version, platform: Platform.OS },
     );
     setState(result);
-  };
+  });
 
   if (state === 'sent') return <Text style={[styles.notice, styles.noticeOk]}>{t('crash.reportSent')}</Text>;
 

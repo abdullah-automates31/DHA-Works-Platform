@@ -15,6 +15,7 @@ import { fetchWork, type WorkData } from '@/features/work/useWork';
 import { t } from '@/i18n';
 import { supabase } from '@/lib/supabase';
 import { showToast } from '@/lib/toast';
+import { useActionLock } from '@/lib/useActionLock';
 
 const professionalClient: ProfessionalClient = {
   rpc: (fn, args) =>
@@ -64,7 +65,7 @@ function Form({ work }: { work: Ready }) {
   const [trades, setTrades] = useState<number[]>(work.selected);
   const [years, setYears] = useState(work.years === null ? '' : String(work.years));
   const [about, setAbout] = useState(work.about);
-  const [saving, setSaving] = useState(false);
+  const { busy: saving, run } = useActionLock();
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
 
@@ -75,22 +76,21 @@ function Form({ work }: { work: Ready }) {
   useUnsavedGuard(dirty && !saving);
 
   async function onSave() {
-    if (saving || !canSave) return;
-    setSaving(true);
-    setError(null);
-    setDone(false);
-    const result = await saveProfessional(professionalClient, saved, draft);
-    if (!result.ok) {
-      setSaving(false);
-      setError(t(result.key));
-      return;
-    }
-    const years2 = years.trim() === '' ? saved.years : Number(years);
-    setSaved({ trades: [...trades], years: years2, about: about.trim() });
-    setAbout(about.trim());
-    setSaving(false);
-    setDone(true);
-    showToast(t('common.saved'));
+    if (!canSave) return;
+    await run(async () => {
+      setError(null);
+      setDone(false);
+      const result = await saveProfessional(professionalClient, saved, draft);
+      if (!result.ok) {
+        setError(t(result.key));
+        return;
+      }
+      const years2 = years.trim() === '' ? saved.years : Number(years);
+      setSaved({ trades: [...trades], years: years2, about: about.trim() });
+      setAbout(about.trim());
+      setDone(true);
+      showToast(t('common.saved'));
+    });
   }
 
   return (

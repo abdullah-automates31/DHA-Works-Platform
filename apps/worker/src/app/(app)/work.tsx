@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, StyleSheet, Text, View } from 'react-native';
 
 import { AboutBox } from '@/components/AboutBox';
@@ -8,9 +8,7 @@ import { BottomBar, FieldError, NumberField, OnboardingTop, Pill, Stepper } from
 import { VoiceIntro, type Recorded } from '@/components/VoiceIntro';
 import { Scroll } from '@/components/Scroll';
 import {
-  VOICE_MIME,
   aboutChanged,
-  buildVoicePath,
   canSubmitWork,
   checkVoice,
   digitsOnly,
@@ -19,10 +17,12 @@ import {
 } from '@/features/work/rules';
 import { submitApplication, type SubmitClient } from '@/features/work/submit';
 import { useWork } from '@/features/work/useWork';
+import { voiceStorage } from '@/features/work/voiceStorage';
 import { t } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { useMyProfile } from '@/lib/profile';
 import { supabase } from '@/lib/supabase';
+import { useActionLock } from '@/lib/useActionLock';
 import { colors, fontFamily } from '@/theme';
 
 // W03b Your work: trades, areas, experience, optional voice introduction, then "Submit application". (No visit fee any more: owner, 6 Dec 2026.)
@@ -60,7 +60,9 @@ function WorkForm({ work, userId, refresh, onBack }: { work: Ready; userId: stri
   const [voiceMessage, setVoiceMessage] = useState<string | null>(null);
   const [errors, setErrors] = useState<{ trades?: string; areas?: string; years?: string }>({});
   const [formError, setFormError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
+  const { busy: submitting, run } = useActionLock();
+  // This recording, already in storage from a try that failed afterwards: the next try uses it again.
+  const uploaded = useRef<{ recording: Recorded; path: string } | null>(null);
 
   // Submit stays unclickable until a trade and an area are chosen (the documents were checked on the step before).
   const ready = canSubmitWork(selected, areaSel);
@@ -68,7 +70,7 @@ function WorkForm({ work, userId, refresh, onBack }: { work: Ready; userId: stri
   const playbackUri = recorded?.uri ?? work.voiceUrl;
 
   async function onSubmit() {
-    if (submitting || !ready) return;
+    if (!ready) return;
     const yearsResult = parseYears(years);
     const next = {
       trades: selected.length > 0 ? undefined : t('work.errors.pickTrade'),
@@ -79,59 +81,56 @@ function WorkForm({ work, userId, refresh, onBack }: { work: Ready; userId: stri
     setFormError(null);
     if (next.trades || next.areas || next.years || !yearsResult.ok) return;
 
-    setSubmitting(true);
-    let newVoice: ArrayBuffer | null = null;
-    if (recorded) {
-      try {
-        newVoice = await (await fetch(recorded.uri)).arrayBuffer();
-      } catch {
-        setSubmitting(false);
-        setFormError(t('work.errors.voice'));
-        return;
+    await run(async () => {
+      let newVoice: ArrayBuffer | null = null;
+      if (recorded) {
+        try {
+          newVoice = await (await fetch(recorded.uri)).arrayBuffer();
+        } catch {
+          setFormError(t('work.errors.voice'));
+          return;
+        }
+        const check = checkVoice(newVoice.byteLength, recorded.durationMs);
+        if (!check.ok) {
+          setFormError(check.reason === 'tooShort' ? t('work.errors.voiceTooShort') : t('work.errors.voice'));
+          return;
+        }
       }
-      const check = checkVoice(newVoice.byteLength, recorded.durationMs);
-      if (!check.ok) {
-        setSubmitting(false);
-        setFormError(check.reason === 'tooShort' ? t('work.errors.voiceTooShort') : t('work.errors.voice'));
-        return;
-      }
-    }
 
-    const client: SubmitClient = {
-      setCategories: (ids) => supabase.rpc('set_my_categories', { p_category_ids: ids }),
-      setAreas: (phases) => supabase.rpc('set_my_areas', { p_phases: phases }),
-      updateDetails: ({ years: y, fee: f, voicePath, about: text }) =>
-        supabase.rpc('update_worker_details', {
-          p_experience_years: y ?? undefined,
-          p_visit_fee: f ?? undefined,
-          p_voice_intro_path: voicePath ?? undefined,
-          p_about: text ?? undefined,
-        }),
-      uploadVoice: async (bytes) => {
-        const path = buildVoicePath(userId, Date.now(), Math.random().toString(16).slice(2, 10));
-        const { error } = await supabase.storage.from('worker-media').upload(path, bytes, { contentType: VOICE_MIME, upsert: false });
-        return { path: error ? null : path, error };
-      },
-      deleteVoice: (path) => supabase.storage.from('worker-media').remove([path]),
-      submit: () => supabase.rpc('submit_for_review'),
-    };
-    const result = await submitApplication(client, {
-      tradeIds: selected,
-      areas: areaSel,
-      years: yearsResult.value,
-      fee: null, // the visit fee is not asked any more; a fee saved earlier is left as it is
-      newVoice,
-      previousVoicePath: work.voicePath,
-      about: aboutChanged(about, work.about) ? about : null,
+      const client: SubmitClient = {
+        ...voiceStorage(userId),
+        setCategories: (ids) => supabase.rpc('set_my_categories', { p_category_ids: ids }),
+        setAreas: (phases) => supabase.rpc('set_my_areas', { p_phases: phases }),
+        updateDetails: ({ years: y, fee: f, voicePath, about: text }) =>
+          supabase.rpc('update_worker_details', {
+            p_experience_years: y ?? undefined,
+            p_visit_fee: f ?? undefined,
+            p_voice_intro_path: voicePath ?? undefined,
+            p_about: text ?? undefined,
+          }),
+        submit: () => supabase.rpc('submit_for_review'),
+      };
+      const result = await submitApplication(client, {
+        tradeIds: selected,
+        areas: areaSel,
+        years: yearsResult.value,
+        fee: null, // the visit fee is not asked any more; a fee saved earlier is left as it is
+        newVoice,
+        previousVoicePath: work.voicePath,
+        uploadedVoicePath: uploaded.current && uploaded.current.recording === recorded ? uploaded.current.path : null,
+        strayVoicePath: uploaded.current && uploaded.current.recording !== recorded ? uploaded.current.path : null,
+        about: aboutChanged(about, work.about) ? about : null,
+      });
+      if (!result.ok) {
+        if (recorded && result.uploadedPath) uploaded.current = { recording: recorded, path: result.uploadedPath };
+        else if (uploaded.current?.recording === recorded) uploaded.current = null;
+        setFormError(t(result.key));
+        return;
+      }
+      uploaded.current = null;
+      // The profile is now "pending": the route guard moves the worker to the under-review screen.
+      await refresh();
     });
-    if (!result.ok) {
-      setSubmitting(false);
-      setFormError(t(result.key));
-      return;
-    }
-    // The profile is now "pending": the route guard moves the worker to the under-review screen.
-    await refresh();
-    setSubmitting(false);
   }
 
   return (

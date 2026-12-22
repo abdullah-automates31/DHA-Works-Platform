@@ -10,6 +10,7 @@ import { BODY_MAX, SUBJECT_MAX, parseRequests, sendSupport, supportState, type M
 import { t } from '@/i18n';
 import { supabase } from '@/lib/supabase';
 import { showToast } from '@/lib/toast';
+import { useActionLock } from '@/lib/useActionLock';
 import { colors, fontFamily } from '@/theme';
 
 // Settings > Contact DHA support: a real message to DHA staff. They answer in the admin portal; the answer shows here and
@@ -18,7 +19,7 @@ export default function SupportScreen() {
   const helpline = useHelpline();
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
-  const [sending, setSending] = useState(false);
+  const { busy: sending, run } = useActionLock();
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [list, setList] = useState<MyRequest[] | null>(null);
@@ -43,21 +44,21 @@ export default function SupportScreen() {
   const state = supportState({ subject, body });
 
   async function onSend() {
-    if (sending || !state.canSend) return;
-    setSending(true);
-    setError(null);
-    setDone(false);
-    const result = await sendSupport({ send: (s, b) => supabase.rpc('submit_support_request', { p_subject: s, p_body: b }) }, { subject, body });
-    setSending(false);
-    if (!result.ok) {
-      setError(t(result.key));
-      return;
-    }
-    setSubject('');
-    setBody('');
-    setDone(true);
-    showToast(t('settings.supportScreen.sent'));
-    setAttempt((n) => n + 1);
+    if (!state.canSend) return;
+    await run(async () => {
+      setError(null);
+      setDone(false);
+      const result = await sendSupport({ send: (s, b) => supabase.rpc('submit_support_request', { p_subject: s, p_body: b }) }, { subject, body });
+      if (!result.ok) {
+        setError(t(result.key));
+        return;
+      }
+      setSubject('');
+      setBody('');
+      setDone(true);
+      showToast(t('settings.supportScreen.sent'));
+      setAttempt((n) => n + 1);
+    });
   }
 
   return (

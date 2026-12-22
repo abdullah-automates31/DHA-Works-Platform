@@ -9,6 +9,7 @@ import { requestPhoneOtp, verifyPhoneOtp } from '@/features/auth/otp';
 import { isCompleteOtp, maskPhone, normalizePhone, OTP_LENGTH, sanitizeOtp } from '@/features/auth/validation';
 import { t } from '@/i18n';
 import { supabase } from '@/lib/supabase';
+import { useActionLock } from '@/lib/useActionLock';
 import { colors, fontFamily } from '@/theme';
 
 const RESEND_SECONDS = 60;
@@ -24,7 +25,8 @@ export default function VerifyScreen() {
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [verifying, setVerifying] = useState(false);
+  const { busy: verifying, run } = useActionLock();
+  const { run: runResend } = useActionLock();
   const [cooldown, setCooldown] = useState(RESEND_SECONDS);
 
   useEffect(() => {
@@ -39,31 +41,33 @@ export default function VerifyScreen() {
   }, [phone, router]);
 
   async function verify(value: string) {
-    if (!phone || verifying) return;
+    if (!phone) return;
     if (!isCompleteOtp(value)) {
       setError(t('auth.errors.invalidCode', { channel: OTP_CHANNEL_NAME }));
       return;
     }
     setError(null);
     setNotice(null);
-    setVerifying(true);
-    const result = await verifyPhoneOtp(supabase.auth, phone, value);
-    setVerifying(false);
-    if (!result.ok) setError(t(result.key));
-    // On success onAuthStateChange stores the session and the layout switches screens.
+    await run(async () => {
+      const result = await verifyPhoneOtp(supabase.auth, phone, value);
+      if (!result.ok) setError(t(result.key));
+      // On success onAuthStateChange stores the session and the layout switches screens.
+    });
   }
 
   async function resend() {
     if (!phone || cooldown > 0) return;
-    setError(null);
-    setNotice(null);
-    setCooldown(RESEND_SECONDS);
-    const result = await requestPhoneOtp(supabase.auth, phone, OTP_CHANNEL);
-    if (!result.ok) {
-      setError(t(result.key));
-      return;
-    }
-    setNotice(t('auth.resent', { channel: OTP_CHANNEL_NAME }));
+    await runResend(async () => {
+      setError(null);
+      setNotice(null);
+      setCooldown(RESEND_SECONDS);
+      const result = await requestPhoneOtp(supabase.auth, phone, OTP_CHANNEL);
+      if (!result.ok) {
+        setError(t(result.key));
+        return;
+      }
+      setNotice(t('auth.resent', { channel: OTP_CHANNEL_NAME }));
+    });
   }
 
   return (

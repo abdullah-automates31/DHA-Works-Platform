@@ -14,6 +14,7 @@ import { useDocuments } from '@/features/documents/useDocuments';
 import { t } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { useMyProfile } from '@/lib/profile';
+import { useActionLock } from '@/lib/useActionLock';
 import { colors, fontFamily } from '@/theme';
 
 type Source = 'camera' | 'library' | 'pdf';
@@ -25,7 +26,9 @@ export default function DocumentsScreen() {
   const { session } = useAuth();
   const { state, refresh: refreshProfile } = useMyProfile();
   const { data, refresh } = useDocuments();
-  const [busy, setBusy] = useState<DocType | null>(null);
+  const { busy: working, run } = useActionLock();
+  const [current, setCurrent] = useState<DocType | null>(null);
+  const busy = working ? current : null; // the document being sent
   const [error, setError] = useState<string | null>(null);
   const [hints, setHints] = useState<string[]>([]);
 
@@ -34,31 +37,31 @@ export default function DocumentsScreen() {
   const userId = session?.user.id ?? '';
 
   async function add(type: DocType, source: Source) {
-    if (busy) return;
     setError(null);
     setHints([]);
-    setBusy(type);
-    let picked: PickResult;
-    if (source === 'pdf') picked = await pickPdf();
-    else picked = await pickImage(source, { square: type === 'profile_photo', kind: imageKindFor(type) });
+    await run(async () => {
+      setCurrent(type);
+      let picked: PickResult;
+      if (source === 'pdf') picked = await pickPdf();
+      else picked = await pickImage(source, { square: type === 'profile_photo', kind: imageKindFor(type) });
 
-    if (picked.status === 'denied') setError(t('documents.errors.permission'));
-    else if (picked.status === 'error') setError(t('documents.errors.pickFailed'));
-    else if (picked.status === 'ok') {
-      const result = await uploadDocument(storageClient, {
-        userId,
-        type,
-        mime: picked.file.mime,
-        bytes: picked.file.bytes,
-      });
-      if (result.ok) {
-        await refresh();
-        // The profile holds the picture path used by the home and profile screens.
-        if (type === 'profile_photo') await refreshProfile();
+      if (picked.status === 'denied') setError(t('documents.errors.permission'));
+      else if (picked.status === 'error') setError(t('documents.errors.pickFailed'));
+      else if (picked.status === 'ok') {
+        const result = await uploadDocument(storageClient, {
+          userId,
+          type,
+          mime: picked.file.mime,
+          bytes: picked.file.bytes,
+        });
+        if (result.ok) {
+          await refresh();
+          // The profile holds the picture path used by the home and profile screens.
+          if (type === 'profile_photo') await refreshProfile();
+        }
+        else setError(t(result.key));
       }
-      else setError(t(result.key));
-    }
-    setBusy(null);
+    });
   }
 
   function choose(type: DocType) {

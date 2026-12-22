@@ -17,6 +17,7 @@ import { useAuth } from '@/lib/auth';
 import { useMyProfile } from '@/lib/profile';
 import { showToast } from '@/lib/toast';
 import { supabase } from '@/lib/supabase';
+import { useActionLock } from '@/lib/useActionLock';
 import { colors, fontFamily } from '@/theme';
 
 // Settings > Personal information. The name changes through change_my_name (audited, so staff can compare it with the CNIC);
@@ -31,7 +32,7 @@ export default function PersonalScreen() {
 
   const [name, setName] = useState(savedName);
   const [photo, setPhoto] = useState<PickedFile | null>(null);
-  const [saving, setSaving] = useState(false);
+  const { busy: saving, run } = useActionLock();
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [since, setSince] = useState<string | null>(null);
@@ -74,45 +75,44 @@ export default function PersonalScreen() {
   }
 
   async function onSave() {
-    if (saving || !view.canSave) return;
-    setSaving(true);
-    setError(null);
-    setDone(false);
-    try {
-      if (photo) {
-        const result = await saveProfilePhoto(
-          {
-            upload: (path, bytes, contentType) => supabase.storage.from('worker-media').upload(path, bytes, { contentType, upsert: false }),
-            setAvatar: (path) => supabase.rpc('update_my_profile', { p_avatar_path: path }),
-            savedAvatar: async () => {
-              const { data, error: readError } = await supabase.from('profiles').select('avatar_path').eq('id', userId).maybeSingle();
-              return readError ? null : { path: data?.avatar_path ?? null };
+    if (!view.canSave) return;
+    await run(async () => {
+      setError(null);
+      setDone(false);
+      try {
+        if (photo) {
+          const result = await saveProfilePhoto(
+            {
+              upload: (path, bytes, contentType) => supabase.storage.from('worker-media').upload(path, bytes, { contentType, upsert: false }),
+              setAvatar: (path) => supabase.rpc('update_my_profile', { p_avatar_path: path }),
+              savedAvatar: async () => {
+                const { data, error: readError } = await supabase.from('profiles').select('avatar_path').eq('id', userId).maybeSingle();
+                return readError ? null : { path: data?.avatar_path ?? null };
+              },
+              remove: (path) => supabase.storage.from('worker-media').remove([path]),
             },
-            remove: (path) => supabase.storage.from('worker-media').remove([path]),
-          },
-          { userId, mime: photo.mime, bytes: photo.bytes },
-        );
-        if (!result.ok) {
-          setError(t(result.key));
-          return;
+            { userId, mime: photo.mime, bytes: photo.bytes },
+          );
+          if (!result.ok) {
+            setError(t(result.key));
+            return;
+          }
+          setPhoto(null);
         }
-        setPhoto(null);
-      }
-      if (normalizeName(name) !== normalizeName(savedName)) {
-        const { error: rpcError } = await supabase.rpc('change_my_name', { p_name: normalizeName(name) });
-        if (rpcError) {
-          setError(t('settings.errors.generic'));
-          return;
+        if (normalizeName(name) !== normalizeName(savedName)) {
+          const { error: rpcError } = await supabase.rpc('change_my_name', { p_name: normalizeName(name) });
+          if (rpcError) {
+            setError(t('settings.errors.generic'));
+            return;
+          }
         }
+        await refresh();
+        setDone(true);
+        showToast(t('common.saved'));
+      } catch {
+        setError(t('settings.errors.network'));
       }
-      await refresh();
-      setDone(true);
-      showToast(t('common.saved'));
-    } catch {
-      setError(t('settings.errors.network'));
-    } finally {
-      setSaving(false);
-    }
+    });
   }
 
   function onCancel() {

@@ -7,6 +7,7 @@ import { Scroll } from '@/components/Scroll';
 import { referenceErrors, validateReferences, type ReferenceInput } from '@/features/documents/references';
 import { t } from '@/i18n';
 import { supabase } from '@/lib/supabase';
+import { useActionLock } from '@/lib/useActionLock';
 import { colors, fontFamily } from '@/theme';
 
 const EMPTY: ReferenceInput = { name: '', phone: '', address: '' };
@@ -18,7 +19,7 @@ export default function ReferencesScreen() {
   const [refs, setRefs] = useState<[ReferenceInput, ReferenceInput]>([{ ...EMPTY }, { ...EMPTY }]);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+  const { busy: saving, run } = useActionLock();
 
   const set = (index: 0 | 1, field: keyof ReferenceInput, value: string) => {
     setRefs((current) => {
@@ -30,7 +31,6 @@ export default function ReferencesScreen() {
   };
 
   async function onSave() {
-    if (saving) return;
     setSubmitted(true);
     const result = validateReferences(refs);
     if (!result.ok) {
@@ -38,23 +38,23 @@ export default function ReferencesScreen() {
       return;
     }
     setError(null);
-    setSaving(true);
-    let failure: string | null = null;
-    try {
-      const { error: rpcError } = await supabase.rpc('set_my_references', { p_refs: result.payload });
-      if (rpcError) {
-        const text = `${rpcError.message}`.toLowerCase();
-        failure = text.includes('can only be changed') ? t('references.errors.locked') : t('references.errors.generic');
+    await run(async () => {
+      let failure: string | null = null;
+      try {
+        const { error: rpcError } = await supabase.rpc('set_my_references', { p_refs: result.payload });
+        if (rpcError) {
+          const text = `${rpcError.message}`.toLowerCase();
+          failure = text.includes('can only be changed') ? t('references.errors.locked') : t('references.errors.generic');
+        }
+      } catch {
+        failure = t('references.errors.network');
       }
-    } catch {
-      failure = t('references.errors.network');
-    }
-    setSaving(false);
-    if (failure) {
-      setError(failure);
-      return;
-    }
-    router.replace('/documents');
+      if (failure) {
+        setError(failure);
+        return;
+      }
+      router.replace('/documents');
+    });
   }
 
   return (

@@ -10,6 +10,7 @@ import { closureState, REASON_MAX, reasonState, sendClosureRequest, withdrawClos
 import { t } from '@/i18n';
 import { supabase } from '@/lib/supabase';
 import { showToast } from '@/lib/toast';
+import { useActionLock } from '@/lib/useActionLock';
 import { colors, fontFamily } from '@/theme';
 
 const client: ClosureClient = {
@@ -23,8 +24,8 @@ export default function CloseAccountScreen() {
   const [state, setState] = useState<ClosureState | null>(null);
   const [failed, setFailed] = useState(false);
   const [reason, setReason] = useState('');
-  const [sending, setSending] = useState(false);
-  const [withdrawing, setWithdrawing] = useState(false);
+  const { busy: sending, run } = useActionLock();
+  const { busy: withdrawing, run: runWithdraw } = useActionLock();
   const [error, setError] = useState<string | null>(null);
 
   const read = useCallback(async (): Promise<ClosureState | null> => {
@@ -54,18 +55,18 @@ export default function CloseAccountScreen() {
 
   async function onSend() {
     if (!canSend) return;
-    setSending(true);
-    setError(null);
-    const result = await sendClosureRequest(client, reason);
-    setSending(false);
-    if (!result.ok) {
-      setError(t(result.key));
-      if (result.key === 'closure.errOpen') void load();
-      return;
-    }
-    setReason('');
-    showToast(t('closure.sent'));
-    await load();
+    await run(async () => {
+      setError(null);
+      const result = await sendClosureRequest(client, reason);
+      if (!result.ok) {
+        setError(t(result.key));
+        if (result.key === 'closure.errOpen') void load();
+        return;
+      }
+      setReason('');
+      showToast(t('closure.sent'));
+      await load();
+    });
   }
 
   function confirmWithdraw() {
@@ -75,10 +76,9 @@ export default function CloseAccountScreen() {
       {
         text: t('closure.withdrawConfirm'),
         onPress: () => {
-          setWithdrawing(true);
-          setError(null);
-          void withdrawClosureRequest(client).then(async (result) => {
-            setWithdrawing(false);
+          void runWithdraw(async () => {
+            setError(null);
+            const result = await withdrawClosureRequest(client);
             if (!result.ok) setError(t(result.key));
             else showToast(t('closure.withdrawn'));
             await load();

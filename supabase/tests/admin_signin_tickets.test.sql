@@ -76,15 +76,16 @@ select is(pg_temp.issue('admin1@test.dev'), 'ok', 'a new ticket for admin one');
 update public.admin_signin_tickets set expires_at = now() - interval '1 second' where email_hash = encode(extensions.digest(convert_to('admin1@test.dev', 'utf8'), 'sha256'), 'hex') and used_at is null;
 select ok(pg_temp.is_refused(pg_temp.hook((select e from c1))), 'an expired ticket does not work');
 
+-- (a bare "select pg_temp.issue(...)" would print "ok", which the test runner counts as one more test)
 -- one ticket per sign-in: two tickets, two sign-ins, the third is refused
-select pg_temp.issue('admin1@test.dev');
-select pg_temp.issue('admin1@test.dev');
+do $$ begin perform pg_temp.issue('admin1@test.dev'); end $$;
+do $$ begin perform pg_temp.issue('admin1@test.dev'); end $$;
 select is(pg_temp.hook((select e from c1)), (select e from c1), 'two tickets: first sign-in goes through');
 select is(pg_temp.hook((select e from c1)), (select e from c1), 'second sign-in goes through');
 select ok(pg_temp.is_refused(pg_temp.hook((select e from c1))), 'third sign-in is refused');
 
 -- 4. Nobody else is touched
-select pg_temp.issue('w1@test.dev');
+do $$ begin perform pg_temp.issue('w1@test.dev'); end $$;
 select is(pg_temp.hook(pg_temp.ev('00000000-0000-0000-0000-0000000000b1', 'password')), pg_temp.ev('00000000-0000-0000-0000-0000000000b1', 'password'), 'a worker password sign-in is unchanged');
 select is(pg_temp.open_tickets('w1@test.dev'), 1, 'and a worker never uses up a ticket');
 select is(pg_temp.hook(pg_temp.ev('00000000-0000-0000-0000-0000000000a1', 'password')), pg_temp.ev('00000000-0000-0000-0000-0000000000a1', 'password'), 'a resident password sign-in is unchanged');
@@ -92,7 +93,7 @@ select is(pg_temp.hook(pg_temp.ev('00000000-0000-0000-0000-0000000000b1', 'otp')
 select is(pg_temp.hook(pg_temp.ev('00000000-0000-0000-0000-0000000000a1', 'otp')), pg_temp.ev('00000000-0000-0000-0000-0000000000a1', 'otp'), 'a resident phone-code sign-in is unchanged');
 
 -- admin, but not a password sign-in: never checked, never uses a ticket
-select pg_temp.issue('admin2@test.dev');
+do $$ begin perform pg_temp.issue('admin2@test.dev'); end $$;
 select is(pg_temp.open_tickets('admin2@test.dev'), 2, 'admin two has two open tickets');
 select is(pg_temp.hook(pg_temp.ev('00000000-0000-0000-0000-0000000000c2', 'token_refresh')), pg_temp.ev('00000000-0000-0000-0000-0000000000c2', 'token_refresh'), 'admin token refresh is unchanged (a signed-in admin keeps working)');
 select is(pg_temp.hook(pg_temp.ev('00000000-0000-0000-0000-0000000000c2', 'recovery')), pg_temp.ev('00000000-0000-0000-0000-0000000000c2', 'recovery'), 'admin recovery is unchanged');
@@ -110,14 +111,14 @@ select is(pg_temp.hook('{"user_id":null,"authentication_method":"password"}'::js
 select is(pg_temp.hook('{"user_id":"00000000-0000-0000-0000-0000000000c2","authentication_method":null}'::jsonb), '{"user_id":"00000000-0000-0000-0000-0000000000c2","authentication_method":null}'::jsonb, 'a null method: unchanged');
 
 -- 6. The claims come back exactly as they were on success
-select pg_temp.issue('admin2@test.dev');
+do $$ begin perform pg_temp.issue('admin2@test.dev'); end $$;
 select is(pg_temp.hook(pg_temp.ev('00000000-0000-0000-0000-0000000000c2', 'password')) -> 'claims' ->> 'aal', 'aal1', 'on success the claims are returned untouched');
 
 -- 7. Limits and tidy-up
 select is((select count(*)::int from generate_series(1, 25) g where pg_temp.issue('burst@test.dev') = 'ok'), 20, 'at most 20 tickets an hour for one address');
 select is(pg_temp.issue('burst@test.dev'), 'limit', 'the next one says limit');
 insert into public.admin_signin_tickets (email_hash, created_at, expires_at) values (repeat('a', 64), now() - interval '2 days', now() - interval '2 days');
-select pg_temp.issue('tidy@test.dev');
+do $$ begin perform pg_temp.issue('tidy@test.dev'); end $$;
 select is((select count(*)::int from public.admin_signin_tickets where email_hash = repeat('a', 64)), 0, 'tickets older than a day are deleted when a new one is issued');
 
 select * from finish();

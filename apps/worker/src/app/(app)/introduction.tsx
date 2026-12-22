@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -11,12 +11,14 @@ import { ChevronLeftIcon } from '@/components/icons';
 import { FieldError } from '@/components/onboarding';
 import { Scroll } from '@/components/Scroll';
 import { saveIntroduction, type IntroductionClient } from '@/features/work/introduction';
-import { VOICE_MIME, aboutChanged, buildVoicePath, checkVoice } from '@/features/work/rules';
+import { aboutChanged, checkVoice } from '@/features/work/rules';
 import { useWork } from '@/features/work/useWork';
+import { voiceStorage } from '@/features/work/voiceStorage';
 import { t } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { showToast } from '@/lib/toast';
+import { useActionLock } from '@/lib/useActionLock';
 import { colors, fontFamily } from '@/theme';
 
 // Profile > Introduction (Shariq, 2 Nov): the worker's voice introduction and a written "about" text, editable any time.
@@ -62,7 +64,9 @@ function IntroductionForm({ work, userId }: { work: Ready; userId: string }) {
   const [recorded, setRecorded] = useState<Recorded | null>(null);
   const [voiceMessage, setVoiceMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+  const { busy: saving, run } = useActionLock();
+  // This recording, already in storage from a try that failed afterwards: the next try uses it again.
+  const uploaded = useRef<{ recording: Recorded; path: string } | null>(null);
   const [justSaved, setJustSaved] = useState(false);
 
   const hasRecording = recorded !== null || savedVoicePath !== null;
@@ -70,57 +74,55 @@ function IntroductionForm({ work, userId }: { work: Ready; userId: string }) {
   const dirty = recorded !== null || aboutChanged(about, savedAbout);
 
   async function onSave() {
-    if (saving || !dirty) return;
+    if (!dirty) return;
     setError(null);
     setJustSaved(false);
-    setSaving(true);
+    await run(async () => {
 
-    let newVoice: ArrayBuffer | null = null;
-    if (recorded) {
-      try {
-        newVoice = await (await fetch(recorded.uri)).arrayBuffer();
-      } catch {
-        setSaving(false);
-        setError(t('introduction.errors.voice'));
+      let newVoice: ArrayBuffer | null = null;
+      if (recorded) {
+        try {
+          newVoice = await (await fetch(recorded.uri)).arrayBuffer();
+        } catch {
+          setError(t('introduction.errors.voice'));
+          return;
+        }
+        const check = checkVoice(newVoice.byteLength, recorded.durationMs);
+        if (!check.ok) {
+          setError(check.reason === 'tooShort' ? t('work.errors.voiceTooShort') : t('introduction.errors.voice'));
+          return;
+        }
+      }
+
+      const client: IntroductionClient = {
+        ...voiceStorage(userId),
+        updateDetails: ({ voicePath, about: text }) =>
+          supabase.rpc('update_worker_details', {
+            p_voice_intro_path: voicePath ?? undefined,
+            p_about: text ?? undefined,
+          }),
+      };
+      const result = await saveIntroduction(client, {
+        newVoice,
+        previousVoicePath: savedVoicePath,
+        uploadedVoicePath: uploaded.current && uploaded.current.recording === recorded ? uploaded.current.path : null,
+        strayVoicePath: uploaded.current && uploaded.current.recording !== recorded ? uploaded.current.path : null,
+        about: aboutChanged(about, savedAbout) ? about : null,
+      });
+      if (!result.ok) {
+        if (recorded && result.uploadedPath) uploaded.current = { recording: recorded, path: result.uploadedPath };
+        else if (uploaded.current?.recording === recorded) uploaded.current = null;
+        setError(t(result.key));
         return;
       }
-      const check = checkVoice(newVoice.byteLength, recorded.durationMs);
-      if (!check.ok) {
-        setSaving(false);
-        setError(check.reason === 'tooShort' ? t('work.errors.voiceTooShort') : t('introduction.errors.voice'));
-        return;
-      }
-    }
-
-    const client: IntroductionClient = {
-      updateDetails: ({ voicePath, about: text }) =>
-        supabase.rpc('update_worker_details', {
-          p_voice_intro_path: voicePath ?? undefined,
-          p_about: text ?? undefined,
-        }),
-      uploadVoice: async (bytes) => {
-        const path = buildVoicePath(userId, Date.now(), Math.random().toString(16).slice(2, 10));
-        const { error: uploadError } = await supabase.storage.from('worker-media').upload(path, bytes, { contentType: VOICE_MIME, upsert: false });
-        return { path: uploadError ? null : path, error: uploadError };
-      },
-      deleteVoice: (path) => supabase.storage.from('worker-media').remove([path]),
-    };
-    const result = await saveIntroduction(client, {
-      newVoice,
-      previousVoicePath: savedVoicePath,
-      about: aboutChanged(about, savedAbout) ? about : null,
+      uploaded.current = null;
+      // What is on screen is now what is saved. The new recording keeps playing from the local file.
+      setSavedAbout(about.trim());
+      setAbout(about.trim());
+      if (result.voicePath) setSavedVoicePath(result.voicePath);
+      setJustSaved(true);
+      showToast(t('introduction.saved'));
     });
-    setSaving(false);
-    if (!result.ok) {
-      setError(t(result.key));
-      return;
-    }
-    // What is on screen is now what is saved. The new recording keeps playing from the local file.
-    setSavedAbout(about.trim());
-    setAbout(about.trim());
-    if (result.voicePath) setSavedVoicePath(result.voicePath);
-    setJustSaved(true);
-    showToast(t('introduction.saved'));
   }
   const insets = useSafeAreaInsets();
 

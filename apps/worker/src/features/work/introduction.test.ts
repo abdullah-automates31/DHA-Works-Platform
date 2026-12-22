@@ -18,6 +18,10 @@ function fake(overrides: Partial<IntroductionClient> = {}) {
     async deleteVoice(path) {
       calls.push(`delete:${path}`);
     },
+    async savedVoice() {
+      calls.push('look');
+      return { path: 'u/old.m4a' };
+    },
     ...overrides,
   };
   return { client, calls };
@@ -61,7 +65,7 @@ test('a failed save removes the new file and keeps the old one', async () => {
   });
   const result = await saveIntroduction(client, { newVoice: new ArrayBuffer(10), previousVoicePath: 'u/old.m4a', about: null });
   assert.deepEqual(result, { ok: false, key: 'introduction.errors.network' });
-  assert.deepEqual(calls, ['upload', 'delete:u/voice-new.m4a']);
+  assert.deepEqual(calls, ['upload', 'look', 'delete:u/voice-new.m4a']);
 });
 
 test('a thrown TypeError is a network problem', async () => {
