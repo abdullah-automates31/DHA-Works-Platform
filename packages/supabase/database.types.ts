@@ -3141,7 +3141,9 @@ export type Database = {
           p_category?: number
           p_limit?: number
           p_offset?: number
+          p_person?: string
           p_phase?: number
+          p_posted?: string
           p_search?: string
           p_stage?: string
           p_status?: Database["public"]["Enums"]["job_status"]

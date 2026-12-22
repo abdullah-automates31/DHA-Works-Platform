@@ -97,7 +97,7 @@ select throws_ok($$select public.admin_jobs_list(p_stage => 'overdue')$$, '42501
 select tests.act('00000000-0000-0000-0000-0000000000b1');
 select throws_ok($$select public.admin_jobs_list(p_stage => 'overdue')$$, '42501', 'not available', 'a worker is refused');
 select tests.back();
-select is(has_function_privilege('anon', 'public.admin_jobs_list(public.job_status, smallint, smallint, boolean, text, integer, integer, text)', 'execute'), false, 'anon cannot run admin_jobs_list');
+select is(has_function_privilege('anon', 'public.admin_jobs_list(public.job_status, smallint, smallint, boolean, text, integer, integer, text, uuid, text)', 'execute'), false, 'anon cannot run admin_jobs_list');
 
 -- 2. The overdue filter
 select tests.act('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-00000000c101');

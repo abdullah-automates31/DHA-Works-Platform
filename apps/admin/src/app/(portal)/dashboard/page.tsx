@@ -31,6 +31,7 @@ import {
   stageHref,
   upcomingHref,
 } from '@/features/dashboard/rules';
+import { postedHref } from '@/features/jobs/filters';
 import { requireAdmin } from '@/lib/auth';
 import { dateTime, rupees } from '@/lib/format';
 
@@ -68,7 +69,6 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const period = customOk ? customOk.title : rangeTitle(range);
   const jobsLabel = customOk ? `Jobs posted ${customOk.title}` : preset.jobs;
   const activityLabel = customOk ? customOk.label : preset.activity;
-  const isToday = !customOk && range === 'today';
   const p = d.period;
   const ops = d.todayOps;
   const fees = d.fees;
@@ -121,7 +121,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             {d.reports.unsafe === 0 && d.reports.high === 0 ? <span className="mut b" style={{ fontSize: 13 }}>No unsafe cases</span> : null}
           </span>
         </Link>
-        <Link className="card stat" href={isToday ? '/jobs?today=1' : '/jobs'}>
+        <Link className="card stat" href={postedHref(range, customOk)}>
           <span>{jobsLabel}</span>
           <b>{p.jobsPosted}</b>
           <span className="mut b" style={{ fontSize: 13 }}>{d.jobsToday.inProgress} in progress now</span>

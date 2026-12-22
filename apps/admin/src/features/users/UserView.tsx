@@ -6,6 +6,7 @@ import { LoadError, PagerBar, TabBar } from '@/components/ListBits';
 import { PortalFrame } from '@/components/PortalFrame';
 import { Avatar, Chip } from '@/components/ui';
 import { avatarSrc } from '@/lib/avatars';
+import { personHref } from '@/features/jobs/filters';
 import { requireAdmin } from '@/lib/auth';
 import { buildHref, dateOnly, dateTime, jobStatus, lastPage, PAGE_SIZE, pageNumber, rupees } from '@/lib/format';
 import { isUuid } from '@/lib/json';
@@ -123,7 +124,7 @@ export async function UserView({ id, params }: { id: string; params: { tab?: str
           ) : (
             <>
               <div className="tw">
-                <div className="row sb" style={{ padding: '16px 20px 8px' }}><h2 className="h2">Recent jobs</h2><Link href={`/jobs?q=${encodeURIComponent(d.name)}`} className="mut b" style={{ fontSize: 13, textDecoration: 'none' }}>See all jobs</Link></div>
+                <div className="row sb" style={{ padding: '16px 20px 8px' }}><h2 className="h2">Recent jobs</h2><Link href={personHref(d.id)} className="mut b" style={{ fontSize: 13, textDecoration: 'none' }}>See all jobs</Link></div>
                 <table className="tbl compact">
                   <thead><tr><th>Job</th><th>Service</th><th>{isWorker ? 'Resident' : 'Worker'}</th><th>Quote</th><th>Status</th></tr></thead>
                   <tbody>

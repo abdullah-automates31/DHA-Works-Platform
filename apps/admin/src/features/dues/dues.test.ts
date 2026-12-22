@@ -23,8 +23,8 @@ test('the queue says when more payments wait than it shows', () => {
 });
 
 test('the sidebar counts', () => {
-  assert.deepEqual(parseCounts({ pending: 3, overdue_workers: 2 }), { pending: 3, overdueWorkers: 2 });
-  assert.deepEqual(parseCounts(null), { pending: 0, overdueWorkers: 0 });
+  assert.deepEqual(parseCounts({ pending: 3, pending_workers: 1, overdue_workers: 2 }), { pending: 3, pendingWorkers: 1, overdueWorkers: 2 });
+  assert.deepEqual(parseCounts(null), { pending: 0, pendingWorkers: null, overdueWorkers: 0 });
 });
 
 test('the list is read with its totals and the queue of payments to check', () => {

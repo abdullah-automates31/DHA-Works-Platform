@@ -87,7 +87,7 @@ export async function DuesView({ params }: { params: Params }) {
         tabs={[
           { key: 'owing', label: 'Owing', href: base({ tab: null, page: null }) },
           { key: 'overdue', label: 'Overdue', count: counts.overdueWorkers, href: base({ tab: 'overdue', page: null }) },
-          { key: 'pending', label: 'Payments waiting', count: counts.pending, href: base({ tab: 'pending', page: null }) },
+          { key: 'pending', label: 'Payments waiting', count: counts.pendingWorkers ?? undefined, href: base({ tab: 'pending', page: null }) },
           { key: 'suspended', label: 'Suspended', href: base({ tab: 'suspended', page: null }) },
           { key: 'all', label: 'All', href: base({ tab: 'all', page: null }) },
         ]}

@@ -1,6 +1,6 @@
 // DHA dues (migration 0071): what admin_dues_list, admin_dues_worker and admin_dues_counts return, and the small rules the
 // screens share. A reply that does not look right becomes zeros or an empty list, never a half-drawn row.
-import { arr, bool, int, isUuid, obj, page, str } from '../../lib/json.ts';
+import { arr, bool, int, isUuid, num, obj, page, str } from '../../lib/json.ts';
 import { parseScreenCheck, type ScreenCheck } from './screenCheck.ts';
 
 export const TABS = ['pending', 'overdue', 'owing', 'suspended', 'all'] as const;
@@ -11,11 +11,12 @@ export function parseTab(v: unknown): Tab {
   return typeof v === 'string' && (TABS as readonly string[]).includes(v) ? (v as Tab) : 'owing';
 }
 
-export type DuesCounts = { pending: number; overdueWorkers: number };
+/** pending = payments; pendingWorkers = the workers they come from (0135), null when the database does not say. */
+export type DuesCounts = { pending: number; pendingWorkers: number | null; overdueWorkers: number };
 
 export function parseCounts(json: unknown): DuesCounts {
   const o = obj(json) ?? {};
-  return { pending: int(o.pending), overdueWorkers: int(o.overdue_workers) };
+  return { pending: int(o.pending), pendingWorkers: num(o.pending_workers), overdueWorkers: int(o.overdue_workers) };
 }
 
 export type DuesRow = {

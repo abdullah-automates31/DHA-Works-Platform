@@ -343,3 +343,9 @@ Not changed (need a decision): "Scheduled today" links to all scheduled jobs (a 
 ## 20 Dec 2026: new 404 page (no migration)
 
 `app/not-found.tsx` (server) with `not-found.module.css` and the client button `components/GoBackButton.tsx`, from the owner's picture: crest and "DHA Works", a big navy "404" with a house in the zero, "We can't find that page", **Go to Home** (to `/dashboard`) and **Go Back** (browser history, or the dashboard when there is none), the "DHA Works • Karachi" footer, sky-blue corner circles. It names nothing and gives no reason. Four detail pages call `notFound()` and all use it. A signed-out visitor to an unknown address is still sent to the sign-in page by the proxy, so only signed-in staff see it. Checked in headless Chrome at 320, 390 and 1280 px (no sideways scroll); typecheck, lint, 262 tests and the build pass. Dev `2755c40`, standalone `b39ce24` (live). Worker app and customer app have the same screen (docs/WORKER-APP.md; customer PR #31).
+
+## 22 Dec 2026: counts open their own list (migration 0135)
+
+- `/jobs?person=<id>` and `/jobs?posted=<period>` (`features/jobs/filters.ts`); periods are the dashboard's keys, custom is `custom:from:to`. Search, status, phase, category and paging keep both; "Posted today" replaces the period. The numbers on the status pills are hidden while a chip is on, because they count every job.
+- Dues tab "Payments waiting" = workers (`pending_workers`); the card "Payments to check" and the sidebar badge still count payments.
+- Deploy order: database first, then the portal.
