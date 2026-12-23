@@ -11,6 +11,7 @@ import {
   searchText,
   dueView,
   duesErrorKey,
+  duesNotice,
   METHODS,
   methodLabel,
   accountName,
@@ -372,4 +373,18 @@ test('a screenshot that could not be uploaded for lack of internet says so and s
   const client = { upload: async () => ({ error: { message: 'Network request failed' } }), submit: () => assert.fail('nothing is sent') };
   const r = await sendPayment(client, { userId: 'u', args: { p_amount: 50, p_method: 'jazzcash', p_reference: 'TX-1' }, proof: { bytes: new ArrayBuffer(10), mime: 'image/jpeg' } });
   assert.deepEqual(r, { ok: false, key: 'dues.errors.network', uploadedPath: null });
+});
+
+test('the message on top of My Dues never tells a worker to pay again what is already waiting for DHA', () => {
+  const dues = (overdue: number, pending: number, status = 'active') => {
+    const d = parseMyDues({ ...answer, account: { status, reason: null, until: null }, summary: { ...answer.summary, overdue, pending_total: pending } });
+    assert.ok(d);
+    return d;
+  };
+  assert.equal(duesNotice(dues(500, 0), true), 'dues.quotesPaused');
+  assert.equal(duesNotice(dues(500, 499), true), 'dues.quotesPaused'); // something is still to pay
+  assert.equal(duesNotice(dues(500, 500), true), 'dues.quotesPausedChecking');
+  assert.equal(duesNotice(dues(500, 0), false), 'dues.overdueNotice');
+  assert.equal(duesNotice(dues(0, 0), false), null);
+  assert.equal(duesNotice(dues(500, 500, 'suspended'), true), 'dues.suspendedNotice');
 });

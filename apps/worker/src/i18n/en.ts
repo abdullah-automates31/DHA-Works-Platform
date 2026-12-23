@@ -406,7 +406,7 @@ export const en = {
       busy: 'Finish the job you have started before taking another one.',
       busyEta: 'Enter how long your current job will take, from 5 minutes up to 3 days.',
       busyEtaFirst: 'You still need to tell another customer how long your current job will take. Open that job first.',
-      duesOverdue: 'New quotes are paused until your overdue DHA dues are paid. Open My Dues to pay. Jobs you already have are not affected.',
+      duesOverdue: 'New quotes are paused because of overdue DHA dues. Open My Dues to see what to pay, or if DHA is still checking your payment. Jobs you already have are not affected.',
     },
   },
   visit: {
@@ -726,6 +726,7 @@ export const en = {
     credit: 'Extra paid (kept for your next dues): {amount}',
     nothingOwed: 'You do not owe DHA anything. Thank you.',
     overdueNotice: 'You have overdue dues. Pay them to DHA now, or DHA can suspend your account.',
+    quotesPausedChecking: 'DHA is checking your payment. You do not need to pay again. New quotes open when DHA confirms it. Jobs you already have are not affected.',
     quotesPaused: 'New quotes are paused. Pay the overdue amount below to quote on new jobs again. Jobs you already have are not affected.',
     suspendedNotice: 'Your account is suspended. Pay your dues, then DHA will open it again.',
     payTitle: 'Pay these dues to DHA',

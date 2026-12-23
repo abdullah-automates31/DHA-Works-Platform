@@ -8,7 +8,7 @@ import { Card, LoadError, Notice, SectionTitle, SettingsTop, settingsStyles } fr
 import { SearchIcon } from '@/components/icons';
 import { DetailSkeleton, SkeletonGroup } from '@/components/Skeleton';
 import { Scroll } from '@/components/Scroll';
-import { dueView, latestRejection, methodLabel, paymentView, SEARCH_FROM, searchText, spanText, type DuesPayment, type DueRow, type MyDues } from '@/features/dues/rules';
+import { duesNotice, dueView, latestRejection, methodLabel, paymentView, SEARCH_FROM, searchText, spanText, type DuesPayment, type DueRow, type MyDues } from '@/features/dues/rules';
 import { useDuesSearch } from '@/features/dues/useDuesSearch';
 import { useMyDues } from '@/features/dues/useMyDues';
 import { formatRupees } from '@/features/home/format';
@@ -69,7 +69,7 @@ export default function DuesScreen() {
 function Body({ dues, quotesPaused, onSent }: { dues: MyDues; quotesPaused: boolean; onSent: () => Promise<void> }) {
   const now = new Date();
   const { summary } = dues;
-  const suspended = dues.accountStatus === 'suspended';
+  const notice = duesNotice(dues, quotesPaused);
   const rejected = latestRejection(dues.payments);
   const [query, setQuery] = useState('');
   const searching = searchText(query) !== '';
@@ -77,7 +77,7 @@ function Body({ dues, quotesPaused, onSent }: { dues: MyDues; quotesPaused: bool
   const showSearch = searching || dues.dues.length + dues.payments.length >= SEARCH_FROM;
   return (
     <>
-      {suspended ? <Notice kind="error">{t('dues.suspendedNotice')}</Notice> : quotesPaused ? <Notice kind="error">{t('dues.quotesPaused')}</Notice> : summary.overdue > 0 ? <Notice kind="error">{t('dues.overdueNotice')}</Notice> : null}
+      {notice ? <Notice kind="error">{t(notice)}</Notice> : null}
 
       {rejected ? (
         <View style={styles.rejected} accessibilityRole="alert">

@@ -60,6 +60,14 @@ export type MyDues = {
   payments: DuesPayment[];
 };
 
+/** Which message goes on top of My Dues. A worker whose waiting payment covers what is overdue is never told to pay it again. */
+export function duesNotice(dues: MyDues, quotesPaused: boolean): 'dues.suspendedNotice' | 'dues.quotesPausedChecking' | 'dues.quotesPaused' | 'dues.overdueNotice' | null {
+  const { overdue, pendingTotal } = dues.summary;
+  if (dues.accountStatus === 'suspended') return 'dues.suspendedNotice';
+  if (quotesPaused) return pendingTotal > 0 && pendingTotal >= overdue ? 'dues.quotesPausedChecking' : 'dues.quotesPaused';
+  return overdue > 0 ? 'dues.overdueNotice' : null;
+}
+
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
 

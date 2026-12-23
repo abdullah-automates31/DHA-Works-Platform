@@ -110,8 +110,8 @@ select ok((select (j ->> 'files')::integer >= 4 from r), 'it counts the files');
 select ok((select bool_and(jsonb_array_length(g -> 'samples') = 1) from r, jsonb_array_elements(j -> 'groups') g), 'and keeps to the number of samples asked for');
 select is((select count(*) from storage.objects), (select files from n), 'no file is removed');
 select is((select count(*) from pg_proc p join pg_namespace s on s.oid = p.pronamespace
-            where s.nspname = 'private' and p.proname like 'storage\_%' and p.prosrc ~* '\m(delete|update|insert|truncate)\M'), 0::bigint,
-  'the functions contain no statement that changes data');
+            where s.nspname = 'private' and p.proname like 'storage\_%' and p.proname <> 'storage_note_unused' and p.prosrc ~* '\m(delete|update|insert|truncate)\M'), 0::bigint,
+  'the functions contain no statement that changes data (storage_note_unused of 0144 keeps its own list)');
 
 select * from finish();
 rollback;
