@@ -28,3 +28,11 @@ export function standingFromMyJob(job: { status: string; myQuoteStatus: string |
   if (job.myQuoteStatus === 'rejected' || job.myQuoteStatus === 'not_selected' || job.myQuoteStatus === 'withdrawn') return 'closed';
   return ['open', 'interested', 'quoted'].includes(job.status) ? 'interested' : 'closed';
 }
+
+/**
+ * The database gives phone, plot and floor from the acceptance until some days after the job is finished (0145). With none of
+ * them left, the screen says why instead of showing half a card.
+ */
+export function contactHidden(contact: { phone: string | null; plot: string | null; floor: string | null }): boolean {
+  return !contact.phone && !contact.plot && !contact.floor;
+}

@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { WORKER_REASONS, cancelErrorKey, isWorkerReason, requestCancellation, tidyDetails, withdrawCancellation } from './rules.ts';
+import { WORKER_REASONS, cancelErrorKey, isWorkerReason, requestCancellation, tidyDetails, waitsForStaff, withdrawCancellation } from './rules.ts';
+import { cashErrorKey } from '../cash/rules.ts';
+import { actionErrorKey } from '../myjobs/actions.ts';
 
 test('the worker is offered five reasons, not the customer-only one', () => {
   assert.deepEqual([...WORKER_REASONS], ['schedule_conflict', 'price_dispute', 'safety_concern', 'worker_unavailable', 'other']);
@@ -65,4 +67,19 @@ test('a pending request the customer made is never called "your request" (the wo
   assert.match(customerLine, /customer asked to cancel/);
   const screen = readFileSync(new URL('../../app/(app)/job/[id]/status.tsx', import.meta.url), 'utf8');
   assert.match(screen, /cancelRequestId \? 'myjobs\.cancelPendingBody' : 'myjobs\.cancelPendingByCustomerBody'/);
+});
+
+test('the customer\'s waiting request locks start, complete and cash; the worker\'s own request does not', () => {
+  for (const action of ['start', 'complete', 'record_cash']) {
+    assert.equal(waitsForStaff(true, null, action), true, action);
+    assert.equal(waitsForStaff(true, 'request-1', action), false, action);
+    assert.equal(waitsForStaff(false, null, action), false, action);
+  }
+  for (const action of ['back', 'help', 'waiting', null]) assert.equal(waitsForStaff(true, null, action), false);
+});
+
+test('a refusal because of the customer\'s request has its own words on the job and on the cash screen', () => {
+  const error = { message: 'the customer asked to cancel this job: wait until DHA staff decide' };
+  assert.equal(actionErrorKey(error), 'myjobs.errors.customerCancel');
+  assert.equal(cashErrorKey(error), 'cash.errors.customerCancel');
 });

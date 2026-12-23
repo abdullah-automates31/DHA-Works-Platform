@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PrimaryButton } from '@/components/AuthForm';
 import { ChevronLeftIcon, PhoneIcon, UserIcon } from '@/components/icons';
 import { DetailSkeleton, SkeletonGroup } from '@/components/Skeleton';
+import { contactHidden } from '@/features/job/detail';
 import { jobDetailsHref, statusHref } from '@/features/job/routes';
 import { useJob } from '@/features/job/useJob';
 import { dialable } from '@/features/myjobs/rules';
@@ -77,6 +78,7 @@ export default function CustomerDetailsScreen() {
               {contact.phone ? <Line label={t('job.customerPhone')} value={contact.phone} /> : null}
               {address ? <Line label={t('job.customerAddress')} value={address} /> : null}
               {visit ? <Line label={t('job.customerVisit')} value={visit} /> : null}
+              {contactHidden(contact) ? <Text style={styles.body}>{t('job.customerHidden')}</Text> : null}
             </View>
           ) : (
             <View style={[styles.card, { backgroundColor: '#E0E7F0' }]}>

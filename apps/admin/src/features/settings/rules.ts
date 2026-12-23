@@ -65,6 +65,7 @@ export const RULE_HELP: Record<string, { unit: string; hint: string }> = {
   dha_fee_percent: { unit: '% of labour', hint: 'DHA’s share of the worker’s LABOUR price (not materials), taken out of the quote: the customer pays the quote only. 0 switches the fee off.' },
   dha_fee_min: { unit: 'Rs', hint: 'The smallest fee on a job that has a labour price (never more than the labour price). 0 means no minimum.' },
   dues_due_days: { unit: 'days', hint: 'How long a worker has to pay each due after they record the cash. Staff suspend by hand when it runs out.' },
+  cash_missing_fee_days: { unit: 'days', hint: 'A worker who does not record the cash is charged the DHA fee this long after the job was completed, and is told so. Not while a report or a cancellation request waits. 0 means never.' },
 };
 
 export type RuleValues = Record<string, string>;

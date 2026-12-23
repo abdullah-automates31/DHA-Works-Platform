@@ -38,6 +38,7 @@ export type CashErrorKey =
   | 'cash.errors.amount'
   | 'cash.errors.reason'
   | 'cash.errors.alreadyRecorded'
+  | 'cash.errors.customerCancel'
   | 'cash.errors.network'
   | 'cash.errors.generic';
 
@@ -48,6 +49,7 @@ export function cashErrorKey(error: Err): CashErrorKey {
   if (text.includes('record the cash after you mark')) return 'cash.errors.notReady';
   if (text.includes('enter the amount you received')) return 'cash.errors.amount';
   if (text.includes('explain why the amount differs')) return 'cash.errors.reason';
+  if (text.includes('customer asked to cancel')) return 'cash.errors.customerCancel'; // staff decide first (0147)
   if (text.includes('already recorded the amount')) return 'cash.errors.alreadyRecorded';
   if (isNetworkError(error)) return 'cash.errors.network';
   return 'cash.errors.generic';

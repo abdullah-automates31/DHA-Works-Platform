@@ -61,3 +61,11 @@ export function requestCancellation(client: CancelClient, jobId: string, reason:
 export function withdrawCancellation(client: CancelClient, requestId: string): Promise<CancelResult> {
   return guarded(async () => client.withdraw(requestId));
 }
+
+/**
+ * True while a request made by the CUSTOMER waits for DHA staff: the database then refuses start, complete and cash (0147).
+ * The worker's own request blocks nothing: going on with the job takes it back.
+ */
+export function waitsForStaff(pending: boolean, ownRequestId: string | null, action: string | null): boolean {
+  return pending && !ownRequestId && (action === 'start' || action === 'complete' || action === 'record_cash');
+}

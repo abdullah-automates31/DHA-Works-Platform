@@ -7,6 +7,7 @@ export type ActionErrorKey =
   | 'myjobs.errors.cannotStart'
   | 'myjobs.errors.cannotComplete'
   | 'myjobs.errors.anotherInProgress'
+  | 'myjobs.errors.customerCancel'
   | 'myjobs.errors.billRequired'
   | 'myjobs.errors.billType'
   | 'myjobs.errors.billSize'
@@ -21,6 +22,7 @@ type Err = { name?: string; message?: string } | null | undefined;
 export function actionErrorKey(error: Err): ActionErrorKey {
   const text = `${error?.name ?? ''} ${error?.message ?? ''}`.toLowerCase();
   if (text.includes('finish the job you have started') || text.includes('finish your current job')) return 'myjobs.errors.anotherInProgress'; // same customer and same day only (0058)
+  if (text.includes('customer asked to cancel')) return 'myjobs.errors.customerCancel'; // staff decide first (0147)
   if (text.includes('this job cannot be started')) return 'myjobs.errors.cannotStart';
   if (text.includes('this job cannot be completed')) return 'myjobs.errors.cannotComplete';
   if (text.includes('upload the material bill')) return 'myjobs.errors.billRequired';

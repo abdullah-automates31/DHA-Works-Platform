@@ -97,6 +97,8 @@ test('a due says Due, Overdue, Paid or Waived', () => {
   assert.match(late.hint, /250/, 'a part payment is shown');
   assert.equal(dueView({ ...base, status: 'paid', remaining: 0, paid: 300 }, NOW).label, 'Paid');
   assert.equal(dueView({ ...base, status: 'waived', remaining: 0 }, NOW).label, 'Waived');
+  assert.equal(dueView({ ...base, status: 'waived', paid: 0, remaining: 0 }, NOW).hint, 'DHA removed this due.');
+  assert.equal(dueView({ ...base, status: 'waived', paid: 50, remaining: 0 }, NOW).hint, 'DHA removed the rest of this due. The Rs 50 you paid stays paid.');
 });
 
 test('a payment says Waiting, Confirmed or Not accepted', () => {

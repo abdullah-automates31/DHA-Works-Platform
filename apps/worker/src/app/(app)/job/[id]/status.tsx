@@ -12,7 +12,7 @@ import { ChevronLeftIcon, ChevronRightIcon, PhoneIcon, UserIcon } from '@/compon
 import { BottomBar, FieldError } from '@/components/onboarding';
 import { Scroll } from '@/components/Scroll';
 import { formatRupees } from '@/features/home/format';
-import { withdrawCancellation } from '@/features/cancel/rules';
+import { waitsForStaff, withdrawCancellation } from '@/features/cancel/rules';
 import { cancelHref, cashHref, changeQuoteHref, jobDetailsHref, quoteHref, reportHref } from '@/features/job/routes';
 import { visitText } from '@/features/quote/visit';
 import { pickImage } from '@/features/documents/pick';
@@ -408,7 +408,7 @@ export default function JobStatusScreen() {
             ) : null}
           </Scroll>
 
-          <BottomBar hideArrow soft={soft} label={label} onPress={onMain} loading={busy} disabled={action === 'waiting'} />
+          <BottomBar hideArrow soft={soft} label={label} onPress={onMain} loading={busy} disabled={action === 'waiting' || waitsForStaff(job.cancellationPending, ready.extras.cancelRequestId, action)} />
         </KeyboardAvoidingView>
       ) : null}
     </View>

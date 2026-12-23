@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { jobChip, postedText, standingFromMyJob } from './detail.ts';
+import { contactHidden, jobChip, postedText, standingFromMyJob } from './detail.ts';
 
 const now = new Date(2026, 9, 29, 15, 0);
 const ago = (ms: number) => new Date(now.getTime() - ms).toISOString();
@@ -29,4 +29,11 @@ test('standing from the worker own job row', () => {
   assert.equal(standingFromMyJob({ status: 'expired', myQuoteStatus: null }), 'closed');
   assert.equal(standingFromMyJob({ status: 'cancelled', myQuoteStatus: null }), 'closed');
   assert.equal(standingFromMyJob({ status: 'open', myQuoteStatus: 'withdrawn' }), 'closed');
+});
+
+test('hidden contact details: only when phone, plot and floor are all missing', () => {
+  assert.equal(contactHidden({ phone: null, plot: null, floor: null }), true);
+  assert.equal(contactHidden({ phone: '', plot: '', floor: '' }), true);
+  assert.equal(contactHidden({ phone: null, plot: '12-C', floor: null }), false, 'a customer without a phone number still has an address');
+  assert.equal(contactHidden({ phone: '+923001112222', plot: '12-C', floor: 'Ground' }), false);
 });

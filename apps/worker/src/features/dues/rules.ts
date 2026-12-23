@@ -187,7 +187,7 @@ export type DueView = { label: string; tone: ChipTone; hint: string };
 
 /** How one due reads: Paid, Waived, "Due in 3 days" or "Overdue by 2 days", with its date. */
 export function dueView(due: DueRow, now: Date): DueView {
-  if (due.status === 'waived') return { label: t('dues.chipWaived'), tone: 'scheduled', hint: t('dues.waivedHint') };
+  if (due.status === 'waived') return { label: t('dues.chipWaived'), tone: 'scheduled', hint: due.paid > 0 ? t('dues.waivedRestHint', { paid: formatRupees(due.paid) }) : t('dues.waivedHint') };
   if (due.status === 'paid') return { label: t('dues.chipPaid'), tone: 'done', hint: t('dues.paidHint', { amount: formatRupees(due.amount) }) };
   const left = new Date(due.dueAt).getTime() - now.getTime();
   const when = dateText(due.dueAt);
