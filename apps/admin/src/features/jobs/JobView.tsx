@@ -83,7 +83,7 @@ export async function JobView({ id, done: doneParam }: { id: string; done?: stri
             </div>
             <div style={{ whiteSpace: 'pre-wrap' }}>{j.description}</div>
             <PhotoGrid paths={d.photos} urls={urls} label="Photo" />
-            {j.voicePath && urls[j.voicePath] ? <audio controls preload="none" src={urls[j.voicePath]} style={{ width: '100%' }} /> : null}
+            {j.voicePath && urls[j.voicePath] ? <audio controls preload="none" src={urls[j.voicePath]} style={{ width: '100%' }} /> : j.voicePath ? <div className="mut" role="alert">The voice note could not be loaded. Reload the page.</div> : null}
           </div>
 
           <div className="grid2">

@@ -7,8 +7,8 @@ import { requireAdmin } from '@/lib/auth';
 /** The sidebar numbers load on their own so they never hold up the page: one call for every badge (migration 0120). */
 async function SidebarWithCounts() {
   const { supabase } = await requireAdmin();
-  const { data } = await supabase.rpc('admin_nav_counts');
-  return <Sidebar initial={parseNavCounts(data)} />;
+  const { data, error } = await supabase.rpc('admin_nav_counts');
+  return <Sidebar initial={error ? null : parseNavCounts(data)} />;
 }
 
 export default async function PortalLayout({ children }: { children: ReactNode }) {

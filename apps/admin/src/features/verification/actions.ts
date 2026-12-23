@@ -39,6 +39,7 @@ export async function decideAction(_prev: DecideState, formData: FormData): Prom
     p_decision: decision,
     p_reason: reason.trim(),
     p_checklist: checks,
+    p_version: field(formData, 'version', 64) || undefined,
   });
   // Every other refusal comes back as a plain sentence.
   if (error) return refusal(error)!;
@@ -87,7 +88,7 @@ export async function reviewDocumentAction(_prev: ActionState, formData: FormDat
   const note = field(formData, 'note', 500);
   if (!isUuid(profileId) || !isDocType(doc) || !isDocVerdict(verdict)) return BAD_REQUEST;
   if (verdict !== 'verified' && note.length < REASON_MIN) return { error: 'Write what is wrong with this document.' };
-  const { error } = await supabase.rpc('admin_verification_review_document', { p_profile: profileId, p_doc: doc, p_verdict: verdict, p_note: note });
+  const { error } = await supabase.rpc('admin_verification_review_document', { p_profile: profileId, p_doc: doc, p_verdict: verdict, p_note: note, p_uploaded_at: field(formData, 'uploadedAt', 40) || undefined });
   if (error) return refusal(error)!;
   backTo(role, profileId);
   return { ok: 'Saved.' };

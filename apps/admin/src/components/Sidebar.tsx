@@ -5,7 +5,7 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { signOutAction } from '@/app/signin/actions';
 import { navCountsAction } from '@/features/nav/actions';
-import { badgeText, type NavCounts } from '@/features/nav/counts';
+import { badgeText, EMPTY_COUNTS, type NavCounts } from '@/features/nav/counts';
 import { initials } from '@/features/verification/rules';
 import { navActive } from '@/lib/navActive';
 import { LinkPending } from './LinkPending';
@@ -17,7 +17,8 @@ type Item = { href: string; label: string; icon: keyof typeof ICONS; badge?: num
 // The badges come from one call (admin_nav_counts, migration 0120). The layout stays mounted between pages, so the sidebar
 // asks again after every page change, after any form is sent (an admin action) and when the tab comes back into view.
 // No timer polls in the background.
-function useNavCounts(initial: NavCounts): NavCounts {
+// `null`: the numbers did not load. Numbers that are already shown stay; without any, the sidebar says so and asks once more.
+function useNavCounts(initial: NavCounts | null): NavCounts | null {
   const [counts, setCounts] = useState(initial);
   const pathname = usePathname();
   const search = useSearchParams().toString();
@@ -40,15 +41,17 @@ function useNavCounts(initial: NavCounts): NavCounts {
   const [seen, setSeen] = useState(initial);
   if (seen !== initial) {
     setSeen(initial);
-    setCounts(initial);
+    if (initial) setCounts(initial);
   }
 
   useEffect(() => {
     if (first.current) {
       first.current = false;
+      if (!initial) void refresh.current();
       return;
     }
     void refresh.current();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `initial` only matters on the first run
   }, [pathname, search]);
 
   useEffect(() => {
@@ -72,8 +75,9 @@ function useNavCounts(initial: NavCounts): NavCounts {
   return counts;
 }
 
-export function Sidebar({ initial }: { initial: NavCounts }) {
-  const { name, workers, residents, reports, unsafeOpen, requests, dues, cancellations } = useNavCounts(initial);
+export function Sidebar({ initial }: { initial: NavCounts | null }) {
+  const counts = useNavCounts(initial);
+  const { name, workers, residents, reports, unsafeOpen, requests, dues, cancellations } = counts ?? EMPTY_COUNTS;
   const pathname = usePathname();
   const isActive = (href: string) => navActive(pathname, href);
   const groups: { title?: string; items: Item[] }[] = [
@@ -118,6 +122,7 @@ export function Sidebar({ initial }: { initial: NavCounts }) {
       </div>
       <SearchPalette />
       <nav aria-label="Main menu" className="navlist">
+      {counts ? null : <div className="sep" role="status">Waiting numbers not loaded</div>}
       {groups.map((g, i) => (
         <div key={g.title ?? i} style={{ display: 'contents' }}>
           {g.title ? <div className="sep">{g.title}</div> : null}

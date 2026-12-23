@@ -118,7 +118,7 @@ function RequestCard({ r, url, avatar, facts }: { r: RequestRow; url: string | n
             <div className="row g8">
               <DocFile path={r.path ?? ''} url={url} label={docLabel(r.docType)} height={140} width={140} />
             </div>
-          ) : <div className="mut" style={{ fontSize: 13 }}>The file link is only made for open requests.</div>}
+          ) : <div className="mut" role="alert" style={{ fontSize: 13 }}>{r.path ? 'The file could not be loaded. Reload the page before you decide.' : 'There is no file with this request.'}</div>}
           {r.reply ? <div className="note" style={{ padding: '10px 12px', fontSize: 13 }}><b>Reason given:</b> {r.reply}</div> : null}
           {open ? (
             <div className="col" style={{ gap: 10 }}>

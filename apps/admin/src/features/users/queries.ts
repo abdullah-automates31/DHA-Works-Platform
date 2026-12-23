@@ -31,6 +31,8 @@ export async function loadUserDetail(supabase: Client, id: string): Promise<User
     supabase.rpc('admin_user_closure', { p_profile: id }),
   ]);
   const d = error ? missingOrThrow(error) : parseUserDetail(data);
+  // Without this answer an account the worker closed would be shown as a suspension, so the page says "try again" instead.
+  if (d && d.accountStatus === 'suspended' && closureRes.error) throw new Error('the closure of this account could not be loaded');
   const closed = (closureRes.data as { closed_at?: unknown } | null)?.closed_at;
   return d ? { ...d, code: typeof codeRes.data === 'string' ? codeRes.data : null, closedAt: typeof closed === 'string' ? closed : null } : null;
 }

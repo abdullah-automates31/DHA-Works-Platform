@@ -73,7 +73,7 @@ select tests.back();
 select tests.act('00000000-0000-0000-0000-00000000f0c1');
 select throws_ok($$select public.admin_hq_visit_schedule('00000000-0000-0000-0000-00000000f0b3', now() + interval '1 day', null)$$, '42501', 'not available', 'resident: cannot schedule a visit');
 select tests.back();
-select is(has_function_privilege('anon', 'public.admin_verification_review_document(uuid, public.document_type, text, text)', 'execute'), false, 'anon cannot check documents');
+select is(has_function_privilege('anon', 'public.admin_verification_review_document(uuid, public.document_type, text, text, timestamptz)', 'execute'), false, 'anon cannot check documents');
 select is(has_function_privilege('anon', 'public.admin_verification_add_note(uuid, text)', 'execute'), false, 'anon cannot add notes');
 select is(has_function_privilege('anon', 'public.admin_hq_visit_schedule(uuid, timestamptz, text)', 'execute'), false, 'anon cannot schedule visits');
 select is(has_function_privilege('anon', 'public.admin_hq_visit_record(uuid, text, text)', 'execute'), false, 'anon cannot record visits');

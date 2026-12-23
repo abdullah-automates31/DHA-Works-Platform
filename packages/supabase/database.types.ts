@@ -3032,6 +3032,7 @@ export type Database = {
           p_decision: Database["public"]["Enums"]["verification_decision"]
           p_profile: string
           p_reason: string
+          p_version?: string
         }
         Returns: undefined
       }
@@ -3067,7 +3068,10 @@ export type Database = {
         Args: { p_accounts: Json }
         Returns: undefined
       }
-      admin_dues_pay_to_save: { Args: { p_text: string }; Returns: undefined }
+      admin_dues_pay_to_save: {
+        Args: { p_expected?: string; p_text: string }
+        Returns: undefined
+      }
       admin_dues_payment_decide: {
         Args: {
           p_amount?: number
@@ -3323,6 +3327,7 @@ export type Database = {
       admin_update_category: {
         Args: {
           p_active: boolean
+          p_expected?: Json
           p_id: number
           p_name: string
           p_subtitle: string
@@ -3368,6 +3373,7 @@ export type Database = {
           p_doc: Database["public"]["Enums"]["document_type"]
           p_note: string
           p_profile: string
+          p_uploaded_at?: string
           p_verdict: string
         }
         Returns: undefined

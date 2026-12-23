@@ -285,6 +285,11 @@ export const REMOVE_STAFF_HELP = 'They are signed out everywhere at once and can
 export const REMOVE_STAFF_REASON = { name: 'reason', label: 'Reason (kept in the audit log)', placeholder: 'Why is this admin being removed?', minLength: 3, maxLength: 500 } as const;
 
 /** The saved values a settings form was showing (its hidden "expected" field), sent along so the database can refuse a stale save. */
+/** The category as the page showed it; the database refuses the save when it is no longer the same (0148). */
+export function shownCategory(c: { name: string; subtitle: string | null; active: boolean }): string {
+  return JSON.stringify({ name: c.name, subtitle: c.subtitle ?? '', active: c.active });
+}
+
 export function parseExpected(raw: string): Record<string, string | number | boolean> | null {
   try {
     const v: unknown = JSON.parse(raw);
