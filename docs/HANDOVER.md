@@ -1,12 +1,14 @@
 # Session handover
 
-Read this first in a new session. It is the detailed record of where the work stands. Section 0 and the update blocks after it are current (newest: 22 Dec 2026, the first block of section 0); the rest is the 5 Nov record, so nothing from earlier sessions is lost. The product rules are in [DECISIONS.md](DECISIONS.md); the database design is in [DB-API-DESIGN.md](DB-API-DESIGN.md).
+Read this first in a new session. It is the detailed record of where the work stands. Section 0 and the update blocks after it are current (newest: 23 Dec 2026, the first block of section 0); the rest is the 5 Nov record, so nothing from earlier sessions is lost. The product rules are in [DECISIONS.md](DECISIONS.md); the database design is in [DB-API-DESIGN.md](DB-API-DESIGN.md).
 
-## 0. Latest state (22 Dec 2026) - read this before section 1
+## 0. Latest state (23 Dec 2026) - read this before section 1
 
-- **23 Dec 2026: five backend items (NEWEST). Migrations 0140, 0141, 0142 on DEV and TEST (DEV on the owner's yes, 23 Dec); 0143 on DEV and TEST too; next free migration 0144.** Checked on DEV: Overview numbers from the daily table equal the live calculation for 8 periods; the file cleanup is ON on DEV, the quote pause OFF.
-  - **0140** deletes unused stored files, ON on DEV, function `storage-cleanup` deployed (SECURITY section 32). **0141** daily table for Analytics Overview: 12 months 1.17 s to 0.48 s on TEST (ANALYTICS 10b). **0142** no new quotes while dues are overdue, OFF (top of LATE-CHARGES-PROPOSAL); the worker app has the message, which needs a new build.
-  - **Customer pull request #33:** crash logging (Android and iOS code; 418 JVM tests, Android compiles; not on a phone, iOS not built).
+- **23 Dec 2026: five backend items (NEWEST). Migrations 0140, 0141, 0142 on DEV and TEST (DEV on the owner's yes, 23 Dec); 0143 on DEV and TEST too; 0144 on TEST only; next free migration 0145.** Checked on DEV: Overview numbers from the daily table equal the live calculation for 8 periods; the file cleanup and the quote pause are both OFF.
+  - **Review the same night: six problems found and fixed.** Cleanup (0144, TEST only): 48 hours counted from the upload instead of from the last use; old bills lost their protection after a file restore; two runs at once could miss audit rows. Worker app: My Dues asked for a payment that was already waiting. Customer pull request #33: every unreadable answer was reported with the same text; its "Guards" check was red because of my code.
+  - **Next, each with the owner's own yes:** (1) 0144 on DEV; (2) after at least two nights, the cleanup switch on DEV.
+  - **0140** deletes unused stored files, switched on for DEV for about an hour and OFF again since the review, function `storage-cleanup` deployed (SECURITY section 32). **0141** daily table for Analytics Overview: 12 months 1.17 s to 0.48 s on TEST (ANALYTICS 10b). **0142** no new quotes while dues are overdue, OFF (top of LATE-CHARGES-PROPOSAL); the worker app has the message, which needs a new build.
+  - **Customer pull request #33:** crash logging (Android and iOS code; 421 JVM tests, Android compiles; not on a phone, iOS not built). "Guards" stays red until `MyReportsMappersTest.kt`, already on `main` there, is moved.
   - **Screenshot reader stays OFF:** DEV and TEST have no reader address or secret in Vault, so the 5-minute job `dw-dues-check-retry` sends nothing.
   - **npm:** 16 advisories left; do not run `npm audit fix` (MVP-READINESS).
 - **22 Dec 2026, late: portal speed. Migration 0139 on DEV and TEST; monorepo `dev` `147e122`, standalone portal `main` `e2e780f` (live). 0140 to 0142 belong to another session and were NOT on DEV when this was written (they need the owner's yes); next free migration 0143.**

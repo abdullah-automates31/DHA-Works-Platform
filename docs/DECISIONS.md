@@ -569,7 +569,9 @@ The owner asked for the Workers page to become a full verification workflow (doc
 ## 23 Dec 2026: five backend items (owner)
 
 - **0140 to 0142 go to DEV:** the owner said yes. **The file cleanup was switched on for DEV the same day** (owner: "do all") after a backup and a restore test. The quote pause stays off: the mentor decides.
+- **The cleanup is switched off again on DEV** (owner's yes, the same night): a review showed that it could delete a photo that was in use until that day. It stays off until 0144 is on DEV and the owner says yes to the switch again; these are two separate questions.
+- **"Unused" means found unused for 48 hours on end** (0144), not uploaded more than 48 hours ago.
 - **No late fee**, and the **payment screenshot reader stays off** (repeated in the brief).
-- **Replaced bills are evidence** and are never deleted; unused bills from before 0140 are kept too, because the two look the same.
+- **Replaced bills are evidence** and are never deleted; unused bills from before that are kept too, because the two look the same.
 - **The quote pause stops new quotes only.** Agreed jobs go on, and a waiting payment that covers the overdue amount lifts it at once.
 - **npm:** no forced or automatic fix before the Expo update.
