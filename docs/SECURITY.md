@@ -73,8 +73,8 @@ Roles: **customer**, **worker**, **admin**. The role is stored on the server and
 - **Contact details hidden until acceptance.** There is no chat in MVP 1. Phone and plot number are released only after a quote is accepted, which reduces side deals before the platform records a choice.
 - **Fake accounts.** Workers must be approved (CNIC, police certificate or references, photo) before quoting. Residents must be approved (CNIC and a recent bill matching the address) before posting. Both are manual staff decisions.
 - **Fake or retaliatory reviews.** Only the resident of a cash-collected job, one review per job, anonymous to the worker; admin hiding is logged.
-- **Spam jobs and quotes.** Limit open jobs per resident, posting rate and quotes per worker per hour. Open jobs expire after 24 hours.
-- **Reports.** From Scheduled until 7 days after completion (a staff setting). "I feel unsafe" alerts staff immediately and shows both phone numbers. Outcomes: no action, warning, suspend, with a reason, logged. Staff can cancel a job as a separate audited action.
+- **Spam jobs and quotes.** Built: open jobs expire after 24 hours, a worker has at most 5 unanswered quotes (0147), reports are limited per job and per day (0125), uploads per 30 days (0124). Limits for posting are decided before launch.
+- **Reports.** From Scheduled until 7 days after completion (a staff setting). "I feel unsafe" in the worker app files a report that comes first in the staff list with both phone numbers; in the customer app it does so with pull request #35 (section 34). Outcomes: no action, warning, suspend, with a reason, logged. Staff can cancel a job as a separate audited action.
 - **Physical visit safety.** CNIC and police certificate (or references), ratings, the Verified badge, the helpline 1092 and the unsafe-report path are a screening and response step, not a guarantee.
 
 ## 8. Hardening

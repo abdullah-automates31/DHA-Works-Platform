@@ -304,7 +304,7 @@ The portal uses the same navy, white and sky-blue palette as the worker app. The
 
 ## 16 and 17 Dec 2026: five-task brief and CNIC hardening (migrations 0119 to 0123)
 
-- One overdue rule (0119): the dashboard Overdue tile, `/jobs?stage=overdue` and the job page count the same jobs; Needs attention lists each job once (overdue wins over stuck).
+- One overdue rule (0119): the dashboard Overdue tile, `/jobs?stage=overdue` and the job page count the same jobs; Needs attention is meant to list each job once (overdue wins over stuck); in rare cases one can still show twice (known, 23 Dec).
 - Jobs table: the whole row opens the job (Ctrl/Cmd or middle click for a new tab), sticky header, codes on one line, no sideways scroll from 1150 px.
 - Sign-out ends the session on the server on every device; Settings > Security says: 2 days after the emailed code, then password and a new code; no idle logout.
 - Sidebar badges from `admin_nav_counts` (0120): Workers, Residents, Cancellations, Reports (red only for an open unsafe report), Worker requests, Dues (payments to check).
