@@ -316,3 +316,29 @@ Active jobs = accepted by the worker and `scheduled`, `in_progress`, `completed`
 - **0091 `20261202090000_arrival_any_hour`:** `app_settings` `visit_first_hour` 8 -> 0 and `visit_last_hour` 21 -> 23 (only if still at the old defaults); `private.check_arrival_time(job, start)` checks the Karachi hour against those settings (the last hour counts in full, so up to 23:59), the customer's `preferred_date` and at least 30 minutes from now. A customer "ask for a window" must still end on the same day by `visit_last_hour:00`.
 - **0092 `20261202100000_worker_switches_really_work`:** `private.apply_push_preferences()` (BEFORE INSERT on `notifications`) returns NULL for a worker's switched-off kind, so the row is not created: `new_job` when `notify_new_jobs` or `available_today` is off, `staff_message` (`notify_announcements`), `job_reminder` (`job_reminders`), `report_*` except `report_warning` (`notify_report_updates`), every other job notice (`notify_job_updates`). Never switchable for workers: verification_decided, account_suspended, account_reactivated, report_warning, busy_eta_needed, busy_eta_expired, dues_reminder, dues_payment_decided, dues_warning, time_change_requested. Residents unchanged (a switched-off kind only stamps `push_sent_at`). `public.worker_feed` shows nothing to a worker whose `available_today` is false.
 - **0093 `20261202110000_bill_when_scheduled_and_customer_notice`:** `attach_material_bill(job, path)` accepts `scheduled` or `in_progress` (own accepted quote, materials above 0, bill under the worker's own folder) and notifies the customer with `bill_attached` (payload: title, replaced). The resident "Job updates" switch covers it. `complete_job` still needs a bill when materials are above 0.
+
+## Migrations 0145 to 0147 (23 Dec 2026): worker app rules
+
+**New refusals (the text the apps receive):**
+
+| Function | Text | When |
+| --- | --- | --- |
+| `accept_job`, `submit_quote` | `you already have 5 quotes waiting for an answer` | the limit `worker_max_open_quotes` is reached |
+| `accept_job`, `submit_quote`, `express_interest` | `this job is not available: you withdrew your quote on it` | the worker withdrew a quote on this job before |
+| `accept_job` | `this job is not available: you already sent a quote on it` | a different quote on the same job; the **same** quote again returns its id |
+| `start_job`, `complete_job`, `record_cash_worker` | `the customer asked to cancel this job: wait until DHA staff decide` | the customer's request is waiting |
+| `file_report` | `attach at most 6 photos to one report` | |
+| `register_device_token` | `invalid push token` | empty or too long |
+
+**Sent twice:** the same report or support message within 10 minutes, and the same document file, return the first id.
+
+**Who reads what:**
+- `jobs`, `cancellation_requests` and `quotes` have column rights. **A new column of these tables needs its own `grant select (...)`** and a line in `privilege_guard.test.sql`.
+- `job_events`: the other person on the job sees only the event types listed in the policy. A new event type stays hidden until it is added there. Never put the DHA fee into a job event.
+- A setting that shows there is a DHA fee goes into `public.is_fee_setting()`; the table rule and `get_setting()` both use it.
+- `worker_jobs.resident_phone`, `plot_no`, `floor` are empty when `worker_sees_contact()` says no.
+- `job-media` files are checked by `can_read_job_media()`, which looks the file up by its path first.
+
+**Private helpers:** `charge_missing_cash` (hourly), `cleanup_notifications` (daily, 02:50 Karachi), `check_new_quote`, `withdrew_quote`, `still_active_worker`, `settle_pending_cancellation`, `release_quotes_on_suspend` (trigger on `profiles`).
+
+**Lock order:** the worker's lock, then the profile row, then the job row, then `dues:<worker>`. A new function takes them in this order.

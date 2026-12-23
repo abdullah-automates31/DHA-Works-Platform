@@ -330,3 +330,12 @@ Owner: "start auditing the worker app and find weaknesses", then "start fixing c
 ## 23 Dec 2026: message for paused quotes
 
 If the switch of migration 0142 is ever turned on, a refused quote says "New quotes are paused because of overdue DHA dues. Open My Dues to see what to pay, or if DHA is still checking your payment. Jobs you already have are not affected." (`features/quote/submit.ts`). With migration 0143 the app also asks first (`features/quote/useQuotePause.ts`): the price form is replaced by "New quotes are paused" with a button to My Dues, and My Dues shows a banner. Which text stands there is decided only by `duesNotice()` (`features/dues/rules.ts`): when a waiting payment covers the overdue amount it says "DHA is checking your payment. You do not need to pay again." If the question fails, the form opens and the database still refuses. Needs a new EAS build; older builds show the general error. Not seen on a phone.
+
+## 23 Dec 2026: rules after the database audit (needs a new EAS build)
+
+- **Job screen:** while a request to cancel made by the customer waits, Start job, Mark complete and Record cash are switched off (`waitsForStaff` in `features/cancel/rules.ts`). The worker's own request blocks nothing; going on with the job takes it back, and the text says so.
+- **Quote form:** own messages for "too many quotes waiting" and "you already sent a quote on this job".
+- **Customer details:** when phone, plot and floor are hidden (7 days after the job), the page says why (`contactHidden` in `features/job/detail.ts`).
+- **My Dues:** a waived due that was partly paid says that the paid part stays paid.
+- An installed older version keeps working: it shows its general message for the new refusals.
+- **To check on a phone:** the three switched-off buttons, the hidden contact text, and a quote sent again after the connection was lost.

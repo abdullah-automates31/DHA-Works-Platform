@@ -575,3 +575,18 @@ The owner asked for the Workers page to become a full verification workflow (doc
 - **Replaced bills are evidence** and are never deleted; unused bills from before that are kept too, because the two look the same.
 - **The quote pause stops new quotes only.** Agreed jobs go on, and a waiting payment that covers the overdue amount lifts it at once.
 - **npm:** no forced or automatic fix before the Expo update.
+
+## 23 Dec 2026: worker app rules after the database audit (owner)
+
+Migrations 0145, 0146 and 0147. The owner chose the first four in the chat; the rest follows from them.
+
+| Decision | How it works |
+| --- | --- |
+| **Waiving a partly paid due: DHA keeps what was paid** | Only the unpaid rest is waived (`worker_dues.waived_amount`). The paid part stays paid for that job and never becomes credit. |
+| **No cash recorded: the DHA fee is charged after 3 days** | `dw-missing-cash-fee` runs every hour. The worker is told, the due shows in My Dues, staff can still waive it. Not while a report or a cancellation request of that job waits. A job is charged once. Setting `cash_missing_fee_days` (Settings, DHA fee and dues; 0 = never). If staff cancel the job later, the whole fee is taken away. |
+| **The customer's phone, plot and floor: until 7 days after the job is completed, and not while the worker is suspended** | `worker_sees_contact()` is the one place with the rule (setting `worker_contact_days`). The name stays. |
+| **At most 5 unanswered quotes for one worker** | Setting `worker_max_open_quotes`, 0 = no limit. |
+| A worker who withdraws a quote cannot quote that job again | Otherwise the one price change per quote could be avoided. |
+| While the customer's request to cancel waits, the worker cannot start, complete or record the cash | DHA staff decide first. If the worker asked, going on with the job takes the request back. |
+| Suspending a worker takes back their waiting quotes | The job opens again at once and the customer is told. |
+| Notices are kept for 90 days, cleared ones for 14 days | "Clear all" hides them, so a reminder that was already sent does not come back. |

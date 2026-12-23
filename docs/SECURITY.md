@@ -371,3 +371,11 @@ Every portal page and view now calls `requireAdmin()` itself. Before this, thin 
 - **Tried for real on TEST** (function on the developer's PC): wrong secret 401; switch off, nothing deleted; switch on, the old file gone from storage, the new one still there. The CDN can serve a copy for a short time after.
 - **Known limit:** a file that starts being used in the second between the choice and the delete would be lost. The 48 hours make that very unlikely; there is no lock for it.
 - **To switch it on in another project (each step needs the owner's yes):** (1) steps 1, 2 and 4 of section 30 (dry run read, samples opened, file backup restored once); (2) 0140 and 0144 on the project (DEV: done); (3) deploy `storage-cleanup` (DEV: done); (4) Vault entries `storage_cleanup_url` and `storage_cleanup_secret` (DEV: done); (5) let at least two nights pass, so the list of unused files fills; (6) set the switch to `true`; (7) read the audit rows the next morning.
+
+## 33. Who sees what on a job (23 Dec 2026, migrations 0145 to 0147)
+
+- Reports, staff flags and the reasons of a cancellation request are for staff only. The other person on the job gets no trace of them, also not through the API.
+- The customer's phone, plot and floor are given to the accepted worker only while the worker is active, and until 7 days after the job is completed.
+- A review hidden by staff is left out of the worker's average and of the public profile.
+- Limits against misuse: 5 unanswered quotes per worker, 6 photos per report, 10 phones per person, 6 document updates a day.
+- Tests: `worker_privacy_and_files`, `worker_dues_rules`, `worker_quotes_reports_notices`. Each was run against the old functions as well and failed there.

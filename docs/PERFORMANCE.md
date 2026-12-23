@@ -93,3 +93,7 @@ re-run the concurrency script on it.
 - **System status query:** `admin_system_status` averaged about 0.4 s on DEV (at most 0.9 s), the slowest regular portal call, because it sorted all 45,000 rows of `cron.job_run_details`. That table has only its primary key as index and belongs to Supabase, so 0139 reads the newest 10,000 runs by `runid`. Same answer on DEV data; warm times 46 to 70 ms before, 24 to 25 ms after (one run 154 ms).
 - **The table also stops growing:** `dw-cron-history-cleanup` (0136) keeps 14 days.
 - **How to find slow portal calls:** `extensions.pg_stat_statements`, mean and maximum time per `admin_*` function (read-only). On 22 Dec the others averaged 161 ms or less; the slowest single call was `admin_quick_search`, 1.7 s.
+
+## 23 Dec 2026: opening a job photo (migration 0145)
+
+The storage rule for job photos tested every photo row. It now finds the photo by its path (`job_photos_storage_path_idx`, `jobs_voice_note_path_idx`, `can_read_job_media()`). Measured on TEST with 1,000 jobs and 4,000 photos, one photo read as a worker: 5,014 ms before, 2.5 ms after. **Rule: a storage policy calls one function that starts from the file path; it never joins a table that has its own row rules.** The upload limits read only the person's own part of the file index (a `collate "C"` range, not `like`).
