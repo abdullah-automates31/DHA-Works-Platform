@@ -151,7 +151,7 @@ Why: a local `expo run:android --variant release` of the worker app fails on thi
 
 - **DEV** = project named "dhaworksdevelopments's Project", ID `xiozwoocisesgmegewww` (its branch badge says PRODUCTION: that is only Supabase's default label; there is no production project yet). **TEST** = project named "claude --resume c81a3980-…", ID `bqjzzjhwcxvomcabpyfm`, fake data only, shared with other tools. Check the ID in Project Settings, General, before any dashboard click.
 - Migrations 0129 and 0130 are on BOTH, so a function listed in the dashboard does not tell which project you are in.
-- **Custom Access Token hook:** ENABLED on TEST (19 Dec), NOT enabled on DEV. Edge Function `admin-signin-ticket` is deployed on DEV (needs the secret `TURNSTILE_SECRET_KEY`, present). DEV migrations and TEST migrations are both at 0130.
+- **Custom Access Token hook:** ENABLED on TEST (19 Dec) and on DEV (by the owner, 20 Dec; a sign-in with it is not confirmed yet). Edge Function `admin-signin-ticket` is deployed on DEV (needs the secret `TURNSTILE_SECRET_KEY`, present). DEV and TEST are both at 0147 (23 Dec 2026).
 
 ## 22 Dec 2026: pushing one approved migration to DEV from the shared folder
 

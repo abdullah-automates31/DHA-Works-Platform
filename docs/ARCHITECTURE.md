@@ -6,7 +6,7 @@ Version 2.0 (draft), 27 Oct 2026. Companion to [PRD.md](PRD.md), [SECURITY.md](S
 
 Three clients and one backend:
 
-- **Resident app** (Android first): post jobs, accept the worker's quote or replace the worker (claim-and-lock: one worker quotes at a time; there are no competing quotes), confirm cash, rate, report.
+- **Resident app** (Android first): post jobs, accept the worker's quote or replace the worker (claim-and-lock: one worker quotes at a time; there are no competing quotes), rate, report. Built by Shariq Bhai in Kotlin Multiplatform, in his own repository.
 - **Worker app** (Android first): sign up and verify, find jobs, send quotes, do the work, record cash.
 - **Admin portal** (web, built last): verify workers and residents, handle reports, cancel jobs, view the audit log.
 - **Backend: Supabase** (Postgres, Auth, Storage, Realtime, Edge Functions). No separate server in the MVP.
@@ -15,18 +15,18 @@ Three clients and one backend:
 Resident app --+
 Worker app  ---+--> Supabase Auth --> Postgres (RLS + RPCs) <-- Edge Functions <-- pg_cron (expiry)
 Admin portal --+         |                   |                      |
-                         +- Storage (private files)      Realtime (status)       Push (Expo)
+                         +- Storage (private files)      Realtime (notices)      Push (Firebase)
 ```
 
 ## 2. Technology choices
 
 | Part | Choice | Why |
 | --- | --- | --- |
-| Mobile apps | React Native + Expo + TypeScript | Agreed with Shariq. One language everywhere. Works on Windows; no Mac needed for Android. |
+| Mobile apps | Worker: React Native + Expo + TypeScript. Customer: Kotlin Multiplatform (Shariq Bhai's repository) | Works on Windows; no Mac needed for Android. The October plan was Expo for both. |
 | Admin portal | Next.js + TypeScript on Vercel | Agreed. Same language and shared types. |
 | Backend | Supabase (free tier for now, upgrade once funded) | Database, login, files and live updates in one service. |
 | Builds | EAS Build (Expo) | Android build in the cloud. |
-| Push | Expo push service (Firebase Cloud Messaging on Android) | Simple for Expo apps. |
+| Push | Firebase Cloud Messaging through the Edge Function `send-push` | One sender for the Expo app and the Kotlin app. |
 | Repo | npm workspaces monorepo (decided later; pnpm and Turborepo were the first plan and are NOT used) | `apps/worker`, `apps/admin`, `packages/supabase` (generated types), `supabase/`. `packages/shared` is planned, not created. The customer app is a separate Kotlin repository. |
 
 ## 3. Repository layout
@@ -34,16 +34,13 @@ Admin portal --+         |                   |                      |
 ```
 DHA-WORKS/
   apps/
-    customer/      Expo app (resident)
     worker/        Expo app (worker)
     admin/         Next.js admin portal
   packages/
-    shared/        Types, constants (categories, phases, statuses), Zod schemas, money/date helpers
-    supabase/      Client, generated DB types, query helpers
-    ui-native/     Shared mobile theme and components
+    supabase/      Generated database types (never hand-edit)
   supabase/
     migrations/    SQL migrations (schema, RLS, functions)
-    seed.sql       Categories, phases, settings
+    dev/           Fake-data scripts
     functions/     Edge Functions
     tests/         pgTAP tests
   docs/            All documentation
@@ -82,13 +79,13 @@ Allowed transitions are enforced in the database (one function per transition), 
 
 - **SQL functions (RPC)** for every transition. Each checks the caller's role and the current status, updates, and writes `job_events` and `audit_log` in one transaction.
 - **pg_cron:** hourly sweep to expire open jobs after 24 hours (reminder at 20 hours), flag stuck jobs, send rating reminders. Available on the free tier.
-- **Edge Functions** only for what the database cannot do: send push via Expo, process images if needed. Auth OTP delivery is handled by Supabase Auth's Twilio/Twilio Verify WhatsApp provider, not a custom Edge Function.
+- **Edge Functions** only for what the database cannot do: send push through Firebase, email the staff codes, check the sign-in ticket, delete unused files. Auth OTP delivery is handled by Supabase Auth's Twilio/Twilio Verify WhatsApp provider, not a custom Edge Function.
 - **Database triggers** create notification rows on status changes; an Edge Function sends the matching push.
 - **Quote totals** are computed on the server from labour, materials and other.
 
 ## 7. Realtime and notifications
 
-- Supabase Realtime for job status and quote counts, filtered by RLS so users only receive their own data.
+- Supabase Realtime only for `notifications` (own rows only); a screen reloads when a notice for it arrives. Job tables are not published.
 - Push for: new matching job, quote received, quote accepted or not selected, job expiring, scheduled reminder, cash recorded, rating, verification result, report updates.
 - The notifications table stores everything, so nothing is lost if push fails.
 
@@ -101,9 +98,7 @@ Allowed transitions are enforced in the database (one function per transition), 
 ## 9. Mobile app structure
 
 - Expo Router, grouped by flow: onboarding, tabs (Home, My jobs, Alerts, Profile), job screens.
-- TanStack Query for server data, Supabase Realtime updating the cache.
-- Shared theme and components in `packages/ui-native`.
-- Forms with react-hook-form and Zod schemas shared from `packages/shared`.
+- Worker app: own small hooks instead of TanStack Query (`useKeyedLoad`, `usePaged`, `createNewest`), theme in `src/theme`, pure `rules.ts` files with unit tests. TanStack Query, react-hook-form, Zod and shared packages were planned in October and are not used.
 - Clear error and offline handling; drafts keep half-written jobs.
 - English first. All text goes through a translation file from day one so Urdu can be added later.
 

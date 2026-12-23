@@ -1,10 +1,10 @@
-# Developer Setup (planned)
+# Developer Setup
 
-Nothing here is installed or created yet. This describes what M0 will set up on a Windows 11 machine with no Mac.
+Windows 11, no Mac, no Docker. The October text said "planned"; everything below exists now (23 Dec 2026). Daily commands are in [../AGENTS.md](../AGENTS.md), projects and builds in [ENVIRONMENTS.md](ENVIRONMENTS.md).
 
 ## Prerequisites
 
-- Node.js (LTS) and pnpm
+- Node.js 22 or newer and npm (npm workspaces; pnpm is not used)
 - Git
 - An Android phone with **Expo Go** (or an Android emulator)
 - Docker Desktop is NOT used any more (owner decision, 20 Nov 2026); tests run on a hosted test project (docs/ADMIN-PORTAL.md)

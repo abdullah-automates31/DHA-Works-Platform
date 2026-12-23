@@ -1,5 +1,15 @@
 # Glossary
 
+> **Planning document from October 2026, kept as history (note of 23 Dec 2026).** What changed since then:
+> - **One worker at a time, no competing quotes:** a worker takes a job and quotes it; the customer accepts, or asks for another worker and the job opens again.
+> - **Time:** the customer picks the day, the worker proposes the arrival time, the customer may ask for another time. Nothing is moved after acceptance.
+> - **Cash:** only the worker records it, once. The customer does not confirm an amount.
+> - **DHA fee:** a share of the worker's labour price, owed by the worker to DHA (My Dues). Not planned in October.
+> - **Customer app:** Shariq Bhai's own Kotlin app, not Expo. **Push:** Firebase (FCM), not Expo.
+> - **Built although listed as later:** dashboard, analytics, helpline log, all-reviews screen, visit reminders.
+>
+> The current truth is [PROJECT-OVERVIEW.md](PROJECT-OVERVIEW.md); [DECISIONS.md](DECISIONS.md) wins every conflict.
+
 | Term | Meaning |
 | --- | --- |
 | **DHA** | Defence Housing Authority, Karachi; the area DHA Works serves |
@@ -38,3 +48,22 @@
 | **Expo Go** | App for running Expo projects on a phone during development |
 | **Monorepo** | One repository holding all apps and shared packages |
 | **Audit log** | Append-only record of important actions |
+
+## Terms added since November (23 Dec 2026)
+
+| Term | Meaning |
+| --- | --- |
+| **Claim-and-lock** | A worker who takes a job locks it: other workers no longer see it until the customer decides |
+| **Replace worker** | The customer sends the worker away; the job opens again and that worker cannot take it again |
+| **DHA fee / dues** | The share of the labour price a worker owes DHA after a job; the customer never sees it |
+| **Waive** | Staff take away the unpaid part of a due; what was paid stays paid |
+| **Credit** | Money a worker paid above what was owed; it pays the next due |
+| **Overdue visit** | A scheduled job that was not started 2 hours after the agreed time |
+| **Busy worker** | A worker with a job in progress; can be booked, cannot start a second job for another customer or day |
+| **Quote pause** | No new quotes while dues are overdue; built, switched off |
+| **Alert DHA only** | "I feel unsafe" sent without a phone call; staff do not phone the customer first |
+| **Emailed code** | The six digits staff type after the password; needed again every 2 days |
+| **Sign-in ticket** | Proof that a staff password sign-in came through the portal's bot check |
+| **DEV / TEST** | The two hosted Supabase projects with fake data; no production project exists |
+| **RPC** | A database function the apps call; every step of a job is one |
+| **pgTAP** | The database tests |

@@ -1,5 +1,7 @@
 # DHA Works admin portal: verified capability audit (5 Dec 2026)
 
+> **A record of 5 Dec 2026, not today's state (note of 23 Dec 2026).** Built since: 2-day sign-in (so "lasts until sign-out" is no longer true), Analytics with exports, worker verification with document checks and HQ visits, Cancellations in the menu, quick search, crash reports, system health. Today: [PROJECT-OVERVIEW.md](PROJECT-OVERVIEW.md) section 5.
+
 Read-only audit. Nothing in the application, the migrations, the DEV database or the settings was changed. No test records were created, nothing was deployed, committed or pushed. The only file written is this one.
 
 **How to read the evidence.** Two kinds of evidence are kept apart on purpose:

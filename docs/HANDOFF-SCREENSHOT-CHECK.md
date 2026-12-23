@@ -2,6 +2,8 @@
 
 # HANDOFF: automatic check of dues payment screenshots (written 25 Nov 2026)
 
+> **Still OFF on 23 Dec 2026.** Kept as history and for the day DHA wants it.
+
 Plain-words handoff so any person or any AI tool (for example opencode) can carry on without the earlier chat.
 Read this file first, then `CLAUDE.md` (project rules) and `docs/HANDOVER.md` section 0.
 

@@ -1,5 +1,15 @@
 # Product Requirements Document (MVP 1)
 
+> **Planning document from October 2026, kept as history (note of 23 Dec 2026).** What changed since then:
+> - **One worker at a time, no competing quotes:** a worker takes a job and quotes it; the customer accepts, or asks for another worker and the job opens again.
+> - **Time:** the customer picks the day, the worker proposes the arrival time, the customer may ask for another time. Nothing is moved after acceptance.
+> - **Cash:** only the worker records it, once. The customer does not confirm an amount.
+> - **DHA fee:** a share of the worker's labour price, owed by the worker to DHA (My Dues). Not planned in October.
+> - **Customer app:** Shariq Bhai's own Kotlin app, not Expo. **Push:** Firebase (FCM), not Expo.
+> - **Built although listed as later:** dashboard, analytics, helpline log, all-reviews screen, visit reminders.
+>
+> The current truth is [PROJECT-OVERVIEW.md](PROJECT-OVERVIEW.md); [DECISIONS.md](DECISIONS.md) wins every conflict.
+
 Version 2.0, updated 27 October 2026; worker auth updated 30 October 2026. Replaces v1.1: the job model changed from **claim-lock** to **competing quotes** (confirmed with Shariq Bhai and the UI designs, see [DECISIONS.md](DECISIONS.md)). Detailed database and API rules are in [DB-API-DESIGN.md](DB-API-DESIGN.md). Items marked **Pending** are not yet confirmed.
 
 ## 1. Overview

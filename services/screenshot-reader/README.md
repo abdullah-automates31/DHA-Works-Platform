@@ -1,5 +1,7 @@
 # DHA screenshot reader
 
+> **OFF since 26 Nov 2026 (Shariq): DHA staff approve payments by hand. Still true on 23 Dec 2026.** Nothing is deployed, no server is chosen, and DEV has no reader entry in Vault. Do not switch it on without the owner's yes.
+
 DHA's own service (no third party) that reads the payment screenshot a worker attaches in **My Dues**, on our own server. It only
 **reads**: it hands fixed fields (app, amount, transaction ID, date, receiver, status) to the database, and the database function
 `dues_check_apply` (migration 0080) applies the rules and stores a badge for staff. Staff still confirm or reject every payment by hand.

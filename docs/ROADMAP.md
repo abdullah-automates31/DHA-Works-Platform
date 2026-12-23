@@ -1,5 +1,17 @@
 # Roadmap
 
+> **How far the October plan is (23 Dec 2026).** The list below is the plan as written in October.
+>
+> | Milestone | Today |
+> | --- | --- |
+> | M0 to M2 backend, database, mobile APIs | Done (migrations up to 0147, DEV and TEST) |
+> | M3 to M5 apps | Worker app built. The customer app is Shariq Bhai's Kotlin app; our part is pull requests (20 open) |
+> | M6 notifications | Done with Firebase (FCM), not Expo. iPhone push waits for the Apple account |
+> | M7 admin portal | Built and live on DEV data, with analytics and dues on top |
+> | M8 release | Not started: [MVP-READINESS.md](MVP-READINESS.md), checklist of 22 Dec |
+>
+> Not needed any more: Docker, pnpm, `packages/shared`, a hosted-project permission. Built although planned for later: dashboard, all-reviews screen, helpline log, analytics, one price change per quote.
+
 Build order agreed with Shariq Bhai (25 Oct 2026): **database and mobile APIs first, then the mobile apps, then the admin portal.** Supabase on the free tier for now.
 
 ## Milestones

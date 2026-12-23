@@ -1,6 +1,6 @@
 # Full end-to-end test checklist: worker app, customer app, admin portal
 
-Written 3 Dec 2026 (production-readiness audit). Run it in one planned session of about 2 to 3 hours. Tick each box. Write down anything that differs from "Expect" with a screenshot: that is a bug.
+Written 3 Dec 2026 (production-readiness audit), parts 3.6 and 3.7 updated 23 Dec 2026. **Not run yet.** Run it in one planned session of about 2 to 3 hours. Tick each box. Write down anything that differs from "Expect" with a screenshot: that is a bug.
 Everything uses the hosted DEV project with fake data. Never use a real CNIC, real phone number or real money.
 
 ## 0. Before you start
@@ -106,7 +106,19 @@ Customer app
 ### 3.6 Reports and safety
 - [ ] Customer and worker each open Report a problem and send one (with a photo). Each sees it in My reports.
 - [ ] Admin: the report appears in the queue; mark it In review (both people get the notice), then resolve with "Warn" (the warned person gets a staff notice; the other person is told only "action taken").
-- [ ] "I feel unsafe" shows the helpline number 1092.
+- [ ] Worker app: "I feel unsafe" shows the helpline number 1092.
+- [ ] Customer app with pull request #35: once a worker is booked, "I feel unsafe" offers "Call 1092 and alert DHA" and "Alert DHA only". Try **only** the second one (the first really dials 1092). Expect a note that DHA was alerted.
+- [ ] Admin: that report is at the top of Reports, and its page says "Do not phone the customer first. They may not be able to talk."
+
+### 3.7 Worker rules of 23 Dec 2026 (needs a worker build from January 2027)
+- [ ] The customer asks to cancel an accepted job: on the worker's job page Start, Complete and Record cash are switched off with a reason, until staff decide.
+- [ ] The worker asks to cancel and then starts the job: the request is taken back.
+- [ ] A sixth quote while five wait: refused with a clear message.
+- [ ] A job finished more than 7 days ago: the customer's phone, plot and floor are hidden and the page says why.
+- [ ] A due that was partly paid is waived by staff: My Dues says the paid part stays paid.
+- [ ] A job completed without recorded cash: after 3 days the fee is in My Dues and the worker has a notice.
+- [ ] Flight mode: the offline bar appears; after reconnecting the screen reloads by itself.
+- [ ] Sign out on one phone: the other phone stays signed in.
 
 ## 4. Worker switches and settings (each must really work)
 

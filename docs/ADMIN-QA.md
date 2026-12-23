@@ -137,3 +137,10 @@ Timed in the owner's signed-in Chrome on the live portal:
 - Real clicks in headless Chrome with 300 ms added to every request: Settings tab, filter and menu link react at once, no console errors.
 - All 11 `dw-*` jobs show in System status after 0139 on DEV.
 - **Not looked at:** the "Not loaded" screens in the live portal (seen only against a fake failing database), Crash reports with a real crash from a phone.
+
+## 23 Dec 2026: case page of an unsafe report sent without a call
+
+- **Checked:** both kinds of unsafe report on the case page against a fake database (text read, one screenshot); 294 unit tests, types, lint, production build of the standalone copy; four planted mistakes were caught by the tests.
+- **Found while checking and fixed:** after the first change the page still had two red call buttons, an activity line and a preselected hint that told staff to call. They now agree with the banner.
+- **Live:** standalone `main` `a9dfed1`, deployed on Vercel. **Not seen in a signed-in live portal** (DEV has no such report yet).
+- **Still open:** the note above the Reports list and the sign-in page say in general that unsafe reports are called at once.

@@ -1,5 +1,7 @@
 # Admin sign-in ticket protection (option A): plan, tests, rollout (19 Dec 2026)
 
+> **Where it stands (23 Dec 2026):** the "nothing is switched on" below was true on 19 Dec. On 20 Dec the owner switched it on for DEV: `ADMIN_SIGNIN_TICKETS=on` in Vercel and the Custom Access Token hook in Supabase. **Still not confirmed: a password sign-in with the hook on.** On 23 Dec DEV holds one ticket and none was used, so nobody has signed in with the password since. At the next sign-in check that `admin_signin_tickets.used_at` is filled. Way back: switch the hook off in the dashboard.
+
 Status: **built and tested in isolation. NOTHING IS SWITCHED ON.** Migration 0129 is on the hosted TEST project only (not on DEV). The Edge Function
 is not deployed. The Supabase hook is not enabled in any dashboard. The portal setting `ADMIN_SIGNIN_TICKETS` is empty (off), so sign-in behaves exactly as before.
 Owner decision (19 Dec): "A, approved in principle: design and implement the one-time ticket with server-side validation and single-use enforcement; first

@@ -1,5 +1,7 @@
 # Admin portal: blueprint audit checklist (5 Dec 2026)
 
+> **A record of 5 Dec 2026, not today's state (note of 23 Dec 2026).** The sign-in rule changed on 6 Dec: a staff sign-in lasts 2 days, then a new emailed code (still no idle logout). Analytics, date filters, the job page's money card and the HQ visits are built. Today: [PROJECT-OVERVIEW.md](PROJECT-OVERVIEW.md) section 5.
+
 Source: the "Complete Admin Portal Blueprint" the owner pasted on 5 Dec 2026 (written by the Claude co-work chat).
 Method: read-only. I compared the blueprint with the routes in `apps/admin/src/app/(portal)`, the features folders, the `admin_*` database functions, `docs/ADMIN-PORTAL.md` and `docs/DECISIONS.md`.
 **Verified on 5 Dec 2026 in the owner's signed-in Chrome on the live DEV portal (read only: pages opened and read, no button pressed, nothing saved).** Rows marked "Verified" were seen on screen; the rest rest on the code and docs. The data is fake test data.

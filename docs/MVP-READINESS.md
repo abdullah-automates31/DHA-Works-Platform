@@ -113,7 +113,7 @@ Verdict: not ready for production; no confirmed crash bug. Remaining non-product
 - [ ] Customer push delivery, incl. `bill_attached`. **Owner + Claude**
 - [ ] Hard cases: denied camera/microphone/notification permission, flight mode, slow network, expired session in use, app killed mid-upload, large text. **Owner + Claude**
 - [x] Worker app error screen with Restart (code done 3 Dec, dev affdf59; waiting for EAS build e0b89703 to see it on a phone). **Claude**
-- [ ] Crash logging (own Supabase table or a service: owner decides, OPEN-QUESTIONS 39). **Owner**
+- [x] Crash logging: own Supabase table (owner, 18 Dec; migration 0126), read in Settings > Crash reports. Customer app: pull request #33 waits for **Shariq**
 - [x] Worker app missing-config screen instead of a silent failure (3 Dec, affdf59). **Claude**
 - [x] Explain the slow pgTAP `lifecycle_edges` (987 s): not reproduced on 3 Dec (alone 7 s, all 61 files pass); a one-off stall. **Claude**
 - [ ] Customer PRs #19, #20 (security), #25, #26 (database already ahead), #21 to #24 reviewed and merged. **Shariq**
@@ -163,7 +163,7 @@ Do the steps in this order. **Owner** = Abdullah, **Claude** = after the owner's
 **5. Keys and Edge Functions**
 - [ ] New keys made for production; nothing copied from DEV. Rotate the old Brevo key and the Expo token; restrict the Firebase key to the two app ids. **Owner**
 - [ ] Function secrets: `ADMIN_MAIL_API_KEY`, `ADMIN_MAIL_FROM`, `TURNSTILE_SECRET_KEY`, `FIREBASE_SERVICE_ACCOUNT`. Vault: `push_function_url` and `push_webhook_secret` (and the same secret as the `PUSH_WEBHOOK_SECRET` function secret). Leave `reader_url` and `reader_secret` empty (the screenshot reader stays off). **Owner types them**
-- [ ] Deploy `admin-2fa`, `admin-password-reset`, `admin-signin-ticket`, `send-push`. Then enable the Custom Access Token hook, and only after one portal sign-in worked without it (docs/ADMIN-SIGNIN-TICKET-PLAN.md). **Claude, hook by the owner**
+- [ ] Deploy `admin-2fa`, `admin-password-reset`, `admin-signin-ticket`, `send-push` (and `storage-cleanup`, only if the file cleanup is wanted there; its switch starts OFF). Then enable the Custom Access Token hook, and only after one portal sign-in worked without it (docs/ADMIN-SIGNIN-TICKET-PLAN.md). **Claude, hook by the owner**
 - [ ] Vercel: production address and keys, `ADMIN_SIGNIN_TICKETS=on`. **Owner**
 
 **6. First-day check**
@@ -174,7 +174,7 @@ Do the steps in this order. **Owner** = Abdullah, **Claude** = after the owner's
 
 **What the 22 Dec check of the Edge Functions found**
 - `supabase-js` is pinned to 2.118.0 in all four. Mail and Turnstile calls already had time limits.
-- `send-push` had none on its two calls to Google: fixed in code (10 seconds), **not deployed**.
+- `send-push` had none on its two calls to Google: fixed (10 seconds) and deployed on DEV the same evening (version 17).
 - Limits: emailed code 1 a minute and 5 an hour, 5 wrong tries; password reset the same; sign-in ticket 20 an hour per address. `send-push` accepts only calls with the shared secret.
 - CI ran the tests of only two functions; now all four.
 
@@ -190,3 +190,15 @@ Do the steps in this order. **Owner** = Abdullah, **Claude** = after the owner's
 - Never send names, phone numbers, addresses, CNIC, tokens or request bodies. Cut the message to 500 and the stack to 4,000 characters.
 - Never show or retry a failed report. The database skips repeats (same message within 10 minutes, more than 30 an hour) and answers false.
 - Off in debug builds. Tests: text is cut, nothing is sent when signed out, a failure stays silent. No other service (owner's rule).
+
+## State on 23 Dec 2026, in one look
+
+| Part | Ready for real users? | What is missing |
+| --- | --- | --- |
+| Database | Rules and tests: yes. Project: **no** | A production project, backups with a restore that was tried, the settings of the 22 Dec checklist |
+| Worker app | **No** | A build with everything since 7 Dec (from 1 Jan 2027), the phone checks, the store listing |
+| Admin portal | Works on DEV | Own domain, production keys, one confirmed sign-in with the ticket switched on |
+| Customer app | **No** | 20 open pull requests (#34, then #32, first), then a phone test |
+| The whole journey | **No** | [E2E-TEST-CHECKLIST.md](E2E-TEST-CHECKLIST.md) was never run from start to end |
+
+New since the lists above: three rules work with built-in values until another one is saved: `cash_missing_fee_days` 3 (Settings, DHA fee and dues), `worker_contact_days` 7 and `worker_max_open_quotes` 5 (no screen yet). Read them and the DHA fee once before the first real job. The switches `overdue_dues_pause_quotes` and `storage_orphan_cleanup_enabled` start OFF in a new project.

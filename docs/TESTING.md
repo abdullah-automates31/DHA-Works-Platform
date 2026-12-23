@@ -82,3 +82,11 @@ Docker Desktop and the local Supabase stack are retired (owner decision, 20 Nov 
 - **Headless Chrome will not go narrower than about 500 px with `--window-size`.** Emulate a phone through the DevTools protocol (`Emulation.setDeviceMetricsOverride`, e.g. 390x844 and 320x640) and compare `scrollWidth` with `clientWidth` to prove nothing overflows.
 - **Worker app in a browser:** `npx expo start --web`; if edits do not show, restart with `--clear`. A web render is not a phone: fonts and gradients can differ (an absolutely placed SVG gradient painted over a plain sibling icon in the web build).
 - **Customer app (Kotlin):** render a screen to PNG without a device: a temporary jvmMain file with `ImageComposeScene` and `:composeApp:jvmRun -DmainClass=... --args=<path without spaces>`; JAVA_HOME = Android Studio's JBR (JDK 21); `:composeApp:compileAndroidMain` proves the Android code compiles without the Firebase file; `composekit` guards `check-hardcoded-colors` and `check-layering` give false failures on Windows (backslash paths).
+
+## Update 23 Dec 2026: numbers and how to run everything quickly
+
+- **Today:** pgTAP 99 files, worker 542, admin 294, guards 68, Edge Functions 73 (`send-push` 25, `admin-password-reset` 17, `admin-2fa` 15, `admin-signin-ticket` 11, `storage-cleanup` 5), reader 53. Older numbers above are the state of their date.
+- The app suites, the guards and the Edge Function tests do not depend on each other: start them side by side. pgTAP files each run in their own rolled-back transaction, so several can run on TEST at once.
+- **A test counts only when it was seen failing.** Put the old function (or a planted mistake) back, run it, see it fail, then restore. The files of 0145 to 0147 were all checked this way.
+- **Read the exit code of the program, not of a pipe:** `gradlew ... | tail` reports success when the build failed.
+- **Portal page without a sign-in:** start the portal against a small fake database on localhost and read the page as text; add one screenshot for the layout.

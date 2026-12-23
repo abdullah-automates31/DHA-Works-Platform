@@ -1,6 +1,6 @@
 # send-push (FCM push dispatcher)
 
-Status: **deployed on DEV** (7 Nov 2026). Replaces the earlier Expo dispatcher (in git history before this
+Status: **deployed on DEV**, version 17 (22 Dec 2026; first deploy 7 Nov 2026). New notice types are worded in `templates.ts`; a type without wording is not pushed. Replaces the earlier Expo dispatcher (in git history before this
 change): both apps register raw FCM tokens, so one sender serves the customer app (Kotlin Multiplatform, separate
 repo) and the worker app (Expo, `expo-notifications` `getDevicePushTokenAsync`). Decisions: `docs/DECISIONS.md`
 (7 Nov, push notifications).
@@ -52,7 +52,7 @@ Logs and responses hold counts only: no tokens, user ids, names or text.
 
 ## Tests
 
-- `deno test` here: the push wording (`templates_test.ts`).
+- `deno test` here: 25 tests (the push wording and the sender). CI runs them.
 - pgTAP: `notifications_privacy.test.sql` (tokens, `unregister_device_token`, the secret check is not callable by
   app users) and `service_role_grants.test.sql`.
 - Not automated: a real push to a phone (needs a development build of an app and the Firebase key).

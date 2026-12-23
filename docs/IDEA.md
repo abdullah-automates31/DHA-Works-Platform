@@ -1,5 +1,15 @@
 # The Idea, in Depth
 
+> **Planning document from October 2026, kept as history (note of 23 Dec 2026).** What changed since then:
+> - **One worker at a time, no competing quotes:** a worker takes a job and quotes it; the customer accepts, or asks for another worker and the job opens again.
+> - **Time:** the customer picks the day, the worker proposes the arrival time, the customer may ask for another time. Nothing is moved after acceptance.
+> - **Cash:** only the worker records it, once. The customer does not confirm an amount.
+> - **DHA fee:** a share of the worker's labour price, owed by the worker to DHA (My Dues). Not planned in October.
+> - **Customer app:** Shariq Bhai's own Kotlin app, not Expo. **Push:** Firebase (FCM), not Expo.
+> - **Built although listed as later:** dashboard, analytics, helpline log, all-reviews screen, visit reminders.
+>
+> The current truth is [PROJECT-OVERVIEW.md](PROJECT-OVERVIEW.md); [DECISIONS.md](DECISIONS.md) wins every conflict.
+
 ## One-minute version
 
 DHA Works helps DHA residents find a trusted, approved worker for home repairs. The customer posts a job with photos. Approved workers who work in that area and trade can see it, and several of them send itemised quotes. The customer compares the quotes and accepts one, the two arrange the visit by phone, the work is done, and the customer pays cash. If anything goes wrong, DHA staff step in with the full record in front of them.

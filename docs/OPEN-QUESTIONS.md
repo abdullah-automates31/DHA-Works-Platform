@@ -372,3 +372,13 @@ Items 2 and 3: owner, 12 Dec: not yet decided.
 - **Owner:** look once at Settings > Crash reports and System status; try the customer fixes on a phone.
 - **`dw-cron-history-cleanup`:** done; "succeeded" on its first night (02:45 on 23 Dec, read on DEV).
 - **Server place:** pages wait mostly for the way to Dublin. A shorter way needs the server and the database closer to Karachi; decide it together with the production project.
+
+## 23 Dec 2026, night: after the worker rules and the unsafe report
+
+- **Owner / DHA: a customer alerted DHA without a call. What should staff do instead of phoning?** For example call the worker, send a guard to the address, or call 1092 for the customer. When this is decided, the two general texts have to change too: the note above the Reports list (`ReportsView.tsx`) and the sign-in page (`SignInShell.tsx`) still say that unsafe reports are called at once.
+- **Shariq:** customer pull request #35 (unsafe alert) is open; it conflicts with #25 in one line. Best order: #34, #32, #35, then the rest. #23 needs its phone-change part taken out; #9, #15 and #17 conflict with `main`.
+- **Owner:** the file cleanup switch on DEV: ask from 25 Dec, after two night runs with 0144, and look at the list first (`private.storage_unused_files`).
+- **Mentor:** may the quote pause be switched on (LATE-CHARGES-PROPOSAL.md, top)?
+- **Sign-in ticket on DEV:** still no password sign-in with the hook on (one ticket, none used, read on 23 Dec). Check at the next one.
+- **Phone test of the worker rules:** E2E-TEST-CHECKLIST.md, part 3.7, with the first build in January 2027.
+- Answered since they were written: 39 (crash logging: own table, 0126), the crash reports page (built 22 Dec), CI for all Edge Functions (22 Dec).

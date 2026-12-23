@@ -1,5 +1,7 @@
 # DHA Works: Database Guide
 
+> **Written on 30 Oct 2026 from the first migrations; the ideas are still right, the lists are not complete (note of 23 Dec 2026).** Added since: the time request between customer and worker, the busy worker, DHA dues, staff sign-in tables, analytics, crash reports, file cleanup and the rules of 0145 to 0147. Today's table list is in [DATA-MODEL.md](DATA-MODEL.md), the functions and rules are in [DB-API-DESIGN.md](DB-API-DESIGN.md).
+
 For: Shariq Bhai. Written in plain English from the actual migration files in `supabase/migrations` (read on 30 Oct 2026). Where something could not be confirmed from the code, it says so.
 
 ## 1. Project overview

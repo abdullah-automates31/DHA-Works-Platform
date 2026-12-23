@@ -590,3 +590,10 @@ Migrations 0145, 0146 and 0147. The owner chose the first four in the chat; the 
 | While the customer's request to cancel waits, the worker cannot start, complete or record the cash | DHA staff decide first. If the worker asked, going on with the job takes the request back. |
 | Suspending a worker takes back their waiting quotes | The job opens again at once and the customer is told. |
 | Notices are kept for 90 days, cleared ones for 14 days | "Clear all" hides them, so a reminder that was already sent does not come back. |
+
+## 23 Dec 2026, night: "I feel unsafe" alerts DHA (owner)
+
+- **Both ways alert staff.** Once a worker is booked the customer chooses "Call 1092 and alert DHA" or "Alert DHA only". Before a booking, or more than 7 days after the job, it dials 1092 as before, because no report can be filed then.
+- **After "Alert DHA only" staff do not phone the customer first.** A ringing phone can put the person in danger. The portal says so on the case page (live).
+- **The customer app part is a pull request** (#35), as always for that repository.
+- **Not decided:** what staff do instead of phoning.
