@@ -81,6 +81,8 @@ select tests.act('00000000-0000-0000-0000-0000000000b1');
 select lives_ok($$select public.withdraw_cancellation_request((select id from public.cancellation_requests where job_id = '00000000-0000-0000-0000-00000000c002' and status = 'pending'))$$, 'w1 withdraws the request');
 select is((select cancellation_pending from public.worker_jobs where id = '00000000-0000-0000-0000-00000000c002'), false, 'it is no longer pending');
 select lives_ok($$select public.request_cancellation('00000000-0000-0000-0000-00000000c002', 'safety_concern', null)$$, 'w1 can request again after withdrawing, with no details');
+select throws_ok($$select details from public.cancellation_requests$$, '42501', null, 'the app cannot read the details of a request (0145: the other person on the job would read them too)');
+select tests.back();
 select is((select details from public.cancellation_requests where job_id = '00000000-0000-0000-0000-00000000c002' and status = 'pending'), null, 'details are optional');
 
 select * from finish();

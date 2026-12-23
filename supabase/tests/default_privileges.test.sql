@@ -17,7 +17,7 @@ select ok(has_table_privilege('postgres', 'public.jobs', 'TRUNCATE, REFERENCES, 
   'postgres keeps all privileges');
 
 -- Grants the apps rely on are untouched.
-select ok(has_table_privilege('authenticated', 'public.jobs', 'SELECT'), 'authenticated still reads jobs (RLS decides rows)');
+select ok(has_column_privilege('authenticated', 'public.jobs', 'status', 'SELECT'), 'authenticated still reads jobs, by column since 0145 (RLS decides rows)');
 select ok(has_table_privilege('authenticated', 'public.resident_jobs', 'SELECT'), 'authenticated still reads the read views');
 select ok(has_table_privilege('authenticated', 'public.categories', 'SELECT, INSERT, UPDATE, DELETE'),
   'catalogue write grants (admin via RLS) are untouched');

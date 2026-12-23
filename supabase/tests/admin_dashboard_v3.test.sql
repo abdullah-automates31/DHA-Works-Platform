@@ -217,8 +217,8 @@ insert into public.worker_dues (worker_id, job_id, amount, accrued_at, due_at) v
   ('00000000-0000-0000-0000-0000000000b1', (select id from t where n = 'done'), 100, now() - interval '5 days', now() + interval '1 day'),
   ('00000000-0000-0000-0000-0000000000b1', (select id from t where n = 'canc'), 200, now() - interval '4 days', now() + interval '2 days'),
   ('00000000-0000-0000-0000-0000000000b2', (select id from t where n = 'later'), 60, now() - interval '4 days', now() + interval '2 days');
-insert into public.worker_dues (worker_id, job_id, amount, accrued_at, due_at, waived_at, waived_by, waive_reason) values
-  ('00000000-0000-0000-0000-0000000000b1', (select id from t where n = 'prog'), 50, now() - interval '3 days', now() + interval '3 days', now(), '00000000-0000-0000-0000-0000000000a1', 'test');
+insert into public.worker_dues (worker_id, job_id, amount, accrued_at, due_at, waived_at, waived_by, waive_reason, waived_amount) values
+  ('00000000-0000-0000-0000-0000000000b1', (select id from t where n = 'prog'), 50, now() - interval '3 days', now() + interval '3 days', now(), '00000000-0000-0000-0000-0000000000a1', 'test', 50);
 insert into public.dues_payments (worker_id, amount, method, reference, status, created_by, created_at, decided_by, decided_at) values
   ('00000000-0000-0000-0000-0000000000b1', 120, 'jazzcash', 'F-1', 'confirmed', '00000000-0000-0000-0000-0000000000b1', now(), '00000000-0000-0000-0000-0000000000a1', now()),
   ('00000000-0000-0000-0000-0000000000b1', 30, 'office_cash', null, 'confirmed', '00000000-0000-0000-0000-0000000000a1',

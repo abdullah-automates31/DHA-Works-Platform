@@ -159,15 +159,15 @@ select tests.act('00000000-0000-0000-0000-0000000000b1');
 select throws_ok(format($$select public.request_cancellation(%L, 'other', null)$$, (select j1 from t)), 'P0001', 'cancellation can be requested while the job is scheduled or in progress', 'no request on a cancelled job');
 select tests.back();
 
--- =========================================================== 5. Approving without a note writes one that says who asked and why
+-- =========================================================== 5. Approving without a note writes one that says who asked (not why: the other person reads it, 0147)
 select tests.act('00000000-0000-0000-0000-0000000000b1');
 select public.request_cancellation((select j2 from t), 'safety_concern', null);
 select tests.back();
 select tests.act('00000000-0000-0000-0000-0000000000a9', '00000000-0000-0000-0000-00000000a901');
 select public.admin_decide_cancellation((select id from public.cancellation_requests where job_id = (select j2 from t)), true, null);
 select tests.back();
-select is((select cancel_reason from public.jobs where id = (select j2 from t)), 'Cancellation requested by the worker (safety concern)', 'no note: the reason says who asked and why');
-select is((select decision_note from public.cancellation_requests where job_id = (select j2 from t)), 'Cancellation requested by the worker (safety concern)', 'and the request keeps the same text');
+select is((select cancel_reason from public.jobs where id = (select j2 from t)), 'Cancellation requested by the worker', 'no note: the reason says who asked, and not why');
+select is((select decision_note from public.cancellation_requests where job_id = (select j2 from t)), 'Cancellation requested by the worker', 'and the request keeps the same text');
 
 -- =========================================================== 6. The staff list: waiting first (oldest first), decided newest decision first
 select tests.act('00000000-0000-0000-0000-0000000000b1');

@@ -26,7 +26,16 @@ select ok(coalesce(has_column_privilege('authenticated', 'public.quotes', a.attn
 select set_eq(
   $$select attname::text from pg_attribute where attrelid = 'public.quotes'::regclass and attnum > 0 and not attisdropped
       and not has_column_privilege('authenticated', 'public.quotes', attname, 'SELECT')$$,
-  array['dha_fee'], 'only the DHA fee is hidden on quotes: a new column needs a grant or a place in this list');
+  array['dha_fee', 'reject_reason'], 'only the DHA fee and the reason of a rejection are hidden on quotes: a new column needs a grant or a place in this list');
+-- jobs and cancellation_requests have column-level grants too since 0145: the other person on a job must not read a report or the reason of a request
+select set_eq(
+  $$select attname::text from pg_attribute where attrelid = 'public.jobs'::regclass and attnum > 0 and not attisdropped
+      and not has_column_privilege('authenticated', 'public.jobs', attname, 'SELECT')$$,
+  array['under_review_reason', 'cancel_reason', 'cancelled_by'], 'the staff flag and the cancellation text are hidden on jobs');
+select set_eq(
+  $$select attname::text from pg_attribute where attrelid = 'public.cancellation_requests'::regclass and attnum > 0 and not attisdropped
+      and not has_column_privilege('authenticated', 'public.cancellation_requests', attname, 'SELECT')$$,
+  array['reason_code', 'details', 'decided_by', 'decision_note'], 'the reason and the decision are hidden on cancellation requests');
 select is(has_table_privilege('authenticated', 'public.quotes', p), false, 'authenticated has no table-wide ' || p || ' on quotes')
   from unnest(array['SELECT', 'INSERT', 'UPDATE', 'DELETE']) p;
 select is(has_any_column_privilege('authenticated', 'public.quotes', p), false, 'nor ' || p || ' on any single column')

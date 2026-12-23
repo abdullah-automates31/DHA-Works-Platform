@@ -42,6 +42,8 @@ insert into auth.sessions (id, user_id) values
 insert into public.admin_verified_sessions (session_id, user_id) values
   ('00000000-0000-0000-0000-00000000c101', '00000000-0000-0000-0000-0000000000c1');
 
+-- 0147: one worker sends more than five quotes here
+insert into public.app_settings (key, value) values ('worker_max_open_quotes', '0') on conflict (key) do update set value = excluded.value;
 -- Helpers: a posted job, a quoted job, an accepted job, a job taken to cash_collected.
 create function tests.make_job(p_title text, p_n text) returns uuid language plpgsql as $$
 declare

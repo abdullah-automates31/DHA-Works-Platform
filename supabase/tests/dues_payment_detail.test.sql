@@ -59,8 +59,8 @@ insert into public.worker_dues (worker_id, job_id, amount, accrued_at, due_at) v
   ('00000000-0000-0000-0000-0000000000b1', (select id from jobs_t where n = 'J1'), 50, now() - interval '4 days', now() + interval '1 day'),
   ('00000000-0000-0000-0000-0000000000b1', (select id from jobs_t where n = 'J2'), 60, now() - interval '3 days', now() + interval '2 days'),
   ('00000000-0000-0000-0000-0000000000b1', (select id from jobs_t where n = 'J3'), 50, now() - interval '1 day', now() + interval '4 days');
-insert into public.worker_dues (worker_id, job_id, amount, accrued_at, due_at, waived_at, waived_by, waive_reason) values
-  ('00000000-0000-0000-0000-0000000000b1', (select id from jobs_t where n = 'JW'), 40, now() - interval '2 days', now() + interval '3 days', now(), '00000000-0000-0000-0000-0000000000c1', 'test');
+insert into public.worker_dues (worker_id, job_id, amount, accrued_at, due_at, waived_at, waived_by, waive_reason, waived_amount) values
+  ('00000000-0000-0000-0000-0000000000b1', (select id from jobs_t where n = 'JW'), 40, now() - interval '2 days', now() + interval '3 days', now(), '00000000-0000-0000-0000-0000000000c1', 'test', 40);
 insert into public.worker_dues (worker_id, job_id, amount, accrued_at, due_at) values
   ('00000000-0000-0000-0000-0000000000b2', (select id from jobs_t where n = 'JX'), 70, now() - interval '1 day', now() + interval '4 days');
 

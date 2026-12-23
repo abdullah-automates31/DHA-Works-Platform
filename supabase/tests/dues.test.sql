@@ -450,19 +450,19 @@ select is(private.dues_reminders(), 0, 'a suspended worker gets no reminder');
 select tests.act('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-00000000c101');
 create temp table g as select public.admin_rules_get() as j;
 grant select on g to authenticated;
-select is((select jsonb_array_length(j -> 'dues') from g), 3, 'three dues rules');
+select is((select jsonb_array_length(j -> 'dues') from g), 4, 'four dues rules (0146 added the fee without recorded cash)');
 select is((select string_agg(e ->> 'key' || '=' || (e ->> 'value') || '/' || (e ->> 'default'), ',' order by ord) from g, jsonb_array_elements(j -> 'dues') with ordinality t(e, ord)),
-  'dha_fee_percent=20/20,dha_fee_min=50/50,dues_due_days=5/5', 'the rules show the current value and the owner''s default');
+  'dha_fee_percent=20/20,dha_fee_min=50/50,dues_due_days=5/5,cash_missing_fee_days=3/3', 'the rules show the current value and the owner''s default');
 select is((select jsonb_array_length(j -> 'jobs') from g), 9, 'the job rules are the six old ones plus three added later (0086, 0088)');
-select throws_ok($$select public.admin_rules_save('dues', '{"dha_fee_percent":61,"dha_fee_min":50,"dues_due_days":5}'::jsonb)$$, 'P0001',
+select throws_ok($$select public.admin_rules_save('dues', '{"dha_fee_percent":61,"dha_fee_min":50,"dues_due_days":5,"cash_missing_fee_days":3}'::jsonb)$$, 'P0001',
   'DHA fee (% of the worker''s labour price) must be between 0 and 60', 'the percent is capped');
-select throws_ok($$select public.admin_rules_save('dues', '{"dha_fee_percent":12.55,"dha_fee_min":50,"dues_due_days":5}'::jsonb)$$, 'P0001',
+select throws_ok($$select public.admin_rules_save('dues', '{"dha_fee_percent":12.55,"dha_fee_min":50,"dues_due_days":5,"cash_missing_fee_days":3}'::jsonb)$$, 'P0001',
   'DHA fee (% of the worker''s labour price) can have one decimal at most', 'one decimal at most');
-select throws_ok($$select public.admin_rules_save('dues', '{"dha_fee_percent":20,"dha_fee_min":50,"dues_due_days":0}'::jsonb)$$, 'P0001',
+select throws_ok($$select public.admin_rules_save('dues', '{"dha_fee_percent":20,"dha_fee_min":50,"dues_due_days":0,"cash_missing_fee_days":3}'::jsonb)$$, 'P0001',
   'Days a worker has to pay a due must be between 1 and 30', 'at least one day to pay');
-select throws_ok($$select public.admin_rules_save('dues', '{"dha_fee_percent":20,"dha_fee_min":50.5,"dues_due_days":5}'::jsonb)$$, 'P0001',
+select throws_ok($$select public.admin_rules_save('dues', '{"dha_fee_percent":20,"dha_fee_min":50.5,"dues_due_days":5,"cash_missing_fee_days":3}'::jsonb)$$, 'P0001',
   'Smallest DHA fee per job (Rs) must be a whole number', 'whole rupees for the minimum');
-select is(public.admin_rules_save('dues', '{"dha_fee_percent":12.5,"dha_fee_min":50,"dues_due_days":7}'::jsonb) ->> 'changed', '2', 'two values changed');
+select is(public.admin_rules_save('dues', '{"dha_fee_percent":12.5,"dha_fee_min":50,"dues_due_days":7,"cash_missing_fee_days":3}'::jsonb) ->> 'changed', '2', 'two values changed');
 select tests.back();
 select is(private.dha_fee(1000), 125, 'the new percentage is used at once');
 select is(private.setting_int('dues_due_days', 0), 7, 'and the new number of days');

@@ -17,6 +17,9 @@ begin
   execute 'reset role';
 end $$;
 grant execute on function tests.act(uuid, uuid), tests.back() to authenticated;
+-- 0145: some columns of jobs are closed to the app role, so a check made while acting as somebody reads through this test-only helper
+create function tests.jobs() returns setof public.jobs language sql stable security definer set search_path = '' as 'select * from public.jobs';
+grant execute on function tests.jobs() to authenticated;
 -- 0123: profiles rows are their owner's only, so a check made while acting as staff reads through this test-only helper
 create function tests.prof() returns setof public.profiles language sql stable security definer set search_path = '' as 'select * from public.profiles';
 grant execute on function tests.prof() to authenticated;
@@ -212,7 +215,7 @@ select lives_ok($$select public.admin_set_account_status('00000000-0000-0000-000
 select is((select account_status::text from tests.prof() where id = '00000000-0000-0000-0000-0000000000b1'), 'suspended', 'the worker is suspended');
 select is((select suspension_reason from tests.prof() where id = '00000000-0000-0000-0000-0000000000b1'), 'Unsafe report confirmed', 'with the reason');
 select throws_ok($$select public.admin_set_account_status('00000000-0000-0000-0000-0000000000b1', true, 'again')$$, 'P0001', 'this account is already suspended', 'suspending twice is refused');
-select is((select under_review_reason from public.jobs where id = (select job from t)), 'worker_suspended', 'the worker''s live job is flagged for staff');
+select is((select under_review_reason from tests.jobs() where id = (select job from t)), 'worker_suspended', 'the worker''s live job is flagged for staff');
 select tests.back();
 select is((select count(*) from auth.sessions where user_id = '00000000-0000-0000-0000-0000000000b1'), 0::bigint, 'the worker''s sessions ended');
 select is((select count(*) from public.device_tokens where user_id = '00000000-0000-0000-0000-0000000000b1'), 0::bigint, 'and the push tokens are gone');

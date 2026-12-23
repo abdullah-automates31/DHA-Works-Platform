@@ -142,10 +142,10 @@ insert into public.audit_log (actor_id, action, table_name, record_id, created_a
   ('a7a7a7a7-0000-0000-0000-0000000000a2', 'report_resolved', 'reports', (select id::text from rx where n = 'other'), '2021-03-02 10:00+05');
 
 -- DHA fee: D1 Rs 1,000 accrued 10 March and waived 2 April; D2 Rs 300 accrued 20 March.
-insert into public.worker_dues (worker_id, job_id, quote_id, amount, accrued_at, due_at, waived_at, waived_by, waive_reason) values
+insert into public.worker_dues (worker_id, job_id, quote_id, amount, accrued_at, due_at, waived_at, waived_by, waive_reason, waived_amount) values
   ('a7a7a7a7-0000-0000-0000-0000000000b1', (select id from jx where n = 'J1'), null, 1000, '2021-03-10 10:00+05', '2021-03-17 10:00+05',
-   '2021-04-02 10:00+05', 'a7a7a7a7-0000-0000-0000-0000000000a1', 'test'),
-  ('a7a7a7a7-0000-0000-0000-0000000000b1', (select id from jx where n = 'J2'), null, 300, '2021-03-20 10:00+05', '2021-03-27 10:00+05', null, null, null);
+   '2021-04-02 10:00+05', 'a7a7a7a7-0000-0000-0000-0000000000a1', 'test', 1000),
+  ('a7a7a7a7-0000-0000-0000-0000000000b1', (select id from jx where n = 'J2'), null, 300, '2021-03-20 10:00+05', '2021-03-27 10:00+05', null, null, null, null);
 -- Payments: P1 sent 31 March 23:00 Karachi, confirmed 1 April (counts in April); P2 pending; P3 rejected 6 March; P4 office cash 7 March.
 insert into public.dues_payments (worker_id, amount, method, reference, status, created_by, created_at, decided_by, decided_at) values
   ('a7a7a7a7-0000-0000-0000-0000000000b1', 300, 'jazzcash', 'TX001', 'confirmed', 'a7a7a7a7-0000-0000-0000-0000000000b1', '2021-03-31 23:00+05', 'a7a7a7a7-0000-0000-0000-0000000000a1', '2021-04-01 10:00+05'),

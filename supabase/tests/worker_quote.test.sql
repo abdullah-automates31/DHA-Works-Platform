@@ -97,12 +97,13 @@ select is((select my_quote_total from public.worker_jobs where id = '00000000-00
 select is((select my_quote_status::text from public.worker_jobs where id = '00000000-0000-0000-0000-00000000c001'), 'sent', 'and its status');
 select is((select resident_name from public.worker_jobs where id = '00000000-0000-0000-0000-00000000c001'), null, 'with no resident name');
 
--- ---------------------------------------------------------------- withdraw and send a new one
+-- ---------------------------------------------------------------- withdraw: that ends it for this job (0147; before, a new quote avoided the "one price change" rule)
 select lives_ok($$select public.withdraw_quote((select id from public.quotes where worker_id = '00000000-0000-0000-0000-0000000000b1' and status = 'sent'))$$, 'the worker withdraws the quote');
-select lives_ok($$select public.submit_quote('00000000-0000-0000-0000-00000000c001', 1200, now() + interval '1 day', now() + interval '1 day 2 hours')$$, 'and may send a fresh one');
+select throws_ok($$select public.submit_quote('00000000-0000-0000-0000-00000000c001', 1200, now() + interval '1 day', now() + interval '1 day 2 hours')$$, null,
+  'this job is not available: you withdrew your quote on it', 'and cannot send another one on this job');
 select tests.back();
-select is((select count(*) from public.quotes where worker_id = '00000000-0000-0000-0000-0000000000b1' and status = 'sent'), 1::bigint, 'still only one live quote per worker');
-select is((select total from public.quotes where worker_id = '00000000-0000-0000-0000-0000000000b1' and status = 'sent'), 1200, 'the new total is its own (labour only, no materials or other)');
+select is((select count(*) from public.quotes where worker_id = '00000000-0000-0000-0000-0000000000b1' and status = 'sent'), 0::bigint, 'no live quote is left');
+select is((select status::text from public.jobs where id = '00000000-0000-0000-0000-00000000c001'), 'interested', 'and the job is free for the other workers');
 
 -- ---------------------------------------------------------------- expiry and rejection
 insert into public.job_interests (job_id, worker_id) values ('00000000-0000-0000-0000-00000000c002', '00000000-0000-0000-0000-0000000000b1');
@@ -112,7 +113,7 @@ select throws_ok($$select public.submit_quote('00000000-0000-0000-0000-00000000c
   'this job has expired', 'a job past 24 hours takes no quote, even before the hourly sweep marks it expired');
 
 select tests.back();
-update public.quotes set status = 'rejected', decided_at = now() where worker_id = '00000000-0000-0000-0000-0000000000b1' and status = 'sent';
+update public.quotes set status = 'rejected', decided_at = now() where worker_id = '00000000-0000-0000-0000-0000000000b1';
 select tests.act('00000000-0000-0000-0000-0000000000b1');
 select throws_ok($$select public.submit_quote('00000000-0000-0000-0000-00000000c001', 1000, now() + interval '1 day', now() + interval '1 day 2 hours')$$, null,
   'the resident did not accept your quote on this job', 'a worker whose quote was rejected cannot quote again');

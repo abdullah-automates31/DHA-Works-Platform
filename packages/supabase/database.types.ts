@@ -1284,6 +1284,7 @@ export type Database = {
       }
       notifications: {
         Row: {
+          cleared_at: string | null
           created_at: string
           id: string
           job_id: string | null
@@ -1295,6 +1296,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          cleared_at?: string | null
           created_at?: string
           id?: string
           job_id?: string | null
@@ -1305,6 +1307,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          cleared_at?: string | null
           created_at?: string
           id?: string
           job_id?: string | null
@@ -2438,6 +2441,7 @@ export type Database = {
           job_id: string
           quote_id: string | null
           waive_reason: string | null
+          waived_amount: number | null
           waived_at: string | null
           waived_by: string | null
           worker_id: string
@@ -2451,6 +2455,7 @@ export type Database = {
           job_id: string
           quote_id?: string | null
           waive_reason?: string | null
+          waived_amount?: number | null
           waived_at?: string | null
           waived_by?: string | null
           worker_id: string
@@ -2463,6 +2468,7 @@ export type Database = {
           job_id?: string
           quote_id?: string | null
           waive_reason?: string | null
+          waived_amount?: number | null
           waived_at?: string | null
           waived_by?: string | null
           worker_id?: string
@@ -3376,6 +3382,7 @@ export type Database = {
         Args: { p_bill_path: string; p_job_id: string }
         Returns: undefined
       }
+      can_read_job_media: { Args: { p_name: string }; Returns: boolean }
       can_upload_dues_proof: {
         Args: Record<PropertyKey, never>
         Returns: boolean
@@ -3450,6 +3457,7 @@ export type Database = {
         Returns: boolean
       }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_fee_setting: { Args: { p_key: string }; Returns: boolean }
       is_filed_bill: { Args: { p_name: string }; Returns: boolean }
       is_job_owner: { Args: { p_job: string }; Returns: boolean }
       log_client_error: {
@@ -3768,6 +3776,7 @@ export type Database = {
       }
       worker_may_see_job: { Args: { p_job: string }; Returns: boolean }
       worker_public_profile: { Args: { p_worker_id: string }; Returns: Json }
+      worker_sees_contact: { Args: { p_job: string }; Returns: boolean }
     }
     Enums: {
       account_status: "active" | "suspended"

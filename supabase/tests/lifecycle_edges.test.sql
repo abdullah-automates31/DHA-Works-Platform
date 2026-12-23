@@ -17,6 +17,9 @@ begin
   execute 'reset role';
 end $$;
 grant execute on function tests.act(uuid), tests.back() to authenticated;
+-- 0145: the staff flag of a job is closed to the app role
+create function tests.flag(p_job uuid) returns text language sql stable security definer set search_path = '' as 'select under_review_reason from public.jobs where id = p_job';
+grant execute on function tests.flag(uuid) to authenticated;
 
 -- People: residents a1 and a2, approved workers b1 and b2, pending worker b3, incomplete worker b4, admin c1.
 insert into auth.users (id, aud, role, email) values
@@ -139,8 +142,8 @@ select throws_ok($$select public.file_report((select open_job from t), 'other')$
 select lives_ok($$select public.file_report((select sched from t), 'unsafe', 'Behaved badly')$$, 'resident reports an unsafe situation');
 select is((select status from public.jobs where id = (select sched from t)), 'scheduled'::public.job_status,
   'an unsafe report does not change the job status');
-select is((select under_review_reason from public.resident_jobs where id = (select sched from t)), 'report_unsafe',
-  'an unsafe report flags the job for staff');
+select is((select under_review_reason from public.resident_jobs where id = (select sched from t)), null, 'the staff flag of a report is not shown in the app (0145)');
+select is((select tests.flag((select sched from t))), 'report_unsafe', 'an unsafe report flags the job for staff');
 select tests.act('00000000-0000-0000-0000-0000000000b1');
 select lives_ok($$select public.file_report((select sched from t), 'no_show')$$, 'the worker can also report');
 select tests.act('00000000-0000-0000-0000-0000000000b2');

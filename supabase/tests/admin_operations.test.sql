@@ -29,6 +29,9 @@ create function tests.scalar(p_sql text) returns text language plpgsql security 
 declare v text;
 begin execute p_sql into v; return v; end $$;
 grant execute on function tests.act(uuid, uuid), tests.back(), tests.refused(text), tests.scalar(text) to authenticated;
+-- 0145: some columns of jobs are closed to the app role, so a check made while acting as somebody reads through this test-only helper
+create function tests.jobs() returns setof public.jobs language sql stable security definer set search_path = '' as 'select * from public.jobs';
+grant execute on function tests.jobs() to authenticated;
 -- 0123: profiles rows are their owner's only, so a check made while acting as staff reads through this test-only helper
 create function tests.prof() returns setof public.profiles language sql stable security definer set search_path = '' as 'select * from public.profiles';
 grant execute on function tests.prof() to authenticated;
@@ -249,7 +252,7 @@ select is((select account_status::text from tests.prof() where id = '00000000-00
 select is(tests.scalar($$select action::text from public.reports where kind = 'unsafe'$$), 'suspend', 'and records the outcome');
 select is(tests.scalar($$select payload ->> 'message' from public.notifications where type = 'account_suspended' and user_id = '00000000-0000-0000-0000-0000000000c1'$$), 'Threatened the worker at the door', 'the suspended person gets a notice with the reason');
 select is(tests.scalar($$select payload ->> 'outcome' from public.notifications where type = 'report_resolved' and payload ->> 'code' = (select code from public.reports where kind = 'unsafe')$$), 'action_taken', 'and the reporter is told that action was taken');
-select is((select under_review_reason from public.jobs where id = (select j_prog from t)), null, 'the job is no longer flagged for the unsafe report');
+select is((select under_review_reason from tests.jobs() where id = (select j_prog from t)), null, 'the job is no longer flagged for the unsafe report');
 select is((select count(*) from public.audit_log where action = 'report_resolved'), 3::bigint, 'each resolution is audited');
 select is((select public.admin_reports_counts() ->> 'open'), '1', 'one case (the cash one) is still open');
 
@@ -291,8 +294,8 @@ select throws_ok(format($$select public.admin_cancel_job(%L, 'Paid already, cann
                  'P0001', 'a job that is cash collected cannot be cancelled', 'a paid job cannot be cancelled');
 select public.admin_cancel_job((select j_prog from t), 'Both parties agreed by phone');
 select is((select status::text from public.jobs where id = (select j_prog from t)), 'cancelled', 'staff can cancel a live job');
-select is((select cancel_reason from public.jobs where id = (select j_prog from t)), 'Both parties agreed by phone', 'the reason is kept on the job');
-select is((select cancelled_by from public.jobs where id = (select j_prog from t)), '00000000-0000-0000-0000-0000000000a1'::uuid, 'and who cancelled it');
+select is((select cancel_reason from tests.jobs() where id = (select j_prog from t)), 'Both parties agreed by phone', 'the reason is kept on the job');
+select is((select cancelled_by from tests.jobs() where id = (select j_prog from t)), '00000000-0000-0000-0000-0000000000a1'::uuid, 'and who cancelled it');
 select is(tests.scalar(format($$select count(*) from public.notifications where job_id = %L and type = 'job_cancelled'$$, (select j_prog from t))), '2', 'both people are told');
 select is((select count(*) from public.job_events where job_id = (select j_prog from t) and event_type = 'cancelled_by_staff'), 1::bigint, 'the timeline has the event');
 select is((select reason from public.audit_log where action = 'job_cancelled_by_staff'), 'Both parties agreed by phone', 'the audit log has the reason');
@@ -320,7 +323,7 @@ select throws_ok(format($$select public.admin_decide_cancellation(%L, true, null
 select public.admin_decide_cancellation((select id from public.cancellation_requests where job_id = (select j_appr from t)), true, null);
 select is((select status::text from public.cancellation_requests where job_id = (select j_appr from t)), 'approved', 'approved');
 select is((select status::text from public.jobs where id = (select j_appr from t)), 'cancelled', 'approving cancels the job');
-select ok((select cancel_reason like 'Cancellation requested by the worker%' from public.jobs where id = (select j_appr from t)), 'with a default reason naming who asked');
+select ok((select cancel_reason like 'Cancellation requested by the worker%' from tests.jobs() where id = (select j_appr from t)), 'with a default reason naming who asked');
 
 -- resume and replace
 select tests.back();
@@ -332,12 +335,12 @@ select throws_ok(format($$select public.admin_job_resume(%L, 'Looks fine')$$, (s
 select throws_ok(format($$select public.admin_job_resume(%L, 'Looks fine')$$, (select j_open from t)), 'P0001', 'this job is not under review', 'a job that is not flagged is refused');
 select public.admin_set_account_status('00000000-0000-0000-0000-0000000000b2', false, 'Cleared');
 -- Migration 0104: reactivating the worker clears the suspension flag itself; Resume is still there for a job flagged for another reason.
-select is((select under_review_reason from public.jobs where id = (select j_susp from t)), null, 'the flag is cleared once the worker is active again (by the reactivation, since 0104)');
+select is((select under_review_reason from tests.jobs() where id = (select j_susp from t)), null, 'the flag is cleared once the worker is active again (by the reactivation, since 0104)');
 select tests.back();
 update public.jobs set under_review_reason = 'report_unsafe' where id = (select j_susp from t);
 select tests.act('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000a101');
 select public.admin_job_resume((select j_susp from t), 'Report looked at, carry on');
-select is((select under_review_reason from public.jobs where id = (select j_susp from t)), null, 'staff can still resume a job by hand');
+select is((select under_review_reason from tests.jobs() where id = (select j_susp from t)), null, 'staff can still resume a job by hand');
 
 select throws_ok(format($$select public.admin_job_replace_worker(%L, 'Worker unavailable')$$, (select j_susp from t)), 'P0001',
                  'the worker can only be replaced before the work starts', 'only a scheduled job can change worker');

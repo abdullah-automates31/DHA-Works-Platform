@@ -138,7 +138,7 @@ select is(tests.differences(), 'none', 'a job posted long ago and completed toda
 update public.jobs set completed_at = completed_at - interval '3 days' where id = tests.job(307);
 update public.reviews set hidden_at = now(), hidden_by = '00000000-0000-0000-0000-0000000141a1', hidden_reason = 'test' where job_id = tests.job(309);
 select is(tests.differences(), 'none', 'a hidden review and a corrected completion time');
-update public.worker_dues set waived_at = now() - interval '40 days', waived_by = '00000000-0000-0000-0000-0000000141a1', waive_reason = 'test' where job_id = tests.job(310);
+update public.worker_dues set waived_at = now() - interval '40 days', waived_by = '00000000-0000-0000-0000-0000000141a1', waive_reason = 'test', waived_amount = amount where job_id = tests.job(310);
 update public.dues_payments set status = 'rejected' where reference = 'RLP000311';
 select is(tests.differences(), 'none', 'a waived due and a payment turned into a rejected one');
 update public.jobs set status = 'cancelled' where id = tests.job(305);

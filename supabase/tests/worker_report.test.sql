@@ -19,6 +19,9 @@ create function tests.scalar(p_sql text) returns text language plpgsql security 
 declare v text;
 begin execute p_sql into v; return v; end $$;
 grant execute on function tests.act(uuid), tests.back(), tests.scalar(text) to authenticated;
+-- 0145: some columns of jobs are closed to the app role, so a check made while acting as somebody reads through this test-only helper
+create function tests.jobs() returns setof public.jobs language sql stable security definer set search_path = '' as 'select * from public.jobs';
+grant execute on function tests.jobs() to authenticated;
 
 insert into auth.users (id, aud, role, email)
 select ('00000000-0000-0000-0000-0000000000' || n)::uuid, 'authenticated', 'authenticated', 'r' || n || '@test.dev'
@@ -57,9 +60,9 @@ select is((select kind::text from public.reports where job_id = '00000000-0000-0
 select is((select reason_text from public.reports where kind = 'rude_damage' and job_id = '00000000-0000-0000-0000-00000000e001'), 'Customer rude: shouted at me', 'and the text, which keeps the chosen reason');
 select is((select reporter_role::text from public.reports where kind = 'rude_damage' and job_id = '00000000-0000-0000-0000-00000000e001'), 'worker', 'as a worker report');
 select is(tests.scalar($$select against_id::text from public.reports where kind = 'rude_damage' and job_id = '00000000-0000-0000-0000-00000000e001'$$), '00000000-0000-0000-0000-0000000000a1', 'against the resident');
-select is((select under_review_reason from public.jobs where id = '00000000-0000-0000-0000-00000000e001'), null, 'a rude-customer report does not flag the job');
+select is((select under_review_reason from tests.jobs() where id = '00000000-0000-0000-0000-00000000e001'), null, 'a rude-customer report does not flag the job');
 select lives_ok($$select public.file_report('00000000-0000-0000-0000-00000000e001', 'unsafe', 'I felt unsafe', array['00000000-0000-0000-0000-0000000000b1/e001-1-a.jpg', '00000000-0000-0000-0000-0000000000b2/stolen.jpg'])$$, 'w1 reports feeling unsafe, with two photo paths');
-select is((select under_review_reason from public.jobs where id = '00000000-0000-0000-0000-00000000e001'), 'report_unsafe', 'an unsafe report flags the job for staff');
+select is((select under_review_reason from tests.jobs() where id = '00000000-0000-0000-0000-00000000e001'), 'report_unsafe', 'an unsafe report flags the job for staff');
 select is((select count(*) from public.report_photos where report_id = (select id from public.reports where kind = 'unsafe' and job_id = '00000000-0000-0000-0000-00000000e001')), 1::bigint, 'only the photo under the worker''s own folder is kept');
 select is((select status::text from public.jobs where id = '00000000-0000-0000-0000-00000000e001'), 'in_progress', 'the job status is unchanged');
 
