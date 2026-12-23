@@ -78,3 +78,10 @@ test('a changed sign-in number or name says Changed, not Waiting (it is already 
   assert.equal(statusChip('document', 'rejected').label, 'Rejected');
   assert.equal(statusChip('deactivation', 'approved').label, 'Account closed');
 });
+
+test('only an open document request asks staff to reload before they decide', async () => {
+  const { fileMissingText } = await import('./parse.ts');
+  assert.match(fileMissingText(true, true), /before you decide/);
+  assert.doesNotMatch(fileMissingText(true, false), /decide|reload/i);
+  assert.equal(fileMissingText(false, true), fileMissingText(false, false));
+});

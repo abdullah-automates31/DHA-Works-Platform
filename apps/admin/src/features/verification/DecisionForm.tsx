@@ -7,7 +7,7 @@ import { canSubmit, CHECKLIST, DECISIONS, emptyChecks, normaliseChecks, REASON_M
 const initial: DecideState = {};
 
 /** Checklist, decision and reason (designs A04 and A06). The send button stays off until the rules are met. */
-export function DecisionForm({ role, profileId }: { role: Role; profileId: string }) {
+export function DecisionForm({ role, profileId, version }: { role: Role; profileId: string; version: string | null }) {
   const [state, action, pending] = useActionState(decideAction, initial);
   const [checks, setChecks] = useState<Checks>(() => emptyChecks(role));
   const [decision, setDecision] = useState<Decision>('approve');
@@ -24,9 +24,10 @@ export function DecisionForm({ role, profileId }: { role: Role; profileId: strin
         const raw = sessionStorage.getItem(draftKey);
         if (!raw) return;
         sessionStorage.removeItem(draftKey);
-        const d = JSON.parse(raw) as { at?: number; checks?: Checks; decision?: string; reason?: string };
+        const d = JSON.parse(raw) as { at?: number; version?: string | null; checks?: Checks; decision?: string; reason?: string };
         if (typeof d.at !== 'number' || Date.now() - d.at > 15 * 60_000) return;
-        if (d.checks && typeof d.checks === 'object') setChecks(normaliseChecks(role, d.checks));
+        // ticks belong to the application they were made on: after a change every item is checked again
+        if (d.version === version && d.checks && typeof d.checks === 'object') setChecks(normaliseChecks(role, d.checks));
         if (DECISIONS[role].some((o) => o.key === d.decision)) setDecision(d.decision as Decision);
         if (typeof d.reason === 'string') setReason(d.reason.slice(0, REASON_MAX));
       } catch {
@@ -38,7 +39,7 @@ export function DecisionForm({ role, profileId }: { role: Role; profileId: strin
   }, [draftKey]);
   const remember = () => {
     try {
-      sessionStorage.setItem(draftKey, JSON.stringify({ at: Date.now(), checks, decision, reason }));
+      sessionStorage.setItem(draftKey, JSON.stringify({ at: Date.now(), version, checks, decision, reason }));
     } catch {
       /* ignore */
     }
@@ -53,6 +54,7 @@ export function DecisionForm({ role, profileId }: { role: Role; profileId: strin
       <input type="hidden" name="profileId" value={profileId} />
       <input type="hidden" name="role" value={role} />
       <input type="hidden" name="decision" value={decision} />
+      <input type="hidden" name="version" value={version ?? ''} />
       <input type="hidden" name="checks" value={JSON.stringify(checks)} />
 
       <div className="card col" style={{ gap: 10 }}>

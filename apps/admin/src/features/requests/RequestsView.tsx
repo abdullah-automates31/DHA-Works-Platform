@@ -10,7 +10,7 @@ import { buildHref, dateTime, lastPage, pageNumber, phoneText, rupees } from '@/
 import { PAGE_SIZE } from '@/lib/format';
 import { safeStoragePath } from '@/features/verification/parse';
 import { approveAction, closureApproveAction, closureDeclineAction, rejectAction, replyAction, reviewedAction } from './actions';
-import { KIND_LABEL, blockerText, bucketForDoc, docLabel, parseClosureFacts, parseCounts, parseRequests, statusChip, type ClosureFacts, type RequestRow } from './parse';
+import { KIND_LABEL, blockerText, bucketForDoc, docLabel, fileMissingText, parseClosureFacts, parseCounts, parseRequests, statusChip, type ClosureFacts, type RequestRow } from './parse';
 
 type Params = { kind?: string; status?: string; page?: string };
 const TABS = ['all', 'support', 'document', 'changes', 'deactivation'] as const;
@@ -118,7 +118,7 @@ function RequestCard({ r, url, avatar, facts }: { r: RequestRow; url: string | n
             <div className="row g8">
               <DocFile path={r.path ?? ''} url={url} label={docLabel(r.docType)} height={140} width={140} />
             </div>
-          ) : <div className="mut" style={{ fontSize: 13 }}>The file link is only made for open requests.</div>}
+          ) : <div className="mut" role={open ? 'alert' : undefined} style={{ fontSize: 13 }}>{fileMissingText(!!r.path, open)}</div>}
           {r.reply ? <div className="note" style={{ padding: '10px 12px', fontSize: 13 }}><b>Reason given:</b> {r.reply}</div> : null}
           {open ? (
             <div className="col" style={{ gap: 10 }}>

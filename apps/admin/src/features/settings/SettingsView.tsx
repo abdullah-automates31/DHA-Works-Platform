@@ -18,7 +18,7 @@ import { ErrorsView, type ErrorParams } from './ErrorsView';
 import { HelplineForm } from './HelplineForm';
 import { canDeleteCategory, parseRules, parseSettings, parseStaff, parseStaffActivity } from './parse';
 import { RulesForm } from './RulesForm';
-import { CANCEL_INVITE_HELP, DANGER_ITEM, PASSWORD_MIN, REMOVE_PAY_ACCOUNT_HELP, REMOVE_STAFF_HELP, REMOVE_STAFF_REASON, confirmedNotice, deletedCategoryName, parseSection, SECTION_GROUPS, SIGN_OUT_WORDS, type SectionKey } from './rules';
+import { CANCEL_INVITE_HELP, DANGER_ITEM, PASSWORD_MIN, REMOVE_PAY_ACCOUNT_HELP, REMOVE_STAFF_HELP, REMOVE_STAFF_REASON, confirmedNotice, deletedCategoryName, parseSection, SECTION_GROUPS, shownCategory, SIGN_OUT_WORDS, type SectionKey } from './rules';
 import { SettingsNav, type NavItem } from './SettingsNav';
 import { SystemView } from './SystemView';
 
@@ -150,7 +150,7 @@ export async function SettingsView({ tab, params = {}, deleted, done }: { tab?: 
                       <div className="ds">{c.subtitle ?? 'No description'}</div>
                       <span className="wk" aria-label={`${c.workers} workers`}>{c.workers}</span>
                       <div className="st">
-                        <SwitchForm action={setCategoryAction} on={c.active} label={`${c.name} is ${c.active ? 'on' : 'off'}`} hidden={{ categoryId: String(c.id), name: c.name, subtitle: c.subtitle ?? '', active: c.active ? '0' : '1' }} />
+                        <SwitchForm action={setCategoryAction} on={c.active} label={`${c.name} is ${c.active ? 'on' : 'off'}`} hidden={{ categoryId: String(c.id), name: c.name, subtitle: c.subtitle ?? '', active: c.active ? '0' : '1', expected: shownCategory(c) }} />
                       </div>
                     </div>
                     <details style={{ padding: '0 16px 12px' }}>
@@ -160,7 +160,7 @@ export async function SettingsView({ tab, params = {}, deleted, done }: { tab?: 
                           action={setCategoryAction}
                           submit="Save changes"
                           resetOnOk={false}
-                          hidden={{ categoryId: String(c.id), active: c.active ? '1' : '0' }}
+                          hidden={{ categoryId: String(c.id), active: c.active ? '1' : '0', expected: shownCategory(c) }}
                           fields={[
                             { name: 'name', label: 'Name', kind: 'text', defaultValue: c.name, maxLength: 40, required: true },
                             { name: 'subtitle', label: 'Short description (optional)', kind: 'text', defaultValue: c.subtitle ?? '', maxLength: 80 },
@@ -291,7 +291,7 @@ export async function SettingsView({ tab, params = {}, deleted, done }: { tab?: 
                   <div className="mut" style={{ fontSize: 13, marginTop: 4 }}>A short line shown under the accounts, for example office hours for cash payments.</div>
                 </div>
                 {/* Never an empty box for a note that did not load: saving it would erase the note workers see. */}
-                {payTo?.error ? <div className="note red" role="alert">The saved note could not be loaded, so it cannot be changed right now. Workers still see it. Reload the page to try again.</div> : <ActionForm action={savePayToAction} submit="Save note" fields={[{ name: 'text', label: 'Note', kind: 'textarea', defaultValue: payToText, maxLength: 500, rows: 3 }]} resetOnOk={false} />}
+                {payTo?.error ? <div className="note red" role="alert">The saved note could not be loaded, so it cannot be changed right now. Workers still see it. Reload the page to try again.</div> : <ActionForm action={savePayToAction} hidden={{ expected: JSON.stringify(payToText) }} submit="Save note" fields={[{ name: 'text', label: 'Note', kind: 'textarea', defaultValue: payToText, maxLength: 500, rows: 3 }]} resetOnOk={false} />}
               </div>
               <Facts
                 title="Fixed rules"

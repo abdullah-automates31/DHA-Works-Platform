@@ -42,6 +42,12 @@ const STATUS_CHIP: Record<string, { tone: ChipTone; label: string }> = {
   withdrawn: { tone: 'gray', label: 'Withdrawn' },
 };
 
+/** What the card says when the file of a document request is not shown. Only an open request still has a decision to make. */
+export function fileMissingText(hasPath: boolean, open: boolean): string {
+  if (!hasPath) return 'There is no file with this request.';
+  return open ? 'The file could not be loaded. Reload the page before you decide.' : 'The file could not be loaded. It may have been removed since this request was closed.';
+}
+
 /**
  * The status chip on a request card. A changed sign-in number or name is already in force when the card appears (the number was proved with a
  * code, the name is saved at once), so "Waiting" would read as if something were pending: it says "Changed" until staff tick it as reviewed, then "Reviewed".

@@ -98,7 +98,7 @@ export async function WorkerDuesPanel({ supabase, workerId, workerName }: { supa
                 <td>{dateTime(p.createdAt)}</td>
                 <td className="b">{rupees(p.amount)}</td>
                 <td>{methodLabel(p.method)}{p.byStaff ? <div className="mut" style={{ fontSize: 12.5 }}>Recorded by {p.createdBy ?? 'staff'}</div> : null}</td>
-                <td>{p.reference ?? <span className="mut">-</span>}{p.note ? <div className="mut" style={{ fontSize: 12.5 }}>{p.note}</div> : null}<ProofLink url={p.proofPath ? proofUrls[p.proofPath] ?? null : null} small />
+                <td>{p.reference ?? <span className="mut">-</span>}{p.note ? <div className="mut" style={{ fontSize: 12.5 }}>{p.note}</div> : null}<ProofLink path={p.proofPath} url={p.proofPath ? proofUrls[p.proofPath] ?? null : null} small />
                   {p.proofPath ? (
                     <details style={{ marginTop: 6 }}>
                       <summary style={{ cursor: 'pointer', listStyle: 'none' }}><CheckBadge check={p.check} /></summary>

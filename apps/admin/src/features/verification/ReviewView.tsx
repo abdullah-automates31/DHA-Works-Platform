@@ -40,7 +40,7 @@ function DocTile({ type, doc, urls, height, detail, open }: { type: DocType; doc
           <div style={{ marginTop: 8 }}>
             <ActionForm
               action={reviewDocumentAction}
-              hidden={{ profileId: detail.id, role: detail.role, doc: type }}
+              hidden={{ profileId: detail.id, role: detail.role, doc: type, uploadedAt: doc.uploadedAt ?? '' }}
               submit="Save check"
               tone="soft"
               full
@@ -94,10 +94,12 @@ export async function ReviewView({ role, id }: { role: Role; id: string }) {
   const photoSrc = avatarSrc(docOf('profile_photo')?.path ?? detail.avatarPath);
   const openVisit = detail.hqVisits.find((v) => v.status === 'scheduled');
   const flagged = detail.docChecks.filter((c) => !c.stale && (c.verdict === 'invalid' || c.verdict === 'needs_resubmission'));
+  // Only an application that is in Visit HQ needs its visit recorded first (0148).
+  const visitBlocks = !!openVisit && detail.status === 'visit_hq';
   const blockers = [
     ...(detail.missing.length > 0 ? [`Missing: ${detail.missing.join(', ')}.`] : []),
     ...flagged.map((c) => `${DOC_LABEL[c.type]} is marked ${c.verdict === 'invalid' ? 'invalid' : 'as needing a new upload'}.`),
-    ...(openVisit ? ['The HQ visit is not recorded yet.'] : []),
+    ...(visitBlocks ? ['The HQ visit is not recorded yet.'] : []),
   ];
   const events = timeline(detail);
   const lastDecision = detail.history[0];
@@ -174,7 +176,7 @@ export async function ReviewView({ role, id }: { role: Role; id: string }) {
               {w.about ? <div><div className="h3" style={{ marginBottom: 6 }}>Skills and description</div><div style={{ whiteSpace: 'pre-wrap' }}>{w.about}</div></div> : null}
               <div>
                 <div className="h3" style={{ marginBottom: 6 }}>Voice introduction</div>
-                {w.voicePath && urls[w.voicePath] ? <audio controls preload="none" src={urls[w.voicePath]} style={{ width: '100%' }} /> : <div className="mut">No voice introduction was recorded.</div>}
+                {w.voicePath && urls[w.voicePath] ? <audio controls preload="none" src={urls[w.voicePath]} style={{ width: '100%' }} /> : <div className="mut" role={w.voicePath ? 'alert' : undefined}>{w.voicePath ? 'The voice introduction could not be loaded. Reload the page.' : 'No voice introduction was recorded.'}</div>}
               </div>
               {w.references.length > 0 ? (
                 <div className="col g8">
@@ -293,11 +295,11 @@ export async function ReviewView({ role, id }: { role: Role; id: string }) {
             <div className="note red" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}>
               <span className="xb">Cannot be approved yet</span>
               {blockers.map((b) => <span key={b}>{b}</span>)}
-              <span style={{ fontSize: 12.5 }}>Use Request resubmission, Send to HQ or Reject instead.</span>
+              <span style={{ fontSize: 12.5 }}>{visitBlocks && blockers.length === 1 ? 'Record under HQ visit what happened, then approve.' : 'Use Request resubmission, Send to HQ or Reject instead.'}</span>
             </div>
           ) : null}
           {open ? (
-            <DecisionForm role={role} profileId={detail.id} />
+            <DecisionForm key={detail.version} role={role} profileId={detail.id} version={detail.version} />
           ) : (
             <div className="card col">
               <h2 className="h2">Decision</h2>

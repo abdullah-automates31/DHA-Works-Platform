@@ -63,6 +63,8 @@ export type HqVisit = { scheduledFor: string | null; status: string; note: strin
 export type Duplicate = { id: string; code: string | null; role: string; name: string | null; status: string; accountStatus: string; match: 'cnic' | 'phone' };
 export type Detail = {
   id: string;
+  /** Changes when anything staff check changes; sent back with the decision (migration 0148). */
+  version: string | null;
   role: 'worker' | 'resident';
   code: string | null;
   createdAt: string | null;
@@ -101,6 +103,7 @@ export function parseDetail(json: unknown): Detail | null {
   const list = (v: unknown): Obj[] => (Array.isArray(v) ? (v as unknown[]).map(obj).filter((x): x is Obj => x !== null) : []);
   return {
     id: o.id,
+    version: str(o.version),
     role: o.role,
     code: str(o.code),
     createdAt: str(o.created_at),

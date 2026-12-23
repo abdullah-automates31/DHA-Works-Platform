@@ -237,3 +237,9 @@ test('a settings form sends along the values it was showing; anything else is re
   assert.deepEqual(parseExpected('{"dha_fee_percent":20,"helpline_number":"","helpline_enabled":false}'), { dha_fee_percent: 20, helpline_number: '', helpline_enabled: false });
   for (const bad of ['', 'x', 'null', '[]', '{}', '{"a":null}', '{"a":{"b":1}}']) assert.equal(parseExpected(bad), null, bad);
 });
+
+test('a category form sends what the page showed, in the shape the database compares (0148)', async () => {
+  const { shownCategory, parseExpected } = await import('./rules.ts');
+  assert.deepEqual(parseExpected(shownCategory({ name: 'Plumbing', subtitle: null, active: true })), { name: 'Plumbing', subtitle: '', active: true });
+  assert.deepEqual(parseExpected(shownCategory({ name: 'A "B"', subtitle: 'x', active: false })), { name: 'A "B"', subtitle: 'x', active: false });
+});

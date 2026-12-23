@@ -12,7 +12,9 @@ export async function signedProofUrls(supabase: SupabaseClient<Database>, paths:
 }
 
 /** The screenshot the worker attached: a small picture that opens full size in a new tab. */
-export function ProofLink({ url, small }: { url: string | null; small?: boolean }) {
+export function ProofLink({ path, url, small }: { path: string | null; url: string | null; small?: boolean }) {
+  // A screenshot that exists but could not be opened is not a missing one: staff may reject a payment for that.
+  if (!url && path) return <div role="alert" style={{ fontSize: 12.5, color: '#99191A', fontWeight: 700 }}>The screenshot could not be loaded. Reload the page.</div>;
   if (!url) return small ? null : <div className="mut" style={{ fontSize: 12.5 }}>No screenshot attached.</div>;
   const size = small ? 56 : 110;
   return (

@@ -95,7 +95,7 @@ select throws_ok($$select public.admin_verification_detail('00000000-0000-0000-0
 select throws_ok($$select public.admin_decide_verification('00000000-0000-0000-0000-0000000000b1', 'approve', null, '{"a":true}')$$, '42501', 'not available', 'worker: cannot approve themselves');
 select tests.back();
 select is(has_function_privilege('anon', 'public.admin_verification_queue(public.user_role, public.verification_status, text, smallint, integer, integer)', 'execute'), false, 'anon cannot run the queue');
-select is(has_function_privilege('anon', 'public.admin_decide_verification(uuid, public.verification_decision, text, jsonb)', 'execute'), false, 'anon cannot decide');
+select is(has_function_privilege('anon', 'public.admin_decide_verification(uuid, public.verification_decision, text, jsonb, text)', 'execute'), false, 'anon cannot decide');
 select is(has_function_privilege('anon', 'public.admin_set_account_status(uuid, boolean, text, integer)', 'execute'), false, 'anon cannot suspend');
 
 -- 2. The queue ------------------------------------------------------------------------------------------------------

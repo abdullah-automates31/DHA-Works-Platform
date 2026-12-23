@@ -147,7 +147,7 @@ function PendingCard({ p, proofUrl }: { p: PendingPayment; proofUrl: string | nu
         <span className="mut" style={{ fontSize: 12.5 }}>{dateTime(p.createdAt)}</span>
       </div>
       <div className="row g8" style={{ alignItems: 'flex-start', flexWrap: 'wrap', gap: 16 }}>
-        <ProofLink url={proofUrl} />
+        <ProofLink path={p.proofPath} url={proofUrl} />
         <CheckPanel check={p.check} payment={{ amount: p.amount, reference: p.reference, method: p.method, createdAt: p.createdAt }} />
       </div>
       <ConfirmRejectRow

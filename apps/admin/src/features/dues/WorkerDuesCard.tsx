@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { LoadError } from '@/components/ListBits';
 import { rupees } from '@/lib/format';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@dha/supabase';
@@ -8,7 +9,7 @@ import { workerDueCounts, parseWorkerDues } from './parse';
 export async function WorkerDuesCard({ supabase, workerId }: { supabase: SupabaseClient<Database>; workerId: string }) {
   const res = await supabase.rpc('admin_dues_worker', { p_worker: workerId });
   const w = res.error ? null : parseWorkerDues(res.data);
-  if (!w) return null;
+  if (!w) return <div className="card col" style={{ gap: 12 }}><h2 className="h2">DHA dues</h2><LoadError /></div>;
   const c = workerDueCounts(w);
   const s = w.summary;
   const red = { color: '#99191A' } as const;

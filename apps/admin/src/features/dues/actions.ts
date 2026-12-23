@@ -131,7 +131,15 @@ export async function removePayAccountAction(_prev: ActionState, formData: FormD
 export async function savePayToAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase } = await requireAdmin();
   const text = field(formData, 'text', 500);
-  const { error } = await supabase.rpc('admin_dues_pay_to_save', { p_text: text });
+  // The note as the page showed it. It travels as JSON because a browser rewrites the line breaks of plain form text.
+  let expected: unknown = null;
+  try {
+    expected = JSON.parse(field(formData, 'expected', 4000));
+  } catch {
+    /* refused below */
+  }
+  if (typeof expected !== 'string') return BAD_REQUEST;
+  const { error } = await supabase.rpc('admin_dues_pay_to_save', { p_text: text, p_expected: expected });
   if (error) return refusal(error)!;
   revalidatePath('/dues');
   revalidatePath('/settings');

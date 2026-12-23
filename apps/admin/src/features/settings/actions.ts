@@ -41,8 +41,9 @@ export async function setCategoryAction(_prev: ActionState, formData: FormData):
   const active = formData.get('active') === '1';
   const name = field(formData, 'name', 40);
   const subtitle = field(formData, 'subtitle', 80);
-  if (!Number.isInteger(id) || id < 1) return BAD_REQUEST;
-  const { error } = await supabase.rpc('admin_update_category', { p_id: id, p_name: name, p_subtitle: subtitle, p_active: active });
+  const expected = parseExpected(field(formData, 'expected', 1000));
+  if (!Number.isInteger(id) || id < 1 || !expected) return BAD_REQUEST;
+  const { error } = await supabase.rpc('admin_update_category', { p_id: id, p_name: name, p_subtitle: subtitle, p_active: active, p_expected: expected });
   if (error) return refusal(error)!;
   refresh();
   return { ok: 'Saved.' };
