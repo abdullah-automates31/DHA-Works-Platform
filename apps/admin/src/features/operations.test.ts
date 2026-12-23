@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { checkCall, isCallerRole, isOutcome, isReason, outcomeChip, reasonLabel } from './helpline/rules.ts';
 import { parseCancellations, parseJobCounts, parseJobDetail, parseJobs } from './jobs/parse.ts';
 import { parseReportCounts, parseReportDetail, parseReports } from './reports/parse.ts';
-import { activityOf, canDecide, choicesFor, isChoice, reporterNotice, reportTrail, unsafeBanner } from './reports/rules.ts';
+import { activityOf, canDecide, choicesFor, isChoice, isQuietAlert, reporterNotice, reportTrail, unsafeBanner } from './reports/rules.ts';
 import { parseReviews, starsOf } from './reviews/parse.ts';
 import { checkInviteEmail, checkNewPassword, checkSettings, inviteLink, tokenFromHash } from './settings/rules.ts';
 import { canDeleteCategory, parseSettings, parseStaff } from './settings/parse.ts';
@@ -72,6 +72,38 @@ test('an unsafe case with no call yet says it is waiting; a resolved one shows i
   assert.equal(parseReportDetail(null), null);
 });
 
+// The sentence the customer app sends with "Alert DHA only" (`unsafe_report_alert_only` in its strings.xml).
+const ALERT_ONLY = 'Sent with the I feel unsafe button, without a call. I may not be able to talk safely, so phoning me could put me at risk.';
+const fromCustomer = (reason_text: string | null, kind = 'unsafe') => parseReportDetail({
+  ...detailJson, calls: [], notes: [], report: { ...detailJson.report, kind, reason_text }, reporter: detailJson.against, against: detailJson.reporter,
+})!;
+
+test('a customer who alerted DHA without a call is not phoned first', () => {
+  const quiet = fromCustomer(ALERT_ONLY);
+  assert.equal(isQuietAlert(quiet), true);
+  assert.deepEqual(unsafeBanner(quiet), {
+    title: 'Hira says they feel unsafe at DW-2043.', text: 'Do not phone the customer first. They may not be able to talk.', callNow: false,
+  });
+  assert.equal(activityOf(quiet).at(-1)!.title, 'Waiting for staff');
+  const texts = JSON.stringify([activityOf(quiet), choicesFor(quiet.against, isQuietAlert(quiet))]);
+  assert.ok(!/call back/i.test(texts), 'nothing on the page asks for a call back');
+});
+
+test('every other unsafe report still says: call both people now', () => {
+  const workerWithSameText = parseReportDetail({ ...detailJson, calls: [], report: { ...detailJson.report, reason_text: ALERT_ONLY } })!;
+  for (const d of [
+    fromCustomer('Sent with the I feel unsafe button. I also chose to call 1092.'),
+    fromCustomer('The worker came without a call and shouted at me'),
+    fromCustomer('I felt unsafe'), fromCustomer(null), workerWithSameText,
+  ]) {
+    assert.equal(isQuietAlert(d), false, String(d.reasonText));
+    assert.equal(unsafeBanner(d).callNow, true);
+    assert.match(unsafeBanner(d).text, /^Call both people now/);
+    assert.equal(activityOf(d).at(-1)!.title, 'Waiting for a staff call');
+  }
+  assert.equal(isQuietAlert(fromCustomer(ALERT_ONLY, 'poor_work')), false);
+});
+
 test('case decisions', () => {
   assert.equal(isChoice('suspend'), true);
   assert.equal(isChoice('delete'), false);
@@ -83,6 +115,7 @@ test('case decisions', () => {
   assert.deepEqual(opts.map((o) => o.key), ['keep_open', 'warning', 'suspend', 'close']);
   assert.match(opts[2]!.hint, /resident cannot post or book/);
   assert.equal(opts[0]!.needsReason, false);
+  assert.equal(opts[0]!.hint, 'Call back first and decide after.');
   assert.equal(opts[2]!.tone, 'stop');
 });
 

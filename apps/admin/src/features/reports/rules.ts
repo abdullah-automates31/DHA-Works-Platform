@@ -4,10 +4,11 @@ import type { ActivityItem, ReportDetail } from './parse.ts';
 
 export type Choice = 'keep_open' | 'warning' | 'suspend' | 'close';
 
-export function choicesFor(against: { name: string; role: string }): { key: Choice; label: string; hint: string; needsReason: boolean; tone?: 'stop' }[] {
+/** `quiet`: the customer may not be able to talk (isQuietAlert), so the first hint does not ask for a call. */
+export function choicesFor(against: { name: string; role: string }, quiet = false): { key: Choice; label: string; hint: string; needsReason: boolean; tone?: 'stop' }[] {
   const who = against.role === 'worker' ? 'the worker' : 'the resident';
   return [
-    { key: 'keep_open', label: 'Keep open, no action yet', hint: 'Call back first and decide after.', needsReason: false },
+    { key: 'keep_open', label: 'Keep open, no action yet', hint: quiet ? 'Decide once you know the customer is safe.' : 'Call back first and decide after.', needsReason: false },
     { key: 'warning', label: 'Send a warning', hint: `${who[0]!.toUpperCase() + who.slice(1)} gets a warning message in the app.`, needsReason: true },
     { key: 'suspend', label: 'Suspend the account', hint: against.role === 'worker' ? 'The worker cannot quote or work until staff reactivate.' : 'The resident cannot post or book until staff reactivate.', needsReason: true, tone: 'stop' },
     { key: 'close', label: 'Close the case', hint: 'Mark resolved with no action on the account.', needsReason: true },
@@ -27,6 +28,15 @@ export function canDecide(choice: Choice, reason: string): { ok: true } | { ok: 
   if (t.length < 3) return { ok: false, hint: 'Write a reason. It is kept in the case record.' };
   if (t.length > REASON_MAX) return { ok: false, hint: `The reason is too long (${REASON_MAX} characters at most).` };
   return { ok: true };
+}
+
+/**
+ * True when a customer used "Alert DHA only" in the customer app: they may not be able to talk, so a ringing phone could
+ * put them at risk. The app sends no separate mark, only this sentence (`unsafe_report_alert_only` in its strings.xml):
+ * change both together.
+ */
+export function isQuietAlert(d: ReportDetail): boolean {
+  return d.kind === 'unsafe' && d.reporter.role === 'resident' && /may not be able to talk|unsafe button, without a call/i.test(d.reasonText ?? '');
 }
 
 /** The activity of a case, oldest first: the report, staff alert, calls, notes and the outcome. */
@@ -53,17 +63,25 @@ export function activityOf(d: ReportDetail): ActivityItem[] {
       sub: `${dateTime(d.resolvedAt)}${d.actionReason ? ` · ${d.actionReason}` : ''}`, at: d.resolvedAt ?? d.createdAt,
     });
   } else if (d.kind === 'unsafe' && d.calls.length === 0) {
-    items.push({ key: 'waiting', tone: 'now', title: 'Waiting for a staff call', sub: 'Target: call back immediately', at: new Date().toISOString() });
+    const quiet = isQuietAlert(d);
+    items.push({
+      key: 'waiting', tone: 'now', title: quiet ? 'Waiting for staff' : 'Waiting for a staff call',
+      sub: quiet ? 'The customer may not be able to talk' : 'Target: call back immediately', at: new Date().toISOString(),
+    });
   }
   // Stable order: by time, the opening first.
   return items.sort((a, b) => (a.key === 'filed' ? -1 : b.key === 'filed' ? 1 : a.key === 'waiting' ? 1 : b.key === 'waiting' ? -1 : Date.parse(a.at) - Date.parse(b.at)));
 }
 
-/** Banner text of an unsafe case. */
-export function unsafeBanner(d: ReportDetail): { title: string; text: string } {
+/** Banner of an unsafe case. The call buttons are in it only when staff should phone at once. */
+export function unsafeBanner(d: ReportDetail): { title: string; text: string; callNow: boolean } {
+  const quiet = isQuietAlert(d);
   return {
     title: `${firstName(d.reporter.name)} says they feel unsafe${d.job.code ? ` at ${d.job.code}` : ''}.`,
-    text: 'Call both people now. Do not wait for the report to be reviewed.',
+    text: quiet
+      ? 'Do not phone the customer first. They may not be able to talk.'
+      : 'Call both people now. Do not wait for the report to be reviewed.',
+    callNow: !quiet,
   };
 }
 

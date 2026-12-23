@@ -9,12 +9,12 @@ import { canDecide, choicesFor, REASON_MAX, type Choice } from './rules';
 const initial: ActionState = {};
 
 /** "Action on <name>" of the case screen (A08): pick one outcome, write the reason, save. */
-export function ReportDecision({ reportId, against }: { reportId: string; against: { name: string; role: string } }) {
+export function ReportDecision({ reportId, against, quiet }: { reportId: string; against: { name: string; role: string }; quiet: boolean }) {
   const keep = useKeptNotice();
   const [state, run, pending] = useActionState(async (prev: ActionState, formData: FormData) => keep(await decideReportAction(prev, formData)), initial);
   const [choice, setChoice] = useState<Choice>('keep_open');
   const [reason, setReason] = useState('');
-  const options = choicesFor(against);
+  const options = choicesFor(against, quiet);
 
   // A suspend needs a fresh code, which sends the person to another page and back. Keep the choice and the reason in
   // this browser tab (15 minutes) so they are still there on return; a saved decision clears them.

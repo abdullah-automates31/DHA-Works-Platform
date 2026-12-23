@@ -4,6 +4,7 @@ Read this first in a new session. It is the detailed record of where the work st
 
 ## 0. Latest state (23 Dec 2026) - read this before section 1
 
+- **23 Dec 2026, later the same night: "I feel unsafe" reaches DHA staff (owner's yes).** Customer app: pull request #35, open, waits for Shariq (once a worker is booked: "Call 1092 and alert DHA" or "Alert DHA only"; both file an `unsafe` report; not on a phone, iOS not built). Admin portal, both copies: for an "Alert DHA only" report the case page says "Do not phone the customer first. They may not be able to talk." (ADMIN-PORTAL.md, last section). No migration; next free stays 0148. The first `dw-missing-cash-fee` run on DEV (19:25 Karachi) charged the three expected test jobs, Rs 1,160.
 - **23 Dec 2026, night: worker app rules, 18 points of the database audit (NEWEST). Migrations 0145, 0146, 0147 on DEV and TEST (DEV on the owner's yes, 23 Dec); next free migration 0148.** Owner decisions: DECISIONS.md, 23 Dec. Refusal texts, column rights, lock order: DB-API-DESIGN.md, last section.
   - **0145** `20261223120000_worker_privacy_and_file_access.sql`: who reads what on a job, contact details for 7 days after the job, job photos found by path (5,014 ms to 2.5 ms with 4,000 photos).
   - **0146** `20261223130000_worker_dues_rules.sql`: waiving takes only the unpaid rest; the fee is charged 3 days after completion when no cash was recorded; weekly earnings start on Monday 00:00 Karachi.

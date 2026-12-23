@@ -11,7 +11,7 @@ import { addReportNoteAction, logCallAction } from './actions';
 import { loadReportDetail, reportPhotoUrls } from './queries';
 import { reporterNotice, reportTrail } from './rules';
 import { ReportDecision } from './ReportDecision';
-import { activityOf, unsafeBanner } from './rules';
+import { activityOf, isQuietAlert, unsafeBanner } from './rules';
 import type { Person } from './parse';
 
 function CallButton({ p, red }: { p: Person; red?: boolean }) {
@@ -52,8 +52,12 @@ export async function ReportCase({ id }: { id: string }) {
             <div className="xb" style={{ fontSize: 17 }}>{banner.title}</div>
             <div style={{ fontWeight: 700 }}>{banner.text}</div>
           </div>
-          <CallButton p={d.reporter} red />
-          <CallButton p={d.against} red />
+          {banner.callNow ? (
+            <>
+              <CallButton p={d.reporter} red />
+              <CallButton p={d.against} red />
+            </>
+          ) : null}
         </div>
       ) : null}
 
@@ -117,7 +121,7 @@ export async function ReportCase({ id }: { id: string }) {
               <span className="mut b" style={{ fontSize: 13 }}>A resolved case cannot be decided again. You can still add notes.</span>
             </div>
           ) : (
-            <ReportDecision reportId={d.id} against={{ name: d.against.name, role: d.against.role }} />
+            <ReportDecision reportId={d.id} against={{ name: d.against.name, role: d.against.role }} quiet={isQuietAlert(d)} />
           )}
 
           <div className="card col">
@@ -132,7 +136,7 @@ export async function ReportCase({ id }: { id: string }) {
                 { name: 'outcome', kind: 'text', label: 'What was said (optional)', placeholder: 'Spoke to them, safe now', maxLength: 300 },
               ]}
             />
-            {!unsafe ? (
+            {!unsafe || !banner.callNow ? (
               <div className="row wrap g8">
                 <CallButton p={d.reporter} />
                 <CallButton p={d.against} />
