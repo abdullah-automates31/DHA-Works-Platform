@@ -4,8 +4,8 @@ DHA Works is a home-services marketplace for DHA Karachi. Backend first: Supabas
 
 ## Layout
 
-- `apps/worker`: Expo SDK 58 / Expo Router / RN 0.88 / TypeScript, Android first.
-- `apps/admin`: Next.js 16.4.5 portal, deployed on Vercel.
+- **The worker app is not here any more (29 Dec 2026):** it has its own private repository `abdullah-automates31/DHAWorks-Worker`, folder `C:\Users\Abdullah Ali\DHA Works - Worker` (Expo SDK 58 / Expo Router / RN 0.88 / TypeScript, Android first). `apps/worker` is an old copy: do not change it, build from it or test it.
+- `apps/admin`: Next.js 16.4.5 portal, the copy kept in step; the live one is `C:\Users\Abdullah Ali\DHA Works - Admin Portal` (`abdullah-automates31/DHAWorks-AdminPortal`), deployed on Vercel.
 - `supabase/`: migrations, Edge Functions (`send-push`, `admin-2fa`, `admin-password-reset`, `admin-signin-ticket`, `storage-cleanup`), pgTAP tests, DEV seed scripts.
 - `packages/supabase/database.types.ts`: generated from the DB; never hand-edit.
 - `services/screenshot-reader`: Python dues-screenshot OCR; built but OFF by decision.
@@ -26,15 +26,15 @@ Root is npm workspaces (npm only, no pnpm/Turborepo). There is no repo-wide test
 
 | Area | Commands |
 | --- | --- |
-| Worker | `npm run worker:typecheck` -> `npm run worker:lint` -> `npm run worker:test` |
+| Worker (in `DHA Works - Worker`) | `npm run typecheck` -> `npm run lint` -> `npm test` |
 | Admin | `npm run admin:typecheck` -> `npm run admin:lint` -> `npm run admin:test` -> `npm run admin:build` |
-| One test file | `node --test apps/worker/src/features/quote/rules.test.ts` (same pattern for admin) |
+| One test file | `node --test src/features/quote/rules.test.ts` in `DHA Works - Worker` (same pattern for `apps/admin` here) |
 
 - App unit tests are `node --test` with `*.test.ts`, not Jest/Vitest (CI uses Node 22; `npm install` at the root once).
 - Admin dev: `npm run admin` (port 3000); `apps/admin/.env.local` points at hosted DEV.
-- Worker dev: `apps/worker/.env` points at hosted DEV; the user starts `npx expo start --lan` themselves. Don't start Metro unprompted.
-- Worker phone builds: the dev APK is standalone (no dev client/Metro); build with `npx eas-cli build --profile development --platform android --non-interactive --no-wait` from `apps/worker`, then `adb install -r`. Do not retry local Android release builds: the space in the Windows user folder breaks the NDK/CMake paths.
-- Other checks: `npx expo export --platform ios` (or `android`) from `apps/worker`; `deno test` + `deno lint` in each function (`send-push` also `deno fmt --check`); `pip install -r requirements-dev.txt` then `python -m pytest -q` in `services/screenshot-reader`.
+- Worker dev: `.env` in `DHA Works - Worker` points at hosted DEV; the user starts `npx expo start --lan` themselves. Don't start Metro unprompted.
+- Worker phone builds: the dev APK is standalone (no dev client/Metro); build with `npx eas-cli build --profile development --platform android --non-interactive --no-wait` from `DHA Works - Worker`, then `adb install -r`. Do not retry local Android release builds: the space in the Windows user folder breaks the NDK/CMake paths.
+- Other checks: `npx expo export --platform ios` (or `android`) from `DHA Works - Worker`; `deno test` + `deno lint` in each function (`send-push` also `deno fmt --check`); `pip install -r requirements-dev.txt` then `python -m pytest -q` in `services/screenshot-reader`.
 - Guards: `npm run safety:supabase`, `npm run safety:test`, `npm run safety:prod-ready`.
 - Windows/PowerShell: paths contain a space; quote them. `.sh` scripts need Git Bash: `& "C:\Program Files\Git\bin\bash.exe" <script>`. Use the Write tool for scratch files instead of PowerShell heredocs.
 
@@ -78,7 +78,7 @@ Root is npm workspaces (npm only, no pnpm/Turborepo). There is no repo-wide test
 - Admin reset takeover paths stay closed (0068/0069): a trigger refuses every admin password change except the reset functions; sign-in codes need a password session. No authenticator app (owner). New admin DB functions need `is_admin()`, an audit row, explicit grants, and pgTAP as password-only admin/resident/worker/anon.
 - Worker app code: an action button uses `useActionLock` (never its own busy flag); a screen that loads one thing by id uses `useKeyedLoad`, other reloads `createNewest`; "could not reach the server" is decided only by `isNetworkError`; a voice recording is saved with `saveVoice`; every Sign out goes through `lib/signOut.ts` and ends only this phone's session; a new tab screen's ScrollView sets `contentInsetAdjustmentBehavior="automatic"`.
 - Portal code: a menu, tab, filter or page link contains `<LinkPending />`; a detail loader uses `missingOrThrow`; a count loader returns null on an error and the list says "Not loaded"; a hand-written form uses `useKeepTyped` (and `useKeptNotice` when it can leave the page); a stored document is shown with `DocFile`. The standalone copy lacks the dues screenshot check: apply patches there, never copy whole files from `features/dues`.
-- App conventions: all worker text in `apps/worker/src/i18n/en.ts`; no `select('*')`; paged lists; short-lived signed URLs. Realtime is published only for `public.notifications`; screens refresh via `apps/worker/src/features/live/useLiveRefresh.ts`; do not publish job tables.
+- App conventions (worker paths are in `DHA Works - Worker`): all worker text in `src/i18n/en.ts`; no `select('*')`; paged lists; short-lived signed URLs. Realtime is published only for `public.notifications`; screens refresh via `src/features/live/useLiveRefresh.ts`; do not publish job tables.
 
 ## Out of scope / never touch
 

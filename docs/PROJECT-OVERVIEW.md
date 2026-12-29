@@ -6,7 +6,7 @@ One page that says what exists today across the admin portal, the worker app, th
 
 | Product | Who uses it | Tech | Where the code is | State |
 | --- | --- | --- | --- | --- |
-| **Worker app** (`pk.dhaworks.worker.dev` in dev builds) | Plumbers, electricians, AC technicians, painters, carpenters, cleaners and similar | Expo SDK 58, Expo Router, TypeScript, Android first | `apps/worker` in this repository | Built; 542 unit tests. **The work since 7 Dec is in no phone build yet** (free EAS builds return 1 Jan 2027) |
+| **Worker app** (`pk.dhaworks.worker.dev` in dev builds) | Plumbers, electricians, AC technicians, painters, carpenters, cleaners and similar | Expo SDK 58, Expo Router, TypeScript, Android first | Its own private repository `abdullah-automates31/DHAWorks-Worker` since 29 Dec (folder `DHA Works - Worker`); `apps/worker` here is an old copy, do not change it | Built; 544 unit tests. **The work since 7 Dec is in no phone build yet** (free EAS builds return 1 Jan 2027) |
 | **Admin portal** | DHA staff | Next.js 16, TypeScript, Vercel (Dublin) | `apps/admin` here, and a standalone copy `abdullah-automates31/DHAWorks-AdminPortal` (`main` deploys on Vercel); a change goes into both | Built, live at https://dhaworks-admin-portal.vercel.app |
 | **Customer app** (residents) | DHA residents | Kotlin Multiplatform (Android first), **not Expo** | Shariq Bhai's own repository `ShariqKhan96/DHAWorks-Customer`; we only open branches and pull requests, never push to `main` | Shariq's app; 20 of our pull requests are open (section 6) |
 | **Backend** | all three | Supabase: Postgres with Row Level Security, Auth, Storage, Realtime, Edge Functions | `supabase/` here | 149 migration files, up to 0147; DEV and TEST have all of them. 0018 and 0019 are unapplied proposals in `supabase/proposals/` |
@@ -16,7 +16,7 @@ Product in one line: a verified resident posts a repair job with photos, an appr
 ## 2. Environments and where changes go
 
 - **Hosted DEV** `xiozwoocisesgmegewww` (free tier, fake data only): what all apps use. **Hosted TEST** `bqjzzjhwcxvomcabpyfm`: pgTAP and attack drills (folder `C:/Users/Abdullah Ali/dha-works-testdb`, never link this repository to it). **No production project exists yet.**
-- **Where changes go (owner, 22 Dec):** worker app and database files = branch `dev` here; customer app = always a branch and a pull request; admin portal = straight to the standalone `main` once tested, with `apps/admin` on `dev` kept in step. This repository's `main` is never pushed.
+- **Where changes go (owner, 22 Dec, worker app changed 29 Dec):** worker app = `main` of its own repository `DHAWorks-Worker`; database files = branch `dev` here; customer app = always a branch and a pull request; admin portal = straight to the standalone `main` once tested, with `apps/admin` on `dev` kept in step. This repository's `main` is never pushed.
 - **The owner's yes is needed each time for:** `supabase db push` to DEV, an Edge Function deploy, a secret, a settings switch or data on DEV.
 - Never touch the Relay project or the abandoned `dha-suite` ref `qfxpluotmrxmxqseelnh`; the Supabase connector in the chat tools belongs to an old account.
 - **No Docker** (owner, 20 Nov): never start Docker Desktop or the local stack.
@@ -31,7 +31,7 @@ Product in one line: a verified resident posts a repair job with photos, an appr
 - **Main migrations since 5 Dec:** 0098/0099 overdue notices and closure information; 0103/0105 dashboard periods and visit time; 0106/0119/0127 job lists; 0107 an area is needed to apply; 0108 cancellation flow; **0110 staff sign-in lasts 2 days**; 0111 to 0116 Analytics and worker verification; 0117 dues escalation; 0118 the worker's phone while a quote waits; 0120/0121 menu counts and quick search; 0122/0123 CNIC hardening; 0124/0125 upload and report limits; 0126 crash reports; 0128 to 0130 sign-in watch and ticket; 0131 replaced jobs; 0132 to 0134 two admins at once; 0135 to 0139 portal counts, system health and speed; 0140/0144 file cleanup; 0141 analytics day table; 0142/0143 quote pause; **0145 to 0147 worker app rules**.
 - **Tests:** 99 pgTAP files, all green on TEST (`node scripts/test-db-hosted.cjs [--push] [--only name]`); a pgTAP file must act as the app role (worker, resident, admin), not as the owner.
 
-## 4. Worker app (`apps/worker`; [WORKER-APP.md](WORKER-APP.md))
+## 4. Worker app (own repository `DHAWorks-Worker`; [WORKER-APP.md](WORKER-APP.md))
 
 - Sign in with phone and a six-digit code (WhatsApp now, SMS later); register with documents (CNIC, police certificate, photo), trades and areas; wait for staff approval; a suspended screen with the owed amount and support contacts.
 - Tabs: **Home** (today's jobs), **Open jobs** (feed by category and phase, Newest/Nearest, "within X km"), **My jobs** (Active, Overdue, Completed, All), **Profile** (Available today, Job reminders, My dues, My introduction). Job screens: detail, quote ("WHAT YOU GET" after the DHA fee), status, material bill, cash, customer details after acceptance, cancel, report.
