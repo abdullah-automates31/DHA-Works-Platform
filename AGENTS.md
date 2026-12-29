@@ -85,7 +85,7 @@ Root is npm workspaces (npm only, no pnpm/Turborepo). There is no repo-wide test
 - W09 direct requests, GPS tracking, chat, online payment, refunds. Nearest / "within X km" is a phase-centre estimate, not GPS.
 - If a requirement is unclear, build the clear part and add it to `docs/OPEN-QUESTIONS.md`; do not invent product behavior.
 - Relay project (`crhqgcphpivsjoqzgfzd`, project id `Relay`) and abandoned `dha-suite` (`qfxpluotmrxmxqseelnh`). Stop Relay only with `supabase stop --project-id Relay`; never modify either. The Supabase MCP connector is on an old account; use the Supabase CLI.
-- Where changes go (owner, 22 Dec 2026): worker app and database files = `dev` here; customer app = always a branch and a pull request; admin portal = straight to the standalone `main` once tested (`C:\Users\Abdullah Ali\DHA Works - Admin Portal`; a push deploys on Vercel), with `apps/admin` on `dev` kept in step. This repository's `main` must not be pushed. A portal change that needs a new migration waits until that migration is on DEV.
+- Where changes go (owner, 22 Dec 2026, worker app changed 29 Dec): worker app = its own repository `DHAWorks-Worker`, `main` (`C:\Users\Abdullah Ali\DHA Works - Worker`; `apps/worker` here is an old copy, do not change it); database files = `dev` here; customer app = always a branch and a pull request; admin portal = straight to the standalone `main` once tested (`C:\Users\Abdullah Ali\DHA Works - Admin Portal`; a push deploys on Vercel), with `apps/admin` on `dev` kept in step. This repository's `main` must not be pushed. A portal change that needs a new migration waits until that migration is on DEV.
 - Never run `npm audit fix`, also not without `--force`: it moves the Expo packages.
 
 ## Workflow
