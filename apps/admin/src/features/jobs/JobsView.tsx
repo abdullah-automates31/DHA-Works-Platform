@@ -97,7 +97,7 @@ export async function JobsView({ params }: { params: Params }) {
             <tr><th>Job</th><th>Service</th><th>Resident</th><th>Worker</th><th>Area</th><th>Quote</th><th>Status</th><th>Updated</th><th>Flag</th></tr>
           </thead>
           <tbody>
-            {rows.length === 0 ? <EmptyRow failed={!result.ok} cols={9} text={personText === 'Person not found' ? 'There is no worker or resident behind this link. Remove the filter to see all jobs.' : chips.length > 0 || q || status || stage || phase || category || today ? 'No job matches these filters.' : 'No jobs yet.'} /> : null}
+            {rows.length === 0 ? <EmptyRow failed={!result.ok} cols={9} text={personText === 'Person not found' ? 'There is no worker or resident behind this link. Remove the filter to see all jobs.' : chips.length > 0 || q || status || stage || phase || category || today ? 'No job matches these filters.' : total > 0 ? 'This page is past the last one. Use Previous.' : 'No jobs yet.'} /> : null}
             <ShowRows cols={9} noun="jobs">
             {rows.map((j) => {
               const st = jobStatus(j.status);

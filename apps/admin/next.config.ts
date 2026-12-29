@@ -18,7 +18,9 @@ const config: NextConfig = {
     // Pages and data stay no-store. Hashed build files under /_next/static keep Next.js's own long-lived cache header
     // (they contain no user data), so a reload does not download the scripts and styles again.
     return [
-      { source: '/((?!_next/static).*)', headers: securityHeaders() },
+      { source: '/((?!_next/static|avatar$).*)', headers: securityHeaders() },
+      // Profile pictures set their own private cache header in the route; no-store here would replace it.
+      { source: '/avatar', headers: securityHeaders().filter((h) => h.key !== 'Cache-Control') },
       { source: '/_next/static/:path*', headers: securityHeaders().filter((h) => h.key !== 'Cache-Control') },
     ];
   },

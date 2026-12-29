@@ -136,7 +136,16 @@ export async function ReportCase({ id }: { id: string }) {
                 { name: 'outcome', kind: 'text', label: 'What was said (optional)', placeholder: 'Spoke to them, safe now', maxLength: 300 },
               ]}
             />
-            {!unsafe || !banner.callNow ? (
+            {isQuietAlert(d) ? (
+              // The customer asked for an alert without a call: their number is behind a second click.
+              <div className="col g8" style={{ alignItems: 'flex-start' }}>
+                <CallButton p={d.against} />
+                <details>
+                  <summary className="mut b" style={{ cursor: 'pointer', fontSize: 13 }}>Show the customer’s number anyway</summary>
+                  <div style={{ marginTop: 8 }}><CallButton p={d.reporter} /></div>
+                </details>
+              </div>
+            ) : !unsafe || !banner.callNow ? (
               <div className="row wrap g8">
                 <CallButton p={d.reporter} />
                 <CallButton p={d.against} />

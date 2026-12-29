@@ -13,6 +13,7 @@ import { ReopenForm } from './ReopenForm';
 import { isUuid, type Detail, type DetailDoc } from './parse';
 import { loadDetail, signedUrls } from './queries';
 import { DOC_LABEL, DOC_VERDICTS, docCheckChip, initials, phasesText, phoneText, statusChip, timeline, VISIT_OUTCOMES, visitStatusText, waitingText, type DocType, type Role } from './rules';
+import { KeepOpen } from '@/components/KeepOpen';
 import { VisitScheduleForm } from './VisitScheduleForm';
 
 const WORKER_DOCS: DocType[] = ['cnic_front', 'cnic_back', 'police_cert', 'profile_photo'];
@@ -242,7 +243,7 @@ export async function ReviewView({ role, id }: { role: Role; id: string }) {
                       <VisitScheduleForm profileId={detail.id} role={role} hasOpen={!!openVisit} />
                     </div>
                   </details>
-                  <details open={!!openVisit}>
+                  <KeepOpen initial={!!openVisit}>
                     <summary className="btn out sm" style={{ cursor: 'pointer' }}>{openVisit ? 'Record the visit' : 'Record a walk-in visit'}</summary>
                     <div style={{ marginTop: 10 }}>
                       <ActionForm
@@ -256,7 +257,7 @@ export async function ReviewView({ role, id }: { role: Role; id: string }) {
                         ]}
                       />
                     </div>
-                  </details>
+                  </KeepOpen>
                   <span className="mut" style={{ fontSize: 12.5 }}>After the visit is recorded, approve or reject on the right.</span>
                 </div>
               ) : null}

@@ -45,7 +45,10 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 export function watchHeadline(w: SigninWatch): string {
   const level = watchLevel(w);
   if (level === 'quiet') return 'No wrong sign-in codes in the last hour.';
-  const parts = [plural(w.wrong1h, 'wrong sign-in code', 'wrong sign-in codes')];
+  const parts: string[] = [];
+  // With no wrong code, the reason for the warning is the number of codes asked for.
+  if (w.wrong1h > 0) parts.push(plural(w.wrong1h, 'wrong sign-in code', 'wrong sign-in codes'));
+  else if (w.issued1h >= 4) parts.push(plural(w.issued1h, 'sign-in code sent', 'sign-in codes sent'));
   if (w.locked1h > 0) parts.push(plural(w.locked1h, 'account lock', 'account locks'));
   return `${parts.join(' and ')} in the last hour.`;
 }

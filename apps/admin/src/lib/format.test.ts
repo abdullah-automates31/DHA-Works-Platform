@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { isPdf, ago, buildHref, dateOnly, dateTime, firstName, jobStatus, lastPage, pageNumber, parseJobFilter, phoneText, progressDone, reportKind, rupees, searchText, sentence, telHref, timeOnly, underReviewText } from './format.ts';
-import { isUuid, num, page, safePath } from './json.ts';
+import { isUuid, num, page, safeJobPath, safePath } from './json.ts';
 
 const now = new Date('2026-11-07T12:00:00Z');
 const minus = (min: number) => new Date(now.getTime() - min * 60_000).toISOString();
@@ -100,6 +100,14 @@ test('checked readers never trust the reply', () => {
   assert.equal(safePath('00000000-0000-4000-8000-0000000000b1/a.jpg'), true);
   assert.equal(safePath('00000000-0000-4000-8000-0000000000b1/../x.jpg'), false);
   assert.equal(safePath('/etc/passwd'), false);
+  // The shapes the customer app really uploads for a job (found missing by the 29 Dec audit). Profile pictures stay one level deep.
+  assert.equal(safeJobPath('00000000-0000-4000-8000-0000000000b1/job-1766990000000/photo-1.jpg'), true);
+  assert.equal(safeJobPath('00000000-0000-4000-8000-0000000000b1/job-1766990000000/voice.m4a'), true);
+  assert.equal(safeJobPath('00000000-0000-4000-8000-0000000000b1/a.jpg'), true);
+  assert.equal(safeJobPath('00000000-0000-4000-8000-0000000000b1//a.jpg'), false);
+  assert.equal(safeJobPath('00000000-0000-4000-8000-0000000000b1/job-1/../a.jpg'), false);
+  assert.equal(safeJobPath('00000000-0000-4000-8000-0000000000b1/a/b/c.jpg'), false);
+  assert.equal(safePath('00000000-0000-4000-8000-0000000000b1/job-1/photo-1.jpg'), false);
   assert.equal(safePath(null), false);
   const p = page({ total: 5, rows: [{ a: 1 }, null, 'x', { a: 2 }] }, (r) => (typeof r.a === 'number' ? r.a : null));
   assert.deepEqual(p, { total: 5, rows: [1, 2] });

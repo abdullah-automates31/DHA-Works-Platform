@@ -47,7 +47,7 @@ export function PagerBar({ shown, total, page, last, hrefFor, noun, failed = fal
     <div className="row sb">
       <span className="mut b" style={{ fontSize: 13 }}>Showing {shown} of {total} {noun}</span>
       <div className="row g8">
-        {page > 1 ? <Link className="btn out sm" href={hrefFor(page - 1)} prefetch={false}>Previous<LinkPending /></Link> : null}
+        {page > 1 ? <Link className="btn out sm" href={hrefFor(Math.min(page - 1, last))} prefetch={false}>Previous<LinkPending /></Link> : null}
         {page < last ? <Link className="btn out sm" href={hrefFor(page + 1)} prefetch={false}>Next<LinkPending /></Link> : null}
       </div>
     </div>

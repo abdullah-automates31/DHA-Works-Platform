@@ -35,3 +35,8 @@ export function page<T>(json: unknown, map: (row: Obj) => T | null): { total: nu
 export function safePath(path: unknown): path is string {
   return typeof path === 'string' && /^[0-9a-f-]{36}\/[A-Za-z0-9._-]{1,200}$/i.test(path) && !path.includes('..');
 }
+
+/** The same for job photos and voice notes, which the customer app saves one folder deeper ("<uuid>/job-N/<file>"). */
+export function safeJobPath(path: unknown): path is string {
+  return typeof path === 'string' && /^[0-9a-f-]{36}(\/[A-Za-z0-9._-]{1,200}){1,2}$/i.test(path) && !path.includes('..');
+}

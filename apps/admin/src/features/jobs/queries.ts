@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@dha/supabase';
 import { PAGE_SIZE, type JobFilter, type JobStage } from '../../lib/format.ts';
-import { safePath } from '../../lib/json.ts';
+import { safeJobPath } from '../../lib/json.ts';
 import { missingOrThrow } from '../../lib/status.ts';
 import { parsePersonName, type PersonFilter } from './filters.ts';
 import { parseCancellations, parseJobCounts, parseJobDetail, parseJobMoney, parseJobSchedule, parseJobs, parseLiveJobs, type JobDetail, type JobMoney, type JobSchedule, type LiveJob } from './parse.ts';
@@ -51,7 +51,7 @@ export async function loadWorkerLiveJobs(supabase: Client, workerId: string): Pr
 
 /** Five-minute links to the job photos and the voice note. */
 export async function jobMediaUrls(supabase: Client, paths: string[]): Promise<Record<string, string>> {
-  const ok = paths.filter(safePath);
+  const ok = paths.filter(safeJobPath);
   if (ok.length === 0) return {};
   const { data } = await supabase.storage.from('job-media').createSignedUrls(ok, 300);
   const out: Record<string, string> = {};

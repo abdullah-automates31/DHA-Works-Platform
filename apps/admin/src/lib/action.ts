@@ -18,7 +18,8 @@ export function refusal(error: { code?: string | null; message?: string | null }
 /** A text field from a form, trimmed and capped. A missing or non-text field is an empty string. */
 export function field(formData: FormData, name: string, max = 1000): string {
   const v = formData.get(name);
-  return typeof v === 'string' ? v.trim().slice(0, max) : '';
+  // A browser sends a line break as two characters but the text box counts one: normalise first, or the end of a long text is cut.
+  return typeof v === 'string' ? v.replace(/\r\n/g, '\n').trim().slice(0, max) : '';
 }
 
 export const BAD_REQUEST: ActionState = { error: 'That request was not understood. Reload the page and try again.' };
