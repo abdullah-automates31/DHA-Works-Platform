@@ -597,3 +597,11 @@ Migrations 0145, 0146 and 0147. The owner chose the first four in the chat; the 
 - **After "Alert DHA only" staff do not phone the customer first.** A ringing phone can put the person in danger. The portal says so on the case page (live).
 - **The customer app part is a pull request** (#35), as always for that repository.
 - **Not decided:** what staff do instead of phoning.
+
+## 30 Dec 2026: four rules of migration 0149 (owner: "do all")
+
+- **A job cannot be posted for a day that is over.**
+- **A customer posts at most 20 jobs in 24 hours** (setting `post_job_daily_limit`, 0 = no limit). The number is Claude's choice, the owner may change it.
+- **The days to rate a worker count from the later of completion and the cash record,** because rating is only possible after the cash is recorded.
+- **The same office cash without a receipt number is not recorded twice on one day;** with a receipt number it can be.
+- Also: a document result saved from a page that showed an older result is refused.

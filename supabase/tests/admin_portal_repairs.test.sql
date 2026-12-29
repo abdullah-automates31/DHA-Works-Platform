@@ -63,7 +63,7 @@ select throws_ok(sql, '42501', 'not available', 'resident: ' || sql) from calls;
 select tests.back();
 select ok(not has_function_privilege('anon', p, 'execute'), 'anon cannot run ' || p) from unnest(array[
   'public.admin_decide_verification(uuid,public.verification_decision,text,jsonb,text)',
-  'public.admin_verification_review_document(uuid,public.document_type,text,text,timestamptz)',
+  'public.admin_verification_review_document(uuid,public.document_type,text,text,timestamptz,text)',
   'public.admin_update_category(smallint,text,text,boolean,jsonb)', 'public.admin_dues_pay_to_save(text,text)']) p;
 select ok(not has_function_privilege('authenticated', p, 'execute'), 'app users cannot run ' || p) from unnest(array[
   'private.phone_search(text)', 'private.verification_version(uuid)']) p;

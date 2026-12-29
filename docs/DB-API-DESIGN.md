@@ -342,3 +342,10 @@ Active jobs = accepted by the worker and `scheduled`, `in_progress`, `completed`
 **Private helpers:** `charge_missing_cash` (hourly), `cleanup_notifications` (daily, 02:50 Karachi), `check_new_quote`, `withdrew_quote`, `still_active_worker`, `settle_pending_cancellation`, `release_quotes_on_suspend` (trigger on `profiles`).
 
 **Lock order:** the worker's lock, then the profile row, then the job row, then `dues:<worker>`. A new function takes them in this order.
+
+## Migration 0149 (30 Dec 2026): audit fixes
+
+- `post_job`: refuses a `preferred_date` before today (Karachi) and more than `post_job_daily_limit` (20; 0 = none) posts by one resident in 24 hours.
+- `submit_review`: `review_window_days` counts from the later of `jobs.completed_at` and `cash_records.worker_recorded_at`.
+- `admin_dues_record_payment`: refuses the same `office_cash` amount for the same worker on the same Karachi day when neither has a reference.
+- `admin_verification_review_document`: new `p_seen` (`verified`, `invalid`, `needs_resubmission` or `none`); refused when the current result differs. Null (an older portal page) is not checked.

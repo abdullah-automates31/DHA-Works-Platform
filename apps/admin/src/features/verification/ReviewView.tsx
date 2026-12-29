@@ -41,7 +41,7 @@ function DocTile({ type, doc, urls, height, detail, open }: { type: DocType; doc
           <div style={{ marginTop: 8 }}>
             <ActionForm
               action={reviewDocumentAction}
-              hidden={{ profileId: detail.id, role: detail.role, doc: type, uploadedAt: doc.uploadedAt ?? '' }}
+              hidden={{ profileId: detail.id, role: detail.role, doc: type, uploadedAt: doc.uploadedAt ?? '', seen: check && !check.stale ? check.verdict : 'none' }}
               submit="Save check"
               tone="soft"
               full

@@ -1,6 +1,8 @@
 -- Migration 0142: no new quotes while DHA dues are overdue. OFF by default (nothing changes); when ON only NEW quotes are refused.
 begin;
 select no_plan();
+-- This file posts many jobs for one customer: the daily posting limit (0149) is off here.
+insert into public.app_settings (key, value) values ('post_job_daily_limit', '0') on conflict (key) do update set value = excluded.value;
 
 create schema tests;
 grant usage on schema tests to authenticated;

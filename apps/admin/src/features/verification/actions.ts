@@ -88,7 +88,7 @@ export async function reviewDocumentAction(_prev: ActionState, formData: FormDat
   const note = field(formData, 'note', 500);
   if (!isUuid(profileId) || !isDocType(doc) || !isDocVerdict(verdict)) return BAD_REQUEST;
   if (verdict !== 'verified' && note.length < REASON_MIN) return { error: 'Write what is wrong with this document.' };
-  const { error } = await supabase.rpc('admin_verification_review_document', { p_profile: profileId, p_doc: doc, p_verdict: verdict, p_note: note, p_uploaded_at: field(formData, 'uploadedAt', 40) || undefined });
+  const { error } = await supabase.rpc('admin_verification_review_document', { p_profile: profileId, p_doc: doc, p_verdict: verdict, p_note: note, p_uploaded_at: field(formData, 'uploadedAt', 40) || undefined, p_seen: field(formData, 'seen', 30) || undefined });
   if (error) return refusal(error)!;
   backTo(role, profileId);
   return { ok: 'Saved.' };

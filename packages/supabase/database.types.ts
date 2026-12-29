@@ -3373,6 +3373,7 @@ export type Database = {
           p_doc: Database["public"]["Enums"]["document_type"]
           p_note: string
           p_profile: string
+          p_seen?: string
           p_uploaded_at?: string
           p_verdict: string
         }
