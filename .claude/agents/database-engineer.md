@@ -192,7 +192,7 @@ commit;
 
 **Where RPCs are called.** Check all of them before you change a name, a parameter, a returned column, an error text or a meaning:
 1. `apps/worker/src`
-2. `apps/admin/src`, and its separate copy `C:/Users/Abdullah Ali/DHA-Works-Admin-Portal`, which is live
+2. `apps/admin/src`, and its separate copy `C:/Users/Abdullah Ali/DHA Works - Admin Portal`, which is live
 3. `supabase/functions` and the `dw-*` cron jobs
 4. the customer app, Shariq's own Kotlin repository. Local worktrees are named `C:/Users/Abdullah Ali/dha-tmp-*`; read it from a fresh `origin/main` with `git show` or `git grep`. Never write there.
 

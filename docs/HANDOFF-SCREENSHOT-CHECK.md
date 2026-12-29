@@ -65,7 +65,7 @@ Files in `apps/admin/src/features/dues/`: `screenCheck.ts` (+ `screenCheck.test.
 (amount, transaction ID, sent to, status, date, paid with), red "Amount does not match" with both numbers, and a queue filter
 (All / Screenshot matches / Needs a closer look). Admin tests: 149 pass; typecheck, lint, build green.
 The portal exists in TWO copies kept in step by copying files: the monorepo `apps/admin` and the standalone repo
-`C:\Users\Abdullah Ali\DHA-Works-Admin-Portal` (GitHub `abdullah-automates31/Dha-Works---Admin-Portal`, Vercel builds from its `main`).
+`C:\Users\Abdullah Ali\DHA Works - Admin Portal` (GitHub `abdullah-automates31/Dha-Works---Admin-Portal`, Vercel builds from its `main`).
 The standalone copy is on branch `dues-screenshot-check`, commit `cc0c5bb`, PULL REQUEST #1 (NOT MERGED, merging deploys to Vercel).
 https://github.com/abdullah-automates31/Dha-Works---Admin-Portal/pull/1
 Until that PR is merged the live portal does NOT show the badge.
