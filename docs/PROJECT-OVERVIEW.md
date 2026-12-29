@@ -7,7 +7,7 @@ One page that says what exists today across the admin portal, the worker app, th
 | Product | Who uses it | Tech | Where the code is | State |
 | --- | --- | --- | --- | --- |
 | **Worker app** (`pk.dhaworks.worker.dev` in dev builds) | Plumbers, electricians, AC technicians, painters, carpenters, cleaners and similar | Expo SDK 58, Expo Router, TypeScript, Android first | `apps/worker` in this repository | Built; 542 unit tests. **The work since 7 Dec is in no phone build yet** (free EAS builds return 1 Jan 2027) |
-| **Admin portal** | DHA staff | Next.js 16, TypeScript, Vercel (Dublin) | `apps/admin` here, and a standalone copy `abdullah-automates31/Dha-Works---Admin-Portal` (`main` deploys on Vercel); a change goes into both | Built, live at https://dhaworks-admin-portal.vercel.app |
+| **Admin portal** | DHA staff | Next.js 16, TypeScript, Vercel (Dublin) | `apps/admin` here, and a standalone copy `abdullah-automates31/DHAWorks-AdminPortal` (`main` deploys on Vercel); a change goes into both | Built, live at https://dhaworks-admin-portal.vercel.app |
 | **Customer app** (residents) | DHA residents | Kotlin Multiplatform (Android first), **not Expo** | Shariq Bhai's own repository `ShariqKhan96/DHAWorks-Customer`; we only open branches and pull requests, never push to `main` | Shariq's app; 20 of our pull requests are open (section 6) |
 | **Backend** | all three | Supabase: Postgres with Row Level Security, Auth, Storage, Realtime, Edge Functions | `supabase/` here | 149 migration files, up to 0147; DEV and TEST have all of them. 0018 and 0019 are unapplied proposals in `supabase/proposals/` |
 
